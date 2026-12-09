@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "Karnataka Smart PDS",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,6 +19,11 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "name": "Karnataka Smart PDS",
+      "shortName": "Smart PDS",
+      "themeColor": "#1b5e20",
+      "backgroundColor": "#f2f5f3",
+      "display": "standalone",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [

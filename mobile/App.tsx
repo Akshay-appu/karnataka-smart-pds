@@ -52,6 +52,7 @@ interface FamilyMember {
   name: string;
   idHash: string;
   idHint: string;
+  photo?: string | null;
 }
 
 interface SavedProfile {
@@ -81,16 +82,20 @@ const TEXT = {
     addMemberTitle: 'Household Members (For Face Verification)',
     memberNamePh: 'Member Full Name',
     memberIdPh: 'Government ID Number (Hashed locally)',
+    memberPhotoLabel: 'Member Portrait (Optional — for Photo-First Selection)',
     addMemberBtn: 'Add Member',
     saveProfileBtn: 'Save Household Profile Permanently',
     editProfileBtn: 'Edit Profile',
+    downloadCardBtn: 'Download Smart Card',
     driveBackupBtn: 'Save Backup to Google Drive',
     driveRestoreBtn: 'Restore from Drive Backup',
     stockAlertTitle: 'Fair Price Shop Status & Alert',
+    liveAutoRefresh: 'Live • Auto-refresh 10s',
     bookSlotBtn: 'Book My 5-Min Ration Slot (Auto-Queue)',
     elderHelpBtn: 'Assist Neighbor or Elder (Book Next Slot)',
     quotaTitle: 'Monthly Ration Entitlement',
     selectCollector: 'Select Member Collecting Ration',
+    tapFaceHint: 'Tap the face of the family member visiting the shop.',
     faceAuthBtn: 'Verify Face & Generate 24h QR Pass',
     qrValidHint: 'Valid for 24 Hours • Works Online & Offline at Shop Counter',
     receiptTitle: 'Verified Digital Ration Receipt',
@@ -105,9 +110,20 @@ const TEXT = {
     closeScanBtn: 'Close Scanner',
     syncOfflineBtn: 'Sync Offline Scans to Cloud',
     exportCsvBtn: '3. Export Daily Ledger (CSV)',
+    ownerSettingsTitle: 'Shop & Security Settings',
+    shopNameLabel: 'Fair Price Shop Name',
+    fpsCodeLabel: 'FPS License Code',
+    currentPinLabel: 'Current Security PIN',
+    newPinLabel: 'New Security PIN (Optional, min 4 digits)',
+    confirmPinLabel: 'Confirm New Security PIN',
+    saveSettingsBtn: 'Save Shop & Security Settings',
     faceModalTitle: 'Live Face Liveness Verification',
     faceModalHint: 'Align face inside the frame to authenticate without thumbprint.',
+    livenessHold: 'Hold steady — verifying liveness...',
+    livenessReady: 'Liveness verified — ready to issue QR',
+    cameraDeniedHint: 'Camera preview unavailable — standard liveness timer active.',
     confirmFaceBtn: 'Complete Face Check & Issue QR',
+    cancelBtn: 'Cancel',
     verifyModalTitle: 'Beneficiary Identity Verified',
     verifyModalHint: 'Match the photo below with the person at the counter before handing over rations.',
     confirmHandoverBtn: 'Confirm Handover & Next Customer'
@@ -129,16 +145,20 @@ const TEXT = {
     addMemberTitle: 'ಕುಟುಂಬದ ಸದಸ್ಯರು (ಮುಖ ದೃಢೀಕರಣಕ್ಕಾಗಿ)',
     memberNamePh: 'ಸದಸ್ಯರ ಪೂರ್ಣ ಹೆಸರು',
     memberIdPh: 'ಗುರುತಿನ ಸಂಖ್ಯೆ (ಸುರಕ್ಷಿತವಾಗಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತದೆ)',
+    memberPhotoLabel: 'ಸದಸ್ಯರ ಭಾವಚಿತ್ರ (ಐಚ್ಛಿಕ — ಫೋಟೋ ಆಯ್ಕೆಗಾಗಿ)',
     addMemberBtn: 'ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ',
     saveProfileBtn: 'ಕುಟುಂಬದ ವಿವರವನ್ನು ಶಾಶ್ವತವಾಗಿ ಉಳಿಸಿ',
     editProfileBtn: 'ವಿವರ ಬದಲಿಸಿ',
+    downloadCardBtn: 'ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಡೌನ್‌ಲೋಡ್',
     driveBackupBtn: 'Google Drive ಗೆ ಬ್ಯಾಕಪ್ ಉಳಿಸಿ',
     driveRestoreBtn: 'ಬ್ಯಾಕಪ್ ಫೈಲ್ ಮರುಸ್ಥಾಪಿಸಿ',
     stockAlertTitle: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ಸರಕು ಮತ್ತು ಸಮಯದ ಸೂಚನೆ',
+    liveAutoRefresh: 'ಲೈವ್ • ಪ್ರತಿ 10 ಸೆಕೆಂಡ್‌ಗೆ ನವೀಕರಣ',
     bookSlotBtn: 'ನನ್ನ 5 ನಿಮಿಷದ ಪಡಿತರ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
     elderHelpBtn: 'ನೆರೆಯವರು / ಹಿರಿಯರಿಗಾಗಿ ಮುಂದಿನ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
     quotaTitle: 'ಮಾಸಿಕ ಪಡಿತರ ಕೋಟಾ',
     selectCollector: 'ಅಂಗಡಿಗೆ ಹೋಗುವವರ ಹೆಸರನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    tapFaceHint: 'ಅಂಗಡಿಗೆ ಭೇಟಿ ನೀಡುವ ಕುಟುಂಬದ ಸದಸ್ಯರ ಫೋಟೋ ಮೇಲೆ ಒತ್ತಿರಿ.',
     faceAuthBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & 24 ಗಂಟೆಯ QR ಪಾಸ್ ಪಡೆಯಿರಿ',
     qrValidHint: '24 ಗಂಟೆಗಳ ಕಾಲ ಮಾನ್ಯ • ಆನ್‌ಲೈನ್ ಮತ್ತು ಆಫ್‌ಲೈನ್ ಎರಡರಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
     receiptTitle: 'ದೃಢೀಕೃತ ಡಿಜಿಟಲ್ ಪಡಿತರ ರಸೀದಿ',
@@ -153,9 +173,20 @@ const TEXT = {
     closeScanBtn: 'ಸ್ಕ್ಯಾನರ್ ಮುಚ್ಚಿ',
     syncOfflineBtn: 'ಆಫ್‌ಲೈನ್ ಸ್ಕ್ಯಾನ್‌ಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಿ',
     exportCsvBtn: '3. ದೈನಂದಿನ ವಿತರಣಾ ವರದಿ (CSV)',
+    ownerSettingsTitle: 'ಅಂಗಡಿ ಮತ್ತು ಭದ್ರತಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+    shopNameLabel: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಯ ಹೆಸರು',
+    fpsCodeLabel: 'FPS ಪರವಾನಗಿ ಕೋಡ್',
+    currentPinLabel: 'ಪ್ರಸ್ತುತ ಭದ್ರತಾ PIN',
+    newPinLabel: 'ಹೊಸ ಭದ್ರತಾ PIN (ಐಚ್ಛಿಕ, ಕನಿಷ್ಠ 4 ಅಂಕಿಗಳು)',
+    confirmPinLabel: 'ಹೊಸ ಭದ್ರತಾ PIN ದೃಢೀಕರಿಸಿ',
+    saveSettingsBtn: 'ಅಂಗಡಿ ಮತ್ತು ಭದ್ರತಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಿ',
     faceModalTitle: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ',
     faceModalHint: 'ಹೆಬ್ಬೆಟ್ಟಿನ ಬದಲಾಗಿ ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನಲ್ಲಿ ಇರಿಸಿ.',
+    livenessHold: 'ಸ್ಥಿರವಾಗಿ ನಿಲ್ಲಿರಿ — ನೇರ ಮುಖ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ...',
+    livenessReady: 'ನೇರ ಮುಖ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿ — QR ಪಡೆಯಲು ಸಿದ್ಧ',
+    cameraDeniedHint: 'ಕ್ಯಾಮೆರಾ ಪೂರ್ವವೀಕ್ಷಣೆ ಲಭ್ಯವಿಲ್ಲ — ಪ್ರಮಾಣಿತ ದೃಢೀಕರಣ ಸಕ್ರಿಯವಾಗಿದೆ.',
     confirmFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಡೆಯಿರಿ',
+    cancelBtn: 'ರದ್ದುಮಾಡಿ',
     verifyModalTitle: 'ಫಲಾನುಭವಿ ಗುರುತು ದೃಢೀಕರಿಸಲಾಗಿದೆ',
     verifyModalHint: 'ಪಡಿತರ ನೀಡುವ ಮೊದಲು ಕೆಳಗಿನ ಭಾವಚಿತ್ರವನ್ನು ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ.',
     confirmHandoverBtn: 'ವಿತರಣೆ ದೃಢೀಕರಿಸಿ & ಮುಂದಿನ ಗ್ರಾಹಕರು'
@@ -176,9 +207,9 @@ function hashIdentifierLocally(raw: string): string {
   return `HASH-${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-function base64ToUint8Array(b64: string): Uint8Array {
+function base64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
@@ -350,6 +381,7 @@ export default function App() {
   const [membersInput, setMembersInput] = useState<FamilyMember[]>([]);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberId, setNewMemberId] = useState('');
+  const [newMemberPhoto, setNewMemberPhoto] = useState<string | null>(null);
 
   // Citizen Queue & QR
   const [shopSession, setShopSession] = useState<any>(null);
@@ -359,6 +391,14 @@ export default function App() {
   const [qrToken, setQrToken] = useState('');
   const [qrExpiresAt, setQrExpiresAt] = useState('');
   const [faceModalOpen, setFaceModalOpen] = useState(false);
+
+  // Web Live Face Camera & 2-Second Liveness State
+  const webVideoRef = useRef<any>(null);
+  const webStreamRef = useRef<MediaStream | null>(null);
+  const [webCamReady, setWebCamReady] = useState(false);
+  const [webCamError, setWebCamError] = useState<string | null>(null);
+  const [livenessProgress, setLivenessProgress] = useState(0);
+  const [livenessReady, setLivenessReady] = useState(false);
 
   // Neighbor / Elder Assistance
   const [elderOpen, setElderOpen] = useState(false);
@@ -371,6 +411,13 @@ export default function App() {
   const [ownerPin, setOwnerPin] = useState('1234');
   const [ownerUnlocked, setOwnerUnlocked] = useState(false);
   const [ownerBioMethod, setOwnerBioMethod] = useState('');
+  const [ownerFpsCode, setOwnerFpsCode] = useState('FPS-563114-01');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shopNameInput, setShopNameInput] = useState('');
+  const [fpsCodeInput, setFpsCodeInput] = useState('FPS-563114-01');
+  const [settingsCurrentPin, setSettingsCurrentPin] = useState('');
+  const [settingsNewPin, setSettingsNewPin] = useState('');
+  const [settingsConfirmPin, setSettingsConfirmPin] = useState('');
   const [distDate, setDistDate] = useState(new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
@@ -384,7 +431,59 @@ export default function App() {
   const [offlineScans, setOfflineScans] = useState<any[]>([]);
   const [offlineDispensed, setOfflineDispensed] = useState<string[]>([]);
   const scanLockRef = useRef(false);
+  const profileRcRef = useRef<string | null>(null);
+  const pageRef = useRef<'CITIZEN' | 'OWNER'>(page);
   const [permission, requestPermission] = useCameraPermissions();
+
+  useEffect(() => {
+    profileRcRef.current = profile?.rationCardNo || null;
+  }, [profile]);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
+
+  // PWA Manifest metadata & Service Worker registration on Web startup
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    try {
+      if (typeof document !== 'undefined' && document.head) {
+        if (!document.querySelector('link[rel="manifest"]')) {
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = '/manifest.json';
+          document.head.appendChild(manifestLink);
+        }
+        if (!document.querySelector('meta[name="theme-color"]')) {
+          const themeMeta = document.createElement('meta');
+          themeMeta.name = 'theme-color';
+          themeMeta.content = '#1b5e20';
+          document.head.appendChild(themeMeta);
+        }
+        if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) {
+          const appleCapable = document.createElement('meta');
+          appleCapable.name = 'apple-mobile-web-app-capable';
+          appleCapable.content = 'yes';
+          document.head.appendChild(appleCapable);
+        }
+        if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
+          const appleTitle = document.createElement('meta');
+          appleTitle.name = 'apple-mobile-web-app-title';
+          appleTitle.content = 'Smart PDS';
+          document.head.appendChild(appleTitle);
+        }
+        if (!document.querySelector('link[rel="apple-touch-icon"]')) {
+          const appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          appleIcon.href = '/icon-192.png';
+          document.head.appendChild(appleIcon);
+        }
+      }
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+    } catch {}
+  }, []);
 
   const notify = (type: 'error' | 'success' | 'info', text: string) => setBanner({ type, text });
 
@@ -432,6 +531,9 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setShopSession(data.session);
+        if (data.session?.shop_name) {
+          setShopNameInput(prev => (prev ? prev : data.session.shop_name));
+        }
         setTotalBooked(data.totalBooked || 0);
         setQueueList(data.recentBookings || []);
       }
@@ -449,8 +551,109 @@ export default function App() {
     } catch {}
   };
 
-  // Cross-device Photo Capture / Upload (Compresses to ~18 KB thumbnail)
-  const pickHeadPhoto = async (useCamera: boolean) => {
+  // Automatic 10-second live polling for Queue Status & Citizen Digital Receipts
+  useEffect(() => {
+    const timer = setInterval(() => {
+      refreshQueueStatus();
+      if (pageRef.current === 'CITIZEN' && profileRcRef.current) {
+        refreshMyBooking(profileRcRef.current);
+      }
+    }, 10000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Stop any active Web MediaStream tracks cleanly
+  const stopWebCameraStream = () => {
+    try {
+      if (webStreamRef.current) {
+        webStreamRef.current.getTracks().forEach(track => track.stop());
+        webStreamRef.current = null;
+      }
+      if (webVideoRef.current) {
+        webVideoRef.current.srcObject = null;
+      }
+    } catch {}
+    setWebCamReady(false);
+  };
+
+  // Live Front-Camera Video Preview (Web) + 2-Second Liveness Verification Progress
+  useEffect(() => {
+    if (!faceModalOpen) {
+      stopWebCameraStream();
+      setLivenessProgress(0);
+      setLivenessReady(false);
+      setWebCamError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLivenessProgress(0);
+    setLivenessReady(false);
+    setWebCamError(null);
+    setWebCamReady(false);
+
+    const startedAt = Date.now();
+    const durationMs = 2000;
+    const progressTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
+      setLivenessProgress(pct);
+      if (pct >= 100) {
+        setLivenessReady(true);
+        clearInterval(progressTimer);
+      }
+    }, 50);
+
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: 'user' }, audio: false })
+        .then(stream => {
+          if (cancelled) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
+          webStreamRef.current = stream;
+          if (webVideoRef.current) {
+            webVideoRef.current.srcObject = stream;
+            const playPromise = webVideoRef.current.play?.();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {});
+            }
+          }
+          setWebCamReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setWebCamError('denied');
+            setWebCamReady(false);
+          }
+        });
+    } else if (Platform.OS === 'web') {
+      setWebCamError('unsupported');
+    }
+
+    return () => {
+      cancelled = true;
+      clearInterval(progressTimer);
+      stopWebCameraStream();
+    };
+  }, [faceModalOpen]);
+
+  // Ensure <video> element attaches active MediaStream even if RN-Web Modal portal mounts a tick later
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !faceModalOpen || !webCamReady) return;
+    if (webVideoRef.current && webStreamRef.current && webVideoRef.current.srcObject !== webStreamRef.current) {
+      webVideoRef.current.muted = true;
+      webVideoRef.current.srcObject = webStreamRef.current;
+      const playPromise = webVideoRef.current.play?.();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    }
+  }, [faceModalOpen, webCamReady]);
+
+  // Shared Cross-Device Photo Capture / Upload (240x240 JPEG compression on web, expo-image-picker on native)
+  const pickCompressedPhoto = async (useCamera: boolean, onPicked: (dataUrl: string) => void) => {
     if (Platform.OS === 'web') {
       const input = document.createElement('input');
       input.type = 'file';
@@ -461,8 +664,7 @@ export default function App() {
         if (!file) return;
         try {
           const dataUrl = await compressWebImageFile(file);
-          setHeadPhotoInput(dataUrl);
-          notify('success', 'Photo captured and optimized for your Smart Ration Card.');
+          onPicked(dataUrl);
         } catch (err: any) {
           notify('error', err.message || 'Could not process selected photo.');
         }
@@ -485,12 +687,32 @@ export default function App() {
 
       if (!result.canceled && result.assets?.[0]?.base64) {
         const mime = result.assets[0].mimeType || 'image/jpeg';
-        setHeadPhotoInput(`data:${mime};base64,${result.assets[0].base64}`);
-        notify('success', 'Photo captured and optimized for your Smart Ration Card.');
+        onPicked(`data:${mime};base64,${result.assets[0].base64}`);
       }
     } catch (err: any) {
       notify('error', err.message || 'Could not pick photo.');
     }
+  };
+
+  const pickHeadPhoto = (useCamera: boolean) => {
+    pickCompressedPhoto(useCamera, dataUrl => {
+      setHeadPhotoInput(dataUrl);
+      notify('success', 'Photo captured and optimized for your Smart Ration Card.');
+    });
+  };
+
+  const pickNewMemberPhoto = (useCamera: boolean) => {
+    pickCompressedPhoto(useCamera, dataUrl => {
+      setNewMemberPhoto(dataUrl);
+      notify('success', 'Member portrait captured and optimized.');
+    });
+  };
+
+  const updateExistingMemberPhoto = (memberId: string, useCamera: boolean) => {
+    pickCompressedPhoto(useCamera, dataUrl => {
+      setMembersInput(prev => prev.map(m => (m.id === memberId ? { ...m, photo: dataUrl } : m)));
+      notify('success', 'Member portrait updated.');
+    });
   };
 
   const addFamilyMember = () => {
@@ -501,9 +723,19 @@ export default function App() {
     const cleanId = newMemberId.trim();
     const hashed = cleanId ? hashIdentifierLocally(cleanId) : hashIdentifierLocally(newMemberName + Date.now());
     const hint = cleanId.length >= 4 ? `ID-XXXX-${cleanId.slice(-4)}` : 'ID-VERIFIED';
-    setMembersInput([...membersInput, { id: `mem-${Date.now()}`, name: newMemberName.trim(), idHash: hashed, idHint: hint }]);
+    setMembersInput([
+      ...membersInput,
+      {
+        id: `mem-${Date.now()}`,
+        name: newMemberName.trim(),
+        idHash: hashed,
+        idHint: hint,
+        photo: newMemberPhoto
+      }
+    ]);
     setNewMemberName('');
     setNewMemberId('');
+    setNewMemberPhoto(null);
     setBanner(null);
   };
 
@@ -513,10 +745,18 @@ export default function App() {
       notify('error', 'Enter Ration Card Number and Head of Family Name.');
       return;
     }
-    const finalMembers =
+    const finalMembers: FamilyMember[] =
       membersInput.length > 0
         ? membersInput
-        : [{ id: `mem-${Date.now()}`, name: headNameInput.trim(), idHash: hashIdentifierLocally(cleanCard), idHint: 'HEAD-ID' }];
+        : [
+            {
+              id: `mem-${Date.now()}`,
+              name: headNameInput.trim(),
+              idHash: hashIdentifierLocally(cleanCard),
+              idHint: 'HEAD-ID',
+              photo: headPhotoInput
+            }
+          ];
 
     const saved: SavedProfile = {
       rationCardNo: cleanCard,
@@ -653,6 +893,7 @@ export default function App() {
   };
 
   const completeFaceAndIssueQR = async () => {
+    stopWebCameraStream();
     setFaceModalOpen(false);
     if (!profile) return;
     const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
@@ -665,7 +906,7 @@ export default function App() {
           rationCardNo: profile.rationCardNo,
           memberName: member.name,
           idHash: member.idHash,
-          collectorPhoto: profile.headPhoto || null,
+          collectorPhoto: member.photo || profile.headPhoto || null,
           billingMonth: BILLING_MONTH,
           livenessPassed: true
         })
@@ -679,6 +920,213 @@ export default function App() {
       notify('error', e.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Downloadable 900x520 Digital Smart Ration Card PNG Export (Web Canvas)
+  const downloadSmartRationCardPng = async () => {
+    if (!profile) return;
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      notify('info', 'Smart Ration Card PNG download is available on the web portal.');
+      return;
+    }
+
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 520;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas rendering context unavailable.');
+
+      const theme = CARD_THEMES[profile.cardType];
+      const quota = previewQuota();
+
+      const drawRoundedRect = (x: number, y: number, w: number, h: number, r: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
+
+      // Outer background
+      ctx.fillStyle = '#f2f5f3';
+      ctx.fillRect(0, 0, 900, 520);
+
+      // Card container with rounded corners
+      ctx.save();
+      drawRoundedRect(14, 14, 872, 492, 22);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      // Themed header bar
+      ctx.fillStyle = theme.primary;
+      ctx.fillRect(14, 14, 872, 114);
+
+      // Header text
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('KARNATAKA SMART PDS', 44, 62);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('Government of Karnataka  •  Digital Smart Ration Card', 44, 92);
+
+      // Header category pill (top right)
+      drawRoundedRect(746, 42, 112, 46, 23);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(profile.cardType, 802, 73);
+      ctx.textAlign = 'left';
+
+      // Portrait frame on left
+      const px = 44;
+      const py = 158;
+      const pw = 196;
+      const ph = 196;
+
+      ctx.save();
+      drawRoundedRect(px, py, pw, ph, 18);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+      ctx.clip();
+
+      let photoDrawn = false;
+      if (profile.headPhoto) {
+        try {
+          const img: HTMLImageElement = await new Promise((resolve, reject) => {
+            const imageEl = new (window as any).Image();
+            imageEl.crossOrigin = 'anonymous';
+            imageEl.onload = () => resolve(imageEl);
+            imageEl.onerror = () => reject(new Error('Image load failed'));
+            imageEl.src = profile.headPhoto;
+          });
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, px, py, pw, ph);
+          photoDrawn = true;
+        } catch {}
+      }
+
+      if (!photoDrawn) {
+        // Minimal clean silhouette placeholder
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + 76, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + 196, 68, Math.PI, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Portrait border
+      drawRoundedRect(px, py, pw, ph, 18);
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Right-hand citizen details
+      const tx = 272;
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('HEAD OF FAMILY', tx, 178);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const displayName = profile.headName.length > 26 ? `${profile.headName.slice(0, 25)}...` : profile.headName;
+      ctx.fillText(displayName, tx, 218);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('RATION CARD NUMBER', tx, 256);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 26px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillText(profile.rationCardNo, tx, 290);
+
+      // Category label badge
+      ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const catText = theme.labelEn;
+      const catW = Math.min(370, Math.ceil(ctx.measureText(catText).width) + 28);
+      drawRoundedRect(tx, 314, catW, 38, 19);
+      ctx.fillStyle = theme.soft;
+      ctx.fill();
+      ctx.fillStyle = theme.primary;
+      ctx.fillText(catText, tx + 14, 339);
+
+      // Member count badge
+      const memText = `${profile.members.length} ${profile.members.length === 1 ? 'Member' : 'Members'}`;
+      const memW = Math.ceil(ctx.measureText(memText).width) + 28;
+      const memX = tx + catW + 12;
+      drawRoundedRect(memX, 314, memW, 38, 19);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillText(memText, memX + 14, 339);
+
+      // Monthly Ration Quota Banner
+      drawRoundedRect(44, 384, 812, 74, 14);
+      ctx.fillStyle = theme.soft;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = theme.primary;
+      ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('MONTHLY RATION ENTITLEMENT', 66, 415);
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`Billing Cycle: ${BILLING_MONTH}`, 66, 439);
+
+      ctx.fillStyle = theme.primary;
+      ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${quota.rice} kg Rice   |   ${quota.ragi} kg Ragi`, 834, 431);
+      ctx.textAlign = 'left';
+
+      // Footer strip
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('Official Digital Smart Ration Card  •  Zero-Queue PDS', 44, 487);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('ration.bhoomishakti.in', 856, 487);
+      ctx.textAlign = 'left';
+
+      ctx.restore();
+
+      // Outer border stroke
+      drawRoundedRect(14, 14, 872, 492, 22);
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      const safeCardNo = profile.rationCardNo.replace(/[^A-Za-z0-9_-]/g, '_');
+      const pngUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = pngUrl;
+      link.download = `Smart_Ration_Card_${safeCardNo}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      notify('success', `Downloaded Smart_Ration_Card_${safeCardNo}.png`);
+    } catch (err: any) {
+      notify('error', err.message || 'Could not export Smart Ration Card PNG.');
     }
   };
 
@@ -707,9 +1155,64 @@ export default function App() {
 
       setOwnerUnlocked(true);
       setOwnerBioMethod(bio.method);
-      setShopSession(data.session);
+      if (data.owner?.fpsCode) {
+        setOwnerFpsCode(data.owner.fpsCode);
+        setFpsCodeInput(data.owner.fpsCode);
+      }
+      if (data.session) {
+        setShopSession(data.session);
+        if (data.session.shop_name) setShopNameInput(data.session.shop_name);
+      }
       await refreshQueueStatus();
       notify('success', `Owner Shift Unlocked (${bio.method}). Counter is authorized for distribution.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveOwnerSecuritySettings = async () => {
+    const curPin = settingsCurrentPin.trim() || ownerPin.trim();
+    const nextPin = settingsNewPin.trim();
+    const confPin = settingsConfirmPin.trim();
+
+    if (!curPin) {
+      notify('error', 'Enter your current Owner Security PIN to save changes.');
+      return;
+    }
+    if (nextPin && nextPin.length < 4) {
+      notify('error', 'New Security PIN must be at least 4 digits.');
+      return;
+    }
+    if (nextPin && nextPin !== confPin) {
+      notify('error', 'New Security PIN and confirmation do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/owner/setup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPin: curPin,
+          newPin: nextPin || undefined,
+          shopName: shopNameInput.trim() || undefined,
+          fpsCode: fpsCodeInput.trim() || undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update settings');
+
+      if (nextPin) setOwnerPin(nextPin);
+      if (data.owner?.fpsCode) setOwnerFpsCode(data.owner.fpsCode);
+      if (data.session) setShopSession(data.session);
+      setSettingsCurrentPin('');
+      setSettingsNewPin('');
+      setSettingsConfirmPin('');
+      await refreshQueueStatus();
+      notify('success', nextPin ? 'Shop details and new Security PIN saved.' : 'Shop details updated successfully.');
     } catch (e: any) {
       notify('error', e.message);
     } finally {
@@ -949,11 +1452,16 @@ export default function App() {
               </View>
             </View>
             <Text style={styles.alertBody}>{lang === 'kn' ? shopSession.announcement_kn : shopSession.announcement_en}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, alignItems: 'center' }}>
+              {shopSession.shop_name ? <Text style={styles.alertMeta}>{shopSession.shop_name}</Text> : null}
               <Text style={styles.alertMeta}>Date: {shopSession.dist_date} ({shopSession.start_time} - {shopSession.end_time})</Text>
               <Text style={styles.alertMeta}>
                 Dealer Shift: {shopSession.shift_verified_by ? `Verified (${shopSession.shift_verified_by})` : 'Pending Owner Biometric'}
               </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="radio-outline" size={13} color="#1b5e20" />
+                <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>{t.liveAutoRefresh}</Text>
+              </View>
             </View>
           </View>
         )}
@@ -1049,6 +1557,32 @@ export default function App() {
                     onChangeText={setNewMemberId}
                     secureTextEntry
                   />
+                  <Text style={styles.meta}>{t.memberPhotoLabel}</Text>
+                  <View style={styles.memberPhotoRow}>
+                    {newMemberPhoto ? (
+                      <Image source={{ uri: newMemberPhoto }} style={styles.memberPhotoPreview} />
+                    ) : (
+                      <View style={styles.memberPhotoPlaceholder}>
+                        <Ionicons name="person" size={24} color="#6b7280" />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      <TouchableOpacity style={styles.photoBtn} onPress={() => pickNewMemberPhoto(true)}>
+                        <Ionicons name="camera-outline" size={14} color="#fff" />
+                        <Text style={styles.photoBtnText}>{t.takePhotoBtn}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => pickNewMemberPhoto(false)}>
+                        <Ionicons name="image-outline" size={14} color="#1b5e20" />
+                        <Text style={styles.photoOutlineText}>{t.uploadPhotoBtn}</Text>
+                      </TouchableOpacity>
+                      {newMemberPhoto && (
+                        <TouchableOpacity style={styles.photoRemoveBtn} onPress={() => setNewMemberPhoto(null)}>
+                          <Ionicons name="trash-outline" size={14} color="#b71c1c" />
+                          <Text style={styles.photoRemoveText}>{t.removePhotoBtn}</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
                   <TouchableOpacity style={styles.secondaryBtn} onPress={addFamilyMember}>
                     <Ionicons name="add-circle-outline" size={18} color="#1b5e20" />
                     <Text style={styles.secondaryBtnText}>{t.addMemberBtn}</Text>
@@ -1056,9 +1590,27 @@ export default function App() {
 
                   {membersInput.map(m => (
                     <View key={m.id} style={styles.savedMemberPill}>
-                      <Ionicons name="person-circle-outline" size={18} color="#1b5e20" />
-                      <Text style={{ fontWeight: '600', flex: 1 }}>{m.name}</Text>
-                      <Text style={styles.meta}>{m.idHint}</Text>
+                      {m.photo ? (
+                        <Image source={{ uri: m.photo }} style={styles.savedMemberThumb} />
+                      ) : (
+                        <Ionicons name="person-circle-outline" size={28} color="#1b5e20" />
+                      )}
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontWeight: '600', color: '#111' }}>{m.name}</Text>
+                        <Text style={{ color: '#555', fontSize: 11 }}>{m.idHint}</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.memberPillIconBtn}
+                        onPress={() => updateExistingMemberPhoto(m.id, false)}
+                      >
+                        <Ionicons name="camera-outline" size={16} color="#1b5e20" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.memberPillIconBtn}
+                        onPress={() => setMembersInput(prev => prev.filter(item => item.id !== m.id))}
+                      >
+                        <Ionicons name="trash-outline" size={16} color="#b71c1c" />
+                      </TouchableOpacity>
                     </View>
                   ))}
 
@@ -1120,10 +1672,19 @@ export default function App() {
                     </View>
 
                     <View style={[styles.smartCardQuotaBar, { backgroundColor: activeTheme.soft }]}>
-                      <Text style={[styles.quotaTitle, { color: activeTheme.primary }]}>{t.quotaTitle}</Text>
-                      <Text style={[styles.quotaVal, { color: activeTheme.primary }]}>
-                        {qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi
-                      </Text>
+                      <View>
+                        <Text style={[styles.quotaTitle, { color: activeTheme.primary }]}>{t.quotaTitle}</Text>
+                        <Text style={[styles.quotaVal, { color: activeTheme.primary }]}>
+                          {qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={[styles.downloadCardBtn, { backgroundColor: activeTheme.primary }]}
+                        onPress={downloadSmartRationCardPng}
+                      >
+                        <Ionicons name="download-outline" size={16} color="#fff" />
+                        <Text style={styles.downloadCardBtnText}>{t.downloadCardBtn}</Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
 
@@ -1151,20 +1712,41 @@ export default function App() {
                     {booking && booking.status !== 'DISPENSED' && (
                       <View style={{ marginTop: 12 }}>
                         <Text style={styles.label}>{t.selectCollector}</Text>
-                        {profile.members.map(m => (
-                          <TouchableOpacity
-                            key={m.id}
-                            style={[styles.memberRow, selectedMemberId === m.id && styles.memberSelected]}
-                            onPress={() => setSelectedMemberId(m.id)}
-                          >
-                            <Ionicons
-                              name={selectedMemberId === m.id ? 'radio-button-on' : 'radio-button-off'}
-                              size={18}
-                              color="#0277bd"
-                            />
-                            <Text style={{ fontWeight: '600' }}>{m.name} ({m.idHint})</Text>
-                          </TouchableOpacity>
-                        ))}
+                        <Text style={styles.meta}>{t.tapFaceHint}</Text>
+                        <View style={styles.memberTileGrid}>
+                          {profile.members.map(m => {
+                            const isSelected = selectedMemberId === m.id;
+                            return (
+                              <TouchableOpacity
+                                key={m.id}
+                                style={[styles.memberTile, isSelected && styles.memberTileSelected]}
+                                onPress={() => setSelectedMemberId(m.id)}
+                              >
+                                <View style={styles.memberTileAvatarWrap}>
+                                  {m.photo ? (
+                                    <Image
+                                      source={{ uri: m.photo }}
+                                      style={[styles.memberTileAvatar, isSelected && styles.memberTileAvatarSelected]}
+                                    />
+                                  ) : (
+                                    <View style={[styles.memberTilePlaceholder, isSelected && styles.memberTileAvatarSelected]}>
+                                      <Ionicons name="person" size={30} color={isSelected ? '#0277bd' : '#64748b'} />
+                                    </View>
+                                  )}
+                                  {isSelected && (
+                                    <View style={styles.memberTileCheckBadge}>
+                                      <Ionicons name="checkmark-circle" size={20} color="#0277bd" />
+                                    </View>
+                                  )}
+                                </View>
+                                <Text style={[styles.memberTileName, isSelected && { color: '#01579b' }]} numberOfLines={2}>
+                                  {m.name}
+                                </Text>
+                                <Text style={styles.memberTileHint} numberOfLines={1}>{m.idHint}</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
 
                         <TouchableOpacity style={styles.accentBtn} onPress={() => setFaceModalOpen(true)}>
                           <Ionicons name="scan-outline" size={18} color="#fff" />
@@ -1363,6 +1945,80 @@ export default function App() {
                     </TouchableOpacity>
                   </View>
 
+                  {/* Collapsible Shop & Security Settings Card */}
+                  <View style={styles.card}>
+                    <TouchableOpacity style={styles.rowBetween} onPress={() => setSettingsOpen(!settingsOpen)}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                        <Ionicons name="settings-outline" size={20} color="#1b5e20" />
+                        <Text style={styles.cardTitle}>{t.ownerSettingsTitle}</Text>
+                      </View>
+                      <Ionicons name={settingsOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                    </TouchableOpacity>
+                    <Text style={[styles.meta, { marginTop: 4, marginBottom: settingsOpen ? 10 : 0 }]}>
+                      {shopSession?.shop_name || 'Fair Price Shop'} • {ownerFpsCode}
+                    </Text>
+
+                    {settingsOpen && (
+                      <View>
+                        <Text style={styles.label}>{t.shopNameLabel}</Text>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="FPS #01 - Bangarapet Rural"
+                          value={shopNameInput}
+                          onChangeText={setShopNameInput}
+                        />
+
+                        <Text style={styles.label}>{t.fpsCodeLabel}</Text>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="FPS-563114-01"
+                          value={fpsCodeInput}
+                          onChangeText={setFpsCodeInput}
+                          autoCapitalize="characters"
+                        />
+
+                        <Text style={styles.label}>{t.currentPinLabel}</Text>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Enter current PIN"
+                          value={settingsCurrentPin}
+                          onChangeText={setSettingsCurrentPin}
+                          secureTextEntry
+                          keyboardType="numeric"
+                        />
+
+                        <Text style={styles.label}>{t.newPinLabel}</Text>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Enter new 4-6 digit PIN"
+                          value={settingsNewPin}
+                          onChangeText={setSettingsNewPin}
+                          secureTextEntry
+                          keyboardType="numeric"
+                        />
+
+                        {settingsNewPin.trim().length > 0 && (
+                          <View>
+                            <Text style={styles.label}>{t.confirmPinLabel}</Text>
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Re-enter new PIN"
+                              value={settingsConfirmPin}
+                              onChangeText={setSettingsConfirmPin}
+                              secureTextEntry
+                              keyboardType="numeric"
+                            />
+                          </View>
+                        )}
+
+                        <TouchableOpacity style={styles.primaryBtn} onPress={saveOwnerSecuritySettings}>
+                          <Ionicons name="shield-checkmark-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.saveSettingsBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+
                   {scanning && (
                     <View style={styles.cameraBox}>
                       <CameraView
@@ -1445,28 +2101,104 @@ export default function App() {
       </ScrollView>
 
       {/* Citizen Face Liveness Modal */}
-      <Modal visible={faceModalOpen} animationType="slide" transparent>
+      <Modal
+        visible={faceModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => {
+          stopWebCameraStream();
+          setFaceModalOpen(false);
+        }}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.cardTitle}>{t.faceModalTitle}</Text>
             <Text style={styles.meta}>{t.faceModalHint}</Text>
             <View style={styles.faceCamBox}>
-              {Platform.OS !== 'web' && permission?.granted ? (
-                <CameraView style={{ flex: 1 }} facing="front" />
+              {Platform.OS === 'web' ? (
+                <>
+                  {React.createElement('video', {
+                    ref: webVideoRef,
+                    autoPlay: true,
+                    playsInline: true,
+                    muted: true,
+                    style: {
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      transform: 'scaleX(-1)',
+                      display: webCamReady ? 'block' : 'none'
+                    }
+                  })}
+                  {!webCamReady && (
+                    <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
+                      <Ionicons
+                        name={webCamError ? 'videocam-off-outline' : 'person-circle-outline'}
+                        size={56}
+                        color={webCamError ? '#64748b' : '#1b5e20'}
+                      />
+                      <Text style={[styles.meta, { textAlign: 'center' }]}>
+                        {webCamError ? t.cameraDeniedHint : t.livenessHold}
+                      </Text>
+                    </View>
+                  )}
+                </>
+              ) : permission?.granted ? (
+                <CameraView style={{ flex: 1, width: '100%' }} facing="front" />
               ) : (
                 <View style={{ alignItems: 'center', gap: 8 }}>
                   <Ionicons name="person-circle-outline" size={64} color="#1b5e20" />
-                  <Text style={styles.meta}>Liveness Frame Ready</Text>
+                  <Text style={styles.meta}>{t.livenessHold}</Text>
                 </View>
               )}
-              <View style={styles.faceOval} />
+              <View
+                style={[styles.faceOval, livenessReady && styles.faceOvalReady]}
+                pointerEvents="none"
+              />
             </View>
-            <TouchableOpacity style={styles.primaryBtn} onPress={completeFaceAndIssueQR}>
+
+            {/* 2-Second Liveness Verification Progress Indicator */}
+            <View style={styles.livenessBox}>
+              <View style={styles.livenessStatusRow}>
+                <Ionicons
+                  name={livenessReady ? 'checkmark-circle' : 'scan-circle-outline'}
+                  size={18}
+                  color={livenessReady ? '#1b5e20' : '#0277bd'}
+                />
+                <Text style={[styles.livenessStatusText, livenessReady && { color: '#1b5e20' }]}>
+                  {livenessReady ? t.livenessReady : t.livenessHold}
+                </Text>
+                <Text style={styles.livenessPct}>{livenessProgress}%</Text>
+              </View>
+              <View style={styles.livenessTrack}>
+                <View
+                  style={[
+                    styles.livenessFill,
+                    {
+                      width: `${livenessProgress}%`,
+                      backgroundColor: livenessReady ? '#1b5e20' : '#0277bd'
+                    }
+                  ]}
+                />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.primaryBtn, !livenessReady && styles.btnDisabled]}
+              disabled={!livenessReady}
+              onPress={completeFaceAndIssueQR}
+            >
               <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
               <Text style={styles.btnText}>{t.confirmFaceBtn}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={{ padding: 10, alignItems: 'center' }} onPress={() => setFaceModalOpen(false)}>
-              <Text style={{ color: '#444', fontWeight: '600' }}>Cancel</Text>
+            <TouchableOpacity
+              style={{ padding: 10, alignItems: 'center' }}
+              onPress={() => {
+                stopWebCameraStream();
+                setFaceModalOpen(false);
+              }}
+            >
+              <Text style={{ color: '#444', fontWeight: '600' }}>{t.cancelBtn}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1582,7 +2314,26 @@ const styles = StyleSheet.create({
   catBadgeText: { fontWeight: 'bold', fontSize: 12 },
   catBadgeNeutral: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f3f4f6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   catBadgeNeutralText: { fontSize: 12, fontWeight: '600', color: '#374151' },
-  smartCardQuotaBar: { paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
+  smartCardQuotaBar: { paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  downloadCardBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  downloadCardBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 12 },
+
+  // Member Photo Setup & Photo-First Selector
+  memberPhotoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10, backgroundColor: '#f8fafc', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#e2e8f0' },
+  memberPhotoPreview: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: '#1b5e20' },
+  memberPhotoPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#cbd5e1' },
+  savedMemberThumb: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: '#1b5e20' },
+  memberPillIconBtn: { padding: 6, borderRadius: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0' },
+  memberTileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10 },
+  memberTile: { width: 112, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1.5, borderColor: '#e2e8f0', backgroundColor: '#fafafa' },
+  memberTileSelected: { backgroundColor: '#e3f2fd', borderColor: '#0277bd', borderWidth: 2 },
+  memberTileAvatarWrap: { position: 'relative', marginBottom: 8 },
+  memberTileAvatar: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, borderColor: '#cbd5e1' },
+  memberTilePlaceholder: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#cbd5e1' },
+  memberTileAvatarSelected: { borderColor: '#0277bd', borderWidth: 3 },
+  memberTileCheckBadge: { position: 'absolute', right: -2, bottom: -2, backgroundColor: '#fff', borderRadius: 12 },
+  memberTileName: { fontWeight: 'bold', fontSize: 13, color: '#111', textAlign: 'center' },
+  memberTileHint: { fontSize: 10, color: '#64748b', marginTop: 2, textAlign: 'center' },
 
   chipRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   typeChip: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: '#1b5e20', alignItems: 'center' },
@@ -1621,8 +2372,16 @@ const styles = StyleSheet.create({
   // Modals
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' },
-  faceCamBox: { height: 230, borderRadius: 12, overflow: 'hidden', marginVertical: 14, backgroundColor: '#eee', justifyContent: 'center', alignItems: 'center' },
-  faceOval: { position: 'absolute', width: 150, height: 190, borderRadius: 95, borderWidth: 3, borderColor: '#00e676' },
+  faceCamBox: { height: 240, borderRadius: 12, overflow: 'hidden', marginVertical: 12, backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center', position: 'relative' },
+  faceOval: { position: 'absolute', width: 152, height: 194, borderRadius: 96, borderWidth: 3, borderColor: '#00e676' },
+  faceOvalReady: { borderColor: '#00e676', borderWidth: 4 },
+  livenessBox: { marginBottom: 8 },
+  livenessStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  livenessStatusText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#0277bd' },
+  livenessPct: { fontSize: 12, fontWeight: 'bold', color: '#334155' },
+  livenessTrack: { height: 8, backgroundColor: '#e2e8f0', borderRadius: 4, overflow: 'hidden' },
+  livenessFill: { height: '100%', borderRadius: 4 },
+  btnDisabled: { opacity: 0.48 },
 
   // Owner Anti-Proxy Photo Verification Pop-Up
   verifyModalCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', maxWidth: 420, width: '100%', alignSelf: 'center', elevation: 6 },

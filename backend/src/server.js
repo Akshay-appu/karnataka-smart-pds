@@ -166,19 +166,35 @@ app.get('/api/public-key', (_req, res) => {
 });
 
 app.post('/api/owner/setup', (req, res) => {
-  const { currentPin, newPin, ownerName, fpsCode } = req.body;
+  const { currentPin, newPin, ownerName, fpsCode, shopName } = req.body;
   const owner = db.prepare('SELECT * FROM owner_credentials WHERE id = 1').get();
   if (hashPin(currentPin || '1234') !== owner.pin_hash) {
     return res.status(401).json({ error: 'Current PIN is incorrect.' });
   }
+  const now = new Date().toISOString();
+  const updatedOwnerName = ownerName && String(ownerName).trim() ? String(ownerName).trim() : owner.owner_name;
+  const updatedFpsCode = fpsCode && String(fpsCode).trim() ? String(fpsCode).trim() : owner.fps_code;
   const updatedPinHash = newPin && String(newPin).trim().length >= 4 ? hashPin(newPin) : owner.pin_hash;
   db.prepare(`
     UPDATE owner_credentials
     SET owner_name = ?, fps_code = ?, pin_hash = ?, biometric_enrolled = 1, updated_at = ?
     WHERE id = 1
-  `).run(ownerName || owner.owner_name, fpsCode || owner.fps_code, updatedPinHash, new Date().toISOString());
+  `).run(updatedOwnerName, updatedFpsCode, updatedPinHash, now);
 
-  res.json({ message: 'Owner security credentials updated.' });
+  if (shopName && String(shopName).trim()) {
+    db.prepare(`
+      UPDATE shop_sessions_v3
+      SET shop_name = ?, updated_at = ?
+      WHERE id = 1
+    `).run(String(shopName).trim(), now);
+  }
+
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
+  res.json({
+    message: 'Owner security credentials updated.',
+    owner: { name: updatedOwnerName, fpsCode: updatedFpsCode },
+    session
+  });
 });
 
 app.post('/api/owner/authenticate-shift', (req, res) => {
@@ -348,8 +364,8 @@ app.post('/api/auth/issue-qr', (req, res) => {
     return res.status(409).json({ error: 'Ration has already been collected for this card this month.' });
   }
 
-  const safeCollectorPhoto = sanitizePhoto(collectorPhoto);
-  if (safeCollectorPhoto) {
+  if (Object.prototype.hasOwnProperty.call(req.body, 'collectorPhoto')) {
+    const safeCollectorPhoto = sanitizePhoto(collectorPhoto);
     db.prepare('UPDATE bookings_v3 SET collector_photo = ? WHERE booking_id = ?').run(safeCollectorPhoto, booking.booking_id);
   }
 
