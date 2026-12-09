@@ -12,15 +12,24 @@ const dbPath = path.join(__dirname, '..', 'pds_local.db');
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 
-// Generate or persist Ed25519 keypair for tamper-proof 24h QR passes
 db.exec(`
   CREATE TABLE IF NOT EXISTS signing_keys (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     public_key_pem TEXT NOT NULL,
+    public_key_raw_b64 TEXT NOT NULL,
     private_key_pem TEXT NOT NULL
   );
 
-  CREATE TABLE IF NOT EXISTS shop_sessions_v2 (
+  CREATE TABLE IF NOT EXISTS owner_credentials (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    owner_name TEXT NOT NULL,
+    fps_code TEXT NOT NULL,
+    pin_hash TEXT NOT NULL,
+    biometric_enrolled INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS shop_sessions_v3 (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     shop_name TEXT NOT NULL,
     village_name TEXT NOT NULL,
@@ -29,14 +38,16 @@ db.exec(`
     start_time TEXT NOT NULL,
     end_time TEXT NOT NULL,
     slot_minutes INTEGER NOT NULL DEFAULT 5,
-    status TEXT NOT NULL DEFAULT 'OPEN',
+    shift_verified_by TEXT,
+    shift_verified_at TEXT,
+    status TEXT NOT NULL DEFAULT 'LOCKED',
     announcement_en TEXT NOT NULL,
     announcement_kn TEXT NOT NULL,
     current_serving_token INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   );
 
-  CREATE TABLE IF NOT EXISTS bookings_v2 (
+  CREATE TABLE IF NOT EXISTS bookings_v3 (
     booking_id TEXT PRIMARY KEY,
     billing_month TEXT NOT NULL,
     ration_card_no TEXT NOT NULL,
@@ -57,22 +68,42 @@ db.exec(`
   );
 `);
 
-let keyRow = db.prepare('SELECT public_key_pem, private_key_pem FROM signing_keys WHERE id = 1').get();
+function hashPin(pin) {
+  return crypto.createHash('sha256').update(`KARNATAKA_PDS_SALT:${String(pin).trim()}`).digest('hex');
+}
+
+let keyRow = db.prepare('SELECT public_key_pem, public_key_raw_b64, private_key_pem FROM signing_keys WHERE id = 1').get();
 if (!keyRow) {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
     publicKeyEncoding: { type: 'spki', format: 'pem' },
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
   });
-  db.prepare('INSERT INTO signing_keys (id, public_key_pem, private_key_pem) VALUES (1, ?, ?)').run(publicKey, privateKey);
-  keyRow = { public_key_pem: publicKey, private_key_pem: privateKey };
+  const pubObj = crypto.createPublicKey(publicKey);
+  const rawDer = pubObj.export({ type: 'spki', format: 'der' });
+  const rawB64 = rawDer.subarray(-32).toString('base64');
+
+  db.prepare('INSERT INTO signing_keys (id, public_key_pem, public_key_raw_b64, private_key_pem) VALUES (1, ?, ?, ?)').run(
+    publicKey,
+    rawB64,
+    privateKey
+  );
+  keyRow = { public_key_pem: publicKey, public_key_raw_b64: rawB64, private_key_pem: privateKey };
 }
 
-// Seed an open shop session on first boot so live testing works immediately
-const existingSession = db.prepare('SELECT id FROM shop_sessions_v2 WHERE id = 1').get();
+// Seed default owner credentials (PIN: 1234) if none exist
+const existingOwner = db.prepare('SELECT id FROM owner_credentials WHERE id = 1').get();
+if (!existingOwner) {
+  db.prepare(`
+    INSERT INTO owner_credentials (id, owner_name, fps_code, pin_hash, biometric_enrolled, updated_at)
+    VALUES (1, 'FPS Licensed Dealer', 'FPS-563114-01', ?, 1, ?)
+  `).run(hashPin(process.env.DEALER_PIN || '1234'), new Date().toISOString());
+}
+
+const existingSession = db.prepare('SELECT id FROM shop_sessions_v3 WHERE id = 1').get();
 if (!existingSession) {
   const today = new Date().toISOString().slice(0, 10);
   db.prepare(`
-    INSERT INTO shop_sessions_v2 (
+    INSERT INTO shop_sessions_v3 (
       id, shop_name, village_name, billing_month, dist_date, start_time, end_time,
       slot_minutes, status, announcement_en, announcement_kn, current_serving_token, updated_at
     ) VALUES (1, ?, ?, ?, ?, '09:00', '17:00', 5, 'OPEN', ?, ?, 0, ?)
@@ -81,23 +112,24 @@ if (!existingSession) {
     'Bangarapet, Kolar Dist.',
     '2026-12',
     today,
-    'Monthly ration stock has arrived! Book your 5-minute auto-slot now to skip the queue.',
-    'ಈ ತಿಂಗಳ ಪಡಿತರ ಸರಕು ಬಂದಿದೆ! ಸರತಿ ಸಾಲಿನಲ್ಲಿ ನಿಲ್ಲುವುದನ್ನು ತಪ್ಪಿಸಲು ಈಗಲೇ ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.',
+    'Monthly ration stock has arrived. Book your 5-minute slot to skip the queue.',
+    'ಈ ತಿಂಗಳ ಪಡಿತರ ಸರಕು ಬಂದಿದೆ. ಸರತಿ ಸಾಲಿನಲ್ಲಿ ನಿಲ್ಲುವುದನ್ನು ತಪ್ಪಿಸಲು ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.',
     new Date().toISOString()
   );
 }
 
-const DEALER_PIN = process.env.DEALER_PIN || '1234';
+function verifyOwnerAuth(pin, biometricVerified) {
+  const owner = db.prepare('SELECT * FROM owner_credentials WHERE id = 1').get();
+  if (!owner) return false;
+  if (hashPin(pin) !== owner.pin_hash) return false;
+  if (!biometricVerified) return false;
+  return owner;
+}
 
 function calculateQuota(cardType, memberCount) {
   const count = Math.max(1, Number(memberCount) || 1);
-  if (cardType === 'AAY') {
-    return { riceKg: 35, ragiKg: 0 };
-  }
-  if (cardType === 'APL') {
-    return { riceKg: count > 1 ? 10 : 5, ragiKg: 0 };
-  }
-  // BPL standard allocation split across Rice & Ragi
+  if (cardType === 'AAY') return { riceKg: 35, ragiKg: 0 };
+  if (cardType === 'APL') return { riceKg: count > 1 ? 10 : 5, ragiKg: 0 };
   return { riceKg: count * 4, ragiKg: count * 1 };
 }
 
@@ -114,25 +146,65 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/public-key', (_req, res) => {
-  res.json({ publicKey: keyRow.public_key_pem });
+  res.json({
+    publicKeyPem: keyRow.public_key_pem,
+    publicKeyRawBase64: keyRow.public_key_raw_b64
+  });
+});
+
+// Owner updates PIN & biometric enrollment
+app.post('/api/owner/setup', (req, res) => {
+  const { currentPin, newPin, ownerName, fpsCode } = req.body;
+  const owner = db.prepare('SELECT * FROM owner_credentials WHERE id = 1').get();
+  if (hashPin(currentPin || '1234') !== owner.pin_hash) {
+    return res.status(401).json({ error: 'Current PIN is incorrect.' });
+  }
+  const updatedPinHash = newPin && String(newPin).trim().length >= 4 ? hashPin(newPin) : owner.pin_hash;
+  db.prepare(`
+    UPDATE owner_credentials
+    SET owner_name = ?, fps_code = ?, pin_hash = ?, biometric_enrolled = 1, updated_at = ?
+    WHERE id = 1
+  `).run(ownerName || owner.owner_name, fpsCode || owner.fps_code, updatedPinHash, new Date().toISOString());
+
+  res.json({ message: 'Owner security credentials updated.' });
+});
+
+// Owner login + mandatory Shift Biometric Unlock ("Owner gives thumb first")
+app.post('/api/owner/authenticate-shift', (req, res) => {
+  const { pin, biometricVerified, ownerName } = req.body;
+  const owner = verifyOwnerAuth(pin, biometricVerified);
+  if (!owner) {
+    return res.status(401).json({ error: 'Both valid Security PIN and Biometric verification are required.' });
+  }
+
+  const now = new Date().toISOString();
+  const verifier = ownerName || owner.owner_name;
+  db.prepare(`
+    UPDATE shop_sessions_v3
+    SET shift_verified_by = ?, shift_verified_at = ?, updated_at = ?
+    WHERE id = 1
+  `).run(verifier, now, now);
+
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
+  res.json({ authenticated: true, owner: { name: verifier, fpsCode: owner.fps_code }, session });
 });
 
 app.get('/api/queue/status', (req, res) => {
   const month = req.query.month || '2026-12';
-  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
   const stats = db.prepare(`
     SELECT
       COUNT(*) AS totalBooked,
       SUM(CASE WHEN status = 'DISPENSED' THEN 1 ELSE 0 END) AS totalDispensed
-    FROM bookings_v2 WHERE billing_month = ?
+    FROM bookings_v3 WHERE billing_month = ?
   `).get(month);
 
   const recentBookings = db.prepare(`
-    SELECT ration_card_no, card_type, head_name, token_number, slot_start, slot_end, status, collected_by, dispensed_at
-    FROM bookings_v2
+    SELECT ration_card_no, card_type, head_name, member_count, rice_kg, ragi_kg,
+           token_number, slot_start, slot_end, status, collected_by, dispensed_at
+    FROM bookings_v3
     WHERE billing_month = ?
     ORDER BY token_number ASC
-    LIMIT 50
   `).all(month);
 
   res.json({
@@ -146,55 +218,58 @@ app.get('/api/queue/status', (req, res) => {
 app.get('/api/queue/my-booking/:rationCardNo', (req, res) => {
   const rc = req.params.rationCardNo.trim().toUpperCase();
   const month = req.query.month || '2026-12';
-  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
-  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
+  const booking = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
   res.json({ session, booking: booking || null });
 });
 
-// Dealer opens queue and sends stock arrival notification
+// Owner broadcasts stock arrival after shift biometric verification
 app.post('/api/dealer/open-queue', (req, res) => {
-  const { pin, distDate, startTime, endTime, billingMonth, announcementEn, announcementKn } = req.body;
-  if (String(pin) !== String(DEALER_PIN)) {
-    return res.status(401).json({ error: 'Invalid Dealer PIN (Default demo PIN: 1234)' });
+  const { pin, biometricVerified, distDate, startTime, endTime, billingMonth } = req.body;
+  const owner = verifyOwnerAuth(pin, biometricVerified);
+  if (!owner) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric verification required to open distribution.' });
   }
 
   const month = billingMonth || '2026-12';
   const dDate = distDate || new Date().toISOString().slice(0, 10);
   const sTime = startTime || '09:00';
   const eTime = endTime || '17:00';
-  const msgEn = announcementEn || `Ration stock arrived! Distribution on ${dDate} (${sTime} - ${eTime}). Book your 5-min slot now.`;
-  const msgKn = announcementKn || `ಪಡಿತರ ಸರಕು ಬಂದಿದೆ! ದಿನಾಂಕ ${dDate} (${sTime} - ${eTime}) ರಂದು ವಿತರಣೆ. ಈಗಲೇ ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.`;
+  const msgEn = `Stock arrived! Distribution on ${dDate} (${sTime} - ${eTime}). Book your 5-min slot now.`;
+  const msgKn = `ಪಡಿತರ ಸರಕು ಬಂದಿದೆ! ದಿನಾಂಕ ${dDate} (${sTime} - ${eTime}) ರಂದು ವಿತರಣೆ. ಈಗಲೇ ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.`;
+  const now = new Date().toISOString();
 
   db.prepare(`
-    UPDATE shop_sessions_v2
+    UPDATE shop_sessions_v3
     SET billing_month = ?, dist_date = ?, start_time = ?, end_time = ?, status = 'OPEN',
+        shift_verified_by = ?, shift_verified_at = ?,
         announcement_en = ?, announcement_kn = ?, updated_at = ?
     WHERE id = 1
-  `).run(month, dDate, sTime, eTime, msgEn, msgKn, new Date().toISOString());
+  `).run(month, dDate, sTime, eTime, owner.owner_name, now, msgEn, msgKn, now);
 
-  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
-  const whatsappMessage = `📢 *Karnataka Smart PDS Alert*\n${msgKn}\n\n${msgEn}\n\n👉 Book your 5-min ration slot here: https://ration.bhoomishakti.in`;
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
+  const whatsappMessage = `Karnataka Smart PDS Alert\n${msgKn}\n\n${msgEn}\n\nBook your 5-min ration slot: https://ration.bhoomishakti.in`;
 
   res.json({ session, whatsappMessage });
 });
 
-// Atomic sequential 5-minute auto-queue booking
+// Sequential 5-minute auto-queue booking
 const bookNextSlotTx = db.transaction((payload) => {
   const { rationCardNo, cardType, headName, memberCount, billingMonth } = payload;
   const rc = rationCardNo.trim().toUpperCase();
   const month = billingMonth || '2026-12';
 
-  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
   if (!session || session.status !== 'OPEN') {
-    throw new Error('Slot booking is currently closed by the Fair Price Shop owner.');
+    throw new Error('Slot booking is not open yet. Wait for the Fair Price Shop owner to verify shift & open queue.');
   }
 
-  const existing = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+  const existing = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
   if (existing) {
     return { alreadyBooked: true, booking: existing, session };
   }
 
-  const maxRow = db.prepare('SELECT COALESCE(MAX(token_number), 0) AS maxTok FROM bookings_v2 WHERE billing_month = ?').get(month);
+  const maxRow = db.prepare('SELECT COALESCE(MAX(token_number), 0) AS maxTok FROM bookings_v3 WHERE billing_month = ?').get(month);
   const nextToken = maxRow.maxTok + 1;
   const offsetMins = (nextToken - 1) * session.slot_minutes;
   const slotStart = addMinutesToTime(session.start_time, offsetMins);
@@ -204,7 +279,7 @@ const bookNextSlotTx = db.transaction((payload) => {
   const bookingId = `bk-${month}-${nextToken}-${Date.now()}`;
 
   db.prepare(`
-    INSERT INTO bookings_v2 (
+    INSERT INTO bookings_v3 (
       booking_id, billing_month, ration_card_no, card_type, head_name, member_count,
       rice_kg, ragi_kg, token_number, slot_start, slot_end, status, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BOOKED', ?)
@@ -213,7 +288,7 @@ const bookNextSlotTx = db.transaction((payload) => {
     quota.riceKg, quota.ragiKg, nextToken, slotStart, slotEnd, new Date().toISOString()
   );
 
-  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE booking_id = ?').get(bookingId);
+  const booking = db.prepare('SELECT * FROM bookings_v3 WHERE booking_id = ?').get(bookingId);
   return { alreadyBooked: false, booking, session };
 });
 
@@ -230,33 +305,29 @@ app.post('/api/queue/book', (req, res) => {
   }
 });
 
-// Issue 24-hour Ed25519-signed QR pass after member selection & face liveness
+// Generate 24-hour Ed25519-signed QR pass
 app.post('/api/auth/issue-qr', (req, res) => {
   const { rationCardNo, memberName, idHash, billingMonth, livenessPassed } = req.body;
   if (!livenessPassed) {
     return res.status(400).json({ error: 'Live face verification is required before generating QR pass.' });
   }
-  if (!rationCardNo || !memberName) {
-    return res.status(400).json({ error: 'Ration card number and collecting member name are required.' });
-  }
-
-  const rc = rationCardNo.trim().toUpperCase();
+  const rc = String(rationCardNo || '').trim().toUpperCase();
   const month = billingMonth || '2026-12';
-  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+  const booking = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
 
   if (!booking) {
-    return res.status(400).json({ error: 'Please book your 5-minute ration slot first before generating the QR pass.' });
+    return res.status(400).json({ error: 'Book your 5-minute ration slot first before generating QR pass.' });
   }
   if (booking.status === 'DISPENSED') {
     return res.status(409).json({ error: 'Ration has already been collected for this card this month.' });
   }
 
-  const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // Valid for 24 hours
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
   const payload = {
-    v: 2,
+    v: 3,
     rc,
     ct: booking.card_type,
-    mem: memberName.trim(),
+    mem: String(memberName || booking.head_name).trim(),
     idh: String(idHash || '').slice(0, 12),
     mo: month,
     tok: booking.token_number,
@@ -275,21 +346,19 @@ app.post('/api/auth/issue-qr', (req, res) => {
   });
 });
 
-// Dealer scans QR pass -> verifies Ed25519 signature, marks dispensed, triggers PhonePe-style confirmation
+// Online QR Scan Verification
 app.post('/api/dealer/scan-qr', (req, res) => {
-  const { pin, qrString } = req.body;
-  if (String(pin) !== String(DEALER_PIN)) {
-    return res.status(401).json({ error: 'Invalid Dealer PIN.' });
-  }
-  if (!qrString) {
-    return res.status(400).json({ error: 'Empty QR code data.' });
+  const { pin, biometricVerified, qrString } = req.body;
+  const owner = verifyOwnerAuth(pin, biometricVerified);
+  if (!owner) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric shift unlock required to scan passes.' });
   }
 
   let parsed;
   try {
     parsed = JSON.parse(qrString);
   } catch {
-    return res.status(400).json({ error: 'Invalid QR format. Not a Karnataka Smart PDS pass.' });
+    return res.status(400).json({ error: 'Invalid QR code format.' });
   }
 
   const { payload, sig } = parsed;
@@ -305,39 +374,39 @@ app.post('/api/dealer/scan-qr', (req, res) => {
   );
 
   if (!isValidSig) {
-    return res.status(403).json({ error: 'TAMPER ALERT: Cryptographic signature verification failed!' });
+    return res.status(403).json({ error: 'Cryptographic signature verification failed.' });
   }
 
   if (Date.now() > Number(payload.exp)) {
-    return res.status(410).json({ error: 'EXPIRED PASS: This 24-hour QR pass has expired. Please re-verify face.' });
+    return res.status(410).json({ error: 'This 24-hour QR pass has expired. Please re-verify face.' });
   }
 
-  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(payload.mo, payload.rc);
+  const booking = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? AND ration_card_no = ?').get(payload.mo, payload.rc);
   if (!booking) {
     return res.status(404).json({ error: `No slot booking found for ${payload.rc}.` });
   }
 
   if (booking.status === 'DISPENSED') {
     return res.status(409).json({
-      error: `DUPLICATE BLOCKED: Ration already delivered to ${booking.collected_by || payload.mem} at ${booking.dispensed_at}.`
+      error: `Duplicate blocked: Ration already delivered to ${booking.collected_by || payload.mem}.`
     });
   }
 
   const dispensedAt = new Date().toISOString();
   db.prepare(`
-    UPDATE bookings_v2
+    UPDATE bookings_v3
     SET status = 'DISPENSED', collected_by = ?, dispensed_at = ?
     WHERE booking_id = ?
   `).run(payload.mem, dispensedAt, booking.booking_id);
 
   db.prepare(`
-    UPDATE shop_sessions_v2
+    UPDATE shop_sessions_v3
     SET current_serving_token = CASE WHEN ? > current_serving_token THEN ? ELSE current_serving_token END,
         updated_at = ?
     WHERE id = 1
   `).run(booking.token_number, booking.token_number, dispensedAt);
 
-  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
 
   res.json({
     valid: true,
@@ -357,13 +426,43 @@ app.post('/api/dealer/scan-qr', (req, res) => {
   });
 });
 
+// Sync offline-verified scans when network reconnects
+app.post('/api/dealer/sync-offline', (req, res) => {
+  const { pin, biometricVerified, records } = req.body;
+  const owner = verifyOwnerAuth(pin, biometricVerified);
+  if (!owner) return res.status(401).json({ error: 'Owner authentication required.' });
+
+  let synced = 0;
+  for (const rec of records || []) {
+    try {
+      const parsed = JSON.parse(rec.qrString);
+      const ok = crypto.verify(
+        null,
+        Buffer.from(JSON.stringify(parsed.payload)),
+        keyRow.public_key_pem,
+        Buffer.from(parsed.sig, 'base64')
+      );
+      if (!ok) continue;
+
+      const info = db.prepare(`
+        UPDATE bookings_v3
+        SET status = 'DISPENSED', collected_by = ?, dispensed_at = ?
+        WHERE billing_month = ? AND ration_card_no = ? AND status != 'DISPENSED'
+      `).run(parsed.payload.mem, rec.dispensedAt || new Date().toISOString(), parsed.payload.mo, parsed.payload.rc);
+      if (info.changes > 0) synced += 1;
+    } catch {}
+  }
+
+  res.json({ synced });
+});
+
 app.get('/api/dealer/ledger', (req, res) => {
   const month = req.query.month || '2026-12';
-  const rows = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? ORDER BY token_number ASC').all(month);
+  const rows = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? ORDER BY token_number ASC').all(month);
   res.json({ bookings: rows });
 });
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
-  console.log(`Karnataka Smart PDS Online API running on port ${PORT}`);
+  console.log(`Karnataka Smart PDS Hybrid API running on port ${PORT}`);
 });
