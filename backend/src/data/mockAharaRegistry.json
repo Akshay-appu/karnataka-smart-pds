@@ -1,0 +1,55 @@
+{
+  "shop": {
+    "shop_id": "shop-fps-563114-01",
+    "fps_code": "KA-KLR-BGP-042",
+    "village_name": "Bangarapet Rural Ward 4",
+    "taluk": "Bangarapet",
+    "district": "Kolar",
+    "dealer_name": "Ramesh Gowda",
+    "dealer_phone": "+919845000101"
+  },
+  "households": [
+    {
+      "ration_card_no": "KAR-AAY-2026-001",
+      "card_type": "AAY",
+      "head_of_family_name": "Lakshmi Narayana",
+      "ward_number": "WARD-01",
+      "registered_phone": "+919845011101",
+      "preferred_language": "kn",
+      "entitlement_kg": { "rice": 35, "ragi_jowar": 0, "wheat": 0 },
+      "members": [
+        { "member_id": "mem-101", "full_name": "Lakshmi Narayana", "ekyc_ref": "EKYC_REF_101", "is_ekyc_verified": true },
+        { "member_id": "mem-102", "full_name": "Savithramma", "ekyc_ref": "EKYC_REF_102", "is_ekyc_verified": true },
+        { "member_id": "mem-103", "full_name": "Manjunath L", "ekyc_ref": "EKYC_REF_103", "is_ekyc_verified": true }
+      ]
+    },
+    {
+      "ration_card_no": "KAR-BPL-2026-002",
+      "card_type": "BPL",
+      "head_of_family_name": "Venkateshappa",
+      "ward_number": "WARD-01",
+      "registered_phone": "+919845011102",
+      "preferred_language": "kn",
+      "entitlement_kg": { "rice": 20, "ragi_jowar": 5, "wheat": 0 },
+      "members": [
+        { "member_id": "mem-201", "full_name": "Venkateshappa", "ekyc_ref": "EKYC_REF_201", "is_ekyc_verified": true },
+        { "member_id": "mem-202", "full_name": "Rathnamma", "ekyc_ref": "EKYC_REF_202", "is_ekyc_verified": true },
+        { "member_id": "mem-203", "full_name": "Kiran V", "ekyc_ref": "EKYC_REF_203", "is_ekyc_verified": true },
+        { "member_id": "mem-204", "full_name": "Divya V", "ekyc_ref": "EKYC_REF_204", "is_ekyc_verified": true }
+      ]
+    },
+    {
+      "ration_card_no": "KAR-APL-2026-003",
+      "card_type": "APL",
+      "head_of_family_name": "Suresh Babu",
+      "ward_number": "WARD-02",
+      "registered_phone": "+919845011103",
+      "preferred_language": "en",
+      "entitlement_kg": { "rice": 10, "ragi_jowar": 0, "wheat": 0 },
+      "members": [
+        { "member_id": "mem-301", "full_name": "Suresh Babu", "ekyc_ref": "EKYC_REF_301", "is_ekyc_verified": true },
+        { "member_id": "mem-302", "full_name": "Anitha S", "ekyc_ref": "EKYC_REF_302", "is_ekyc_verified": true }
+      ]
+    }
+  ]
+}
