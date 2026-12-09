@@ -32,6 +32,37 @@ app.get('/api/ahara/card/:rationCardNo', (req, res) => {
   res.json({ household, members, shop, slot: slot || null, latestStock: latestStock || null, alreadyCollected: Boolean(tx) });
 });
 
+app.post('/api/ahara/register', (req, res) => {
+  const { rationCardNo, cardType, headName, wardNumber, phone, members } = req.body;
+  if (!rationCardNo || !headName) return res.status(400).json({ error: 'Card number and head name required' });
+
+  const quotas = {
+    AAY: { rice: 35, ragi: 0 },
+    BPL: { rice: 20, ragi: 5 },
+    APL: { rice: 10, ragi: 0 }
+  };
+  const q = quotas[cardType] || quotas.BPL;
+  const shopId = 'shop-fps-563114-01';
+
+  db.prepare(`
+    INSERT OR REPLACE INTO households (
+      ration_card_no, shop_id, card_type, head_of_family_name, ward_number,
+      registered_phone, preferred_language, rice_quota_kg, ragi_jowar_quota_kg, wheat_quota_kg
+    ) VALUES (?, ?, ?, ?, ?, ?, 'kn', ?, ?, 0)
+  `).run(rationCardNo.trim().toUpperCase(), shopId, cardType || 'BPL', headName.trim(), wardNumber || 'WARD-01', phone || '+919900000000', q.rice, q.ragi);
+
+  const memberList = (members && members.length > 0 ? members : [headName]).map(m => m.trim()).filter(Boolean);
+  memberList.forEach((fullName, idx) => {
+    const memId = `mem-${rationCardNo.trim().toUpperCase()}-${idx + 1}`;
+    db.prepare(`
+      INSERT OR REPLACE INTO members (member_id, ration_card_no, full_name, ekyc_ref, is_ekyc_verified)
+      VALUES (?, ?, ?, ?, 1)
+    `).run(memId, rationCardNo.trim().toUpperCase(), fullName, `EKYC_${memId}`);
+  });
+
+  res.json({ message: 'Ration card registered in Ahara mock registry' });
+});
+
 app.post('/api/dealer/stock-arrived', (req, res) => {
   const { shopId, billingMonth, riceKg, ragiJowarKg } = req.body;
   db.prepare(`
