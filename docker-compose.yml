@@ -1,0 +1,32 @@
+services:
+  smart-pds-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: karnataka-smart-pds-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-4000}:4000"
+    environment:
+      PORT: 4000
+      DB_PATH: /app/data/pds_local.db
+      DEALER_PIN: "${DEALER_PIN:-1234}"
+      INSPECTOR_PIN: "${INSPECTOR_PIN:-9999}"
+    volumes:
+      - pds_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  pds_data:
+    driver: local

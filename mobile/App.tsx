@@ -14,6 +14,7 @@ import nacl from 'tweetnacl';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://karnataka-smart-pds.onrender.com';
 const BILLING_MONTH = '2026-12';
+const DEFAULT_SHOP_ID = 'FPS-563114-01';
 
 const KEYS = {
   PROFILE: '@kpds_citizen_profile_v3',
@@ -57,12 +58,25 @@ interface FamilyMember {
 }
 
 interface SavedProfile {
+  shopId?: string;
   rationCardNo: string;
   cardType: 'AAY' | 'BPL' | 'APL';
   headName: string;
   headPhoto?: string | null;
   members: FamilyMember[];
   savedAt: string;
+}
+
+interface ShopSummary {
+  shop_id: string;
+  shop_name: string;
+  village_name: string;
+  taluk_name?: string;
+  owner_name?: string;
+  status?: string;
+  commodity_mode?: 'RICE_AND_RAGI' | 'RICE_ONLY';
+  shift_verified_by?: string | null;
+  shift_verified_at?: string | null;
 }
 
 interface PassbookEntry {
@@ -181,7 +195,24 @@ const TEXT = {
     passbookEmpty: 'No verified receipts saved yet. Completed deliveries appear here automatically.',
     voiceAssistantTitle: 'Voice Assistant',
     voiceListeningText: 'Listening... Say "Book slot", "Quota", or "Stock"',
-    voiceFallbackHint: 'Speaking live ration summary...'
+    voiceFallbackHint: 'Speaking live ration summary...',
+    // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo
+    inspectorPortalLink: 'Inspector Portal',
+    inspectorHeader: 'Taluk Food Inspector Oversight Portal',
+    inspectorAuthTitle: 'Taluk Food Inspector Access (PIN Protected)',
+    inspectorAuthHint: 'Monitor all Fair Price Shops, biometric dealer shifts, stock levels, and transparency alerts.',
+    inspectorPinLabel: 'Inspector Access PIN (Demo: 9999)',
+    inspectorUnlockBtn: 'Unlock Taluk Inspector Dashboard',
+    exportTalukCsvBtn: 'Export Taluk Audit Report (CSV)',
+    selectShopLabel: 'Select Assigned Fair Price Shop (FPS)',
+    registerShopToggle: 'Register New Fair Price Shop (Dealer Onboarding)',
+    registerShopBtn: 'Register Fair Price Shop',
+    ocrScanBtn: 'Scan Physical Ration Card (Auto-Fill)',
+    ocrReadingText: 'Reading Ration Card...',
+    guidedDemoBtn: 'Guided Demo',
+    demoCardTitle: '60-Second Interactive Guided Demo',
+    loadSampleBtn: 'Load Sample Household',
+    resetDemoBtn: 'Reset Demo'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -277,7 +308,24 @@ const TEXT = {
     passbookEmpty: 'ಇನ್ನೂ ಯಾವುದೇ ದೃಢೀಕೃತ ರಸೀದಿಗಳಿಲ್ಲ. ಪೂರ್ಣಗೊಂಡ ವಿತರಣೆಗಳು ಇಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉಳಿಯುತ್ತವೆ.',
     voiceAssistantTitle: 'ಧ್ವನಿ ಸಹಾಯಕ',
     voiceListeningText: 'ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ... "ಸ್ಲಾಟ್ ಬುಕ್", "ಕೋಟಾ", ಅಥವಾ "ಸರಕು" ಎಂದು ಹೇಳಿ',
-    voiceFallbackHint: 'ನಿಮ್ಮ ಪಡಿತರ ವಿವರವನ್ನು ಓದಲಾಗುತ್ತಿದೆ...'
+    voiceFallbackHint: 'ನಿಮ್ಮ ಪಡಿತರ ವಿವರವನ್ನು ಓದಲಾಗುತ್ತಿದೆ...',
+    // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo
+    inspectorPortalLink: 'ನಿರೀಕ್ಷಕರ ಪುಟ',
+    inspectorHeader: 'ತಾಲೂಕು ಆಹಾರ ನಿರೀಕ್ಷಕರ ಮೇಲ್ವಿಚಾರಣಾ ಪುಟ',
+    inspectorAuthTitle: 'ತಾಲೂಕು ಆಹಾರ ನಿರೀಕ್ಷಕರ ಪ್ರವೇಶ (PIN ಸುರಕ್ಷಿತ)',
+    inspectorAuthHint: 'ಎಲ್ಲಾ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಗಳು, ಮಾಲೀಕರ ಬಯೋಮೆಟ್ರಿಕ್ ಶಿಫ್ಟ್, ದಾಸ್ತಾನು ಮತ್ತು ಪಾರದರ್ಶಕತೆ ವರದಿಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ.',
+    inspectorPinLabel: 'ನಿರೀಕ್ಷಕರ ಪ್ರವೇಶ PIN (Demo: 9999)',
+    inspectorUnlockBtn: 'ತಾಲೂಕು ನಿರೀಕ್ಷಕರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ',
+    exportTalukCsvBtn: 'ತಾಲೂಕು ಆಡಿಟ್ ವರದಿ ಡೌನ್‌ಲೋಡ್ (CSV)',
+    selectShopLabel: 'ನಿಮ್ಮ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ (FPS) ಆಯ್ಕೆಮಾಡಿ',
+    registerShopToggle: 'ಹೊಸ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ',
+    registerShopBtn: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ',
+    ocrScanBtn: 'ಭೌತಿಕ ಪಡಿತರ ಚೀಟಿ ಸ್ಕ್ಯಾನ್ (ಸ್ವಯಂ ಭರ್ತಿ)',
+    ocrReadingText: 'ಪಡಿತರ ಚೀಟಿ ಓದಲಾಗುತ್ತಿದೆ...',
+    guidedDemoBtn: '60 ಸೆಕೆಂಡ್ ಡೆಮೊ',
+    demoCardTitle: '60-ಸೆಕೆಂಡ್ ಮಾರ್ಗದರ್ಶಿ ಡೆಮೊ',
+    loadSampleBtn: 'ಮಾದರಿ ಕುಟುಂಬ ಲೋಡ್ ಮಾಡಿ',
+    resetDemoBtn: 'ಡೆಮೊ ಮರುಹೊಂದಿಸಿ'
   }
 };
 
@@ -432,25 +480,29 @@ export default function App() {
   const [lang, setLang] = useState<'en' | 'kn'>('en');
   const t = TEXT[lang];
 
-  const [page, setPage] = useState<'CITIZEN' | 'OWNER'>(() => {
+  const parsePageFromHash = (): 'CITIZEN' | 'OWNER' | 'INSPECTOR' => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      return window.location.hash.includes('owner') ? 'OWNER' : 'CITIZEN';
+      const h = window.location.hash.toLowerCase();
+      if (h.includes('inspector')) return 'INSPECTOR';
+      if (h.includes('owner')) return 'OWNER';
     }
     return 'CITIZEN';
-  });
+  };
 
-  const navigateTo = (target: 'CITIZEN' | 'OWNER') => {
+  const [page, setPage] = useState<'CITIZEN' | 'OWNER' | 'INSPECTOR'>(parsePageFromHash);
+
+  const navigateTo = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR') => {
     setPage(target);
     setBanner(null);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.location.hash = target === 'OWNER' ? '#/owner' : '#/';
+      window.location.hash = target === 'OWNER' ? '#/owner' : target === 'INSPECTOR' ? '#/inspector' : '#/';
     }
   };
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onHashChange = () => {
-      setPage(window.location.hash.includes('owner') ? 'OWNER' : 'CITIZEN');
+      setPage(parsePageFromHash());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -458,6 +510,37 @@ export default function App() {
 
   const [banner, setBanner] = useState<{ type: 'error' | 'success' | 'info'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Track A: Multi-Shop List & Selection
+  const [shopsList, setShopsList] = useState<ShopSummary[]>([
+    { shop_id: 'FPS-563114-01', shop_name: 'FPS #01 - Bangarapet Rural', village_name: 'Bangarapet, Kolar Dist.' },
+    { shop_id: 'FPS-563114-02', shop_name: 'FPS #02 - K.G.F Robertsonpet', village_name: 'K.G.F, Kolar Dist.' },
+    { shop_id: 'FPS-563101-03', shop_name: 'FPS #03 - Kolar Town Central', village_name: 'Kolar, Kolar Dist.' }
+  ]);
+  const [shopIdInput, setShopIdInput] = useState(DEFAULT_SHOP_ID);
+  const [ownerShopId, setOwnerShopId] = useState(DEFAULT_SHOP_ID);
+  const [shopPickerTarget, setShopPickerTarget] = useState<'CITIZEN' | 'OWNER' | null>(null);
+
+  // Register New Fair Price Shop (Owner Onboarding)
+  const [registerShopOpen, setRegisterShopOpen] = useState(false);
+  const [regShopId, setRegShopId] = useState('');
+  const [regShopName, setRegShopName] = useState('');
+  const [regVillageName, setRegVillageName] = useState('');
+  const [regTalukName, setRegTalukName] = useState('Bangarapet');
+  const [regOwnerName, setRegOwnerName] = useState('');
+  const [regShopPin, setRegShopPin] = useState('');
+
+  // Taluk Food Inspector Portal (#/inspector)
+  const [inspectorPin, setInspectorPin] = useState('9999');
+  const [inspectorUnlocked, setInspectorUnlocked] = useState(false);
+  const [inspectorOverview, setInspectorOverview] = useState<any>(null);
+
+  // Track C: Physical Ration Card OCR & 60-Second Guided Demo
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrProgressText, setOcrProgressText] = useState('');
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [demoActive, setDemoActive] = useState(false);
+  const preDemoProfileRef = useRef<SavedProfile | null>(null);
 
   // Citizen Permanent Profile
   const [profile, setProfile] = useState<SavedProfile | null>(null);
@@ -536,8 +619,14 @@ export default function App() {
   const [offlineDispensed, setOfflineDispensed] = useState<string[]>([]);
   const scanLockRef = useRef(false);
   const profileRcRef = useRef<string | null>(null);
-  const pageRef = useRef<'CITIZEN' | 'OWNER'>(page);
+  const pageRef = useRef<'CITIZEN' | 'OWNER' | 'INSPECTOR'>(page);
+  const activeShopIdRef = useRef<string>(DEFAULT_SHOP_ID);
+  const inspectorUnlockedRef = useRef(false);
+  const inspectorPinRef = useRef('9999');
   const [permission, requestPermission] = useCameraPermissions();
+
+  const activeCitizenShopId = profile?.shopId || shopIdInput || DEFAULT_SHOP_ID;
+  const activePortalShopId = page === 'OWNER' ? ownerShopId : activeCitizenShopId;
 
   useEffect(() => {
     profileRcRef.current = profile?.rationCardNo || null;
@@ -546,6 +635,18 @@ export default function App() {
   useEffect(() => {
     pageRef.current = page;
   }, [page]);
+
+  useEffect(() => {
+    activeShopIdRef.current = activePortalShopId;
+  }, [activePortalShopId]);
+
+  useEffect(() => {
+    inspectorUnlockedRef.current = inspectorUnlocked;
+  }, [inspectorUnlocked]);
+
+  useEffect(() => {
+    inspectorPinRef.current = inspectorPin;
+  }, [inspectorPin]);
 
   // PWA Manifest metadata & Service Worker registration on Web startup
   useEffect(() => {
@@ -591,21 +692,37 @@ export default function App() {
 
   const notify = (type: 'error' | 'success' | 'info', text: string) => setBanner({ type, text });
 
+  const fetchShopsList = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/shops`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.shops) && data.shops.length > 0) {
+          setShopsList(data.shops);
+        }
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     (async () => {
+      let initialShopId = DEFAULT_SHOP_ID;
       try {
         const raw = await AsyncStorage.getItem(KEYS.PROFILE);
         if (raw) {
           const parsed: SavedProfile = JSON.parse(raw);
-          setProfile(parsed);
+          const resolvedShop = parsed.shopId || DEFAULT_SHOP_ID;
+          initialShopId = resolvedShop;
+          setProfile({ ...parsed, shopId: resolvedShop });
           setEditingProfile(false);
+          setShopIdInput(resolvedShop);
           setCardNoInput(parsed.rationCardNo);
           setCardTypeInput(parsed.cardType);
           setHeadNameInput(parsed.headName);
           setHeadPhotoInput(parsed.headPhoto || null);
           setMembersInput(parsed.members);
           setSelectedMemberId(parsed.members[0]?.id || '');
-          await refreshMyBooking(parsed.rationCardNo);
+          await refreshMyBooking(parsed.rationCardNo, resolvedShop);
         }
         const pk = await AsyncStorage.getItem(KEYS.PUB_KEY_RAW);
         const offS = await AsyncStorage.getItem(KEYS.OFFLINE_SCANS);
@@ -620,7 +737,8 @@ export default function App() {
         }
       } catch {}
 
-      await refreshQueueStatus();
+      await fetchShopsList();
+      await refreshQueueStatus(initialShopId);
       try {
         const res = await fetch(`${API_BASE}/api/public-key`);
         if (res.ok) {
@@ -633,6 +751,20 @@ export default function App() {
       } catch {}
     })();
   }, []);
+
+  // Re-fetch live status when switching portals or changing selected shop
+  useEffect(() => {
+    if (page === 'INSPECTOR') {
+      if (inspectorUnlocked) {
+        fetchInspectorOverview(inspectorPin, true);
+      }
+      return;
+    }
+    refreshQueueStatus(activePortalShopId);
+    if (page === 'CITIZEN' && profile?.rationCardNo) {
+      refreshMyBooking(profile.rationCardNo, activeCitizenShopId);
+    }
+  }, [page, activePortalShopId]);
 
   const recordDispensedToPassbook = async (bk: any, sess?: any) => {
     if (!bk || bk.status !== 'DISPENSED') return;
@@ -660,14 +792,15 @@ export default function App() {
     });
   };
 
-  const refreshQueueStatus = async () => {
+  const refreshQueueStatus = async (shopOverride?: string) => {
+    const sid = shopOverride || activeShopIdRef.current || DEFAULT_SHOP_ID;
     try {
-      const res = await fetch(`${API_BASE}/api/queue/status?month=${BILLING_MONTH}`);
+      const res = await fetch(`${API_BASE}/api/queue/status?month=${BILLING_MONTH}&shopId=${encodeURIComponent(sid)}`);
       if (res.ok) {
         const data = await res.json();
         setShopSession(data.session);
         if (data.session?.shop_name) {
-          setShopNameInput(prev => (prev ? prev : data.session.shop_name));
+          setShopNameInput(data.session.shop_name);
         }
         if (data.session?.commodity_mode === 'RICE_ONLY' || data.session?.commodity_mode === 'RICE_AND_RAGI') {
           setCommodityModeInput(prev => prev || data.session.commodity_mode);
@@ -679,9 +812,12 @@ export default function App() {
     } catch {}
   };
 
-  const refreshMyBooking = async (rc: string) => {
+  const refreshMyBooking = async (rc: string, shopOverride?: string) => {
+    const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
     try {
-      const res = await fetch(`${API_BASE}/api/queue/my-booking/${encodeURIComponent(rc)}?month=${BILLING_MONTH}`);
+      const res = await fetch(
+        `${API_BASE}/api/queue/my-booking/${encodeURIComponent(rc)}?month=${BILLING_MONTH}&shopId=${encodeURIComponent(sid)}`
+      );
       if (res.ok) {
         const data = await res.json();
         if (data.session) setShopSession(data.session);
@@ -694,12 +830,320 @@ export default function App() {
     } catch {}
   };
 
-  // Automatic 10-second live polling for Queue Status & Citizen Digital Receipts
+  const fetchInspectorOverview = async (pinToUse: string, silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/overview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inspectorPin: pinToUse.trim(), billingMonth: BILLING_MONTH })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Inspector authentication failed');
+      setInspectorOverview(data);
+      setInspectorUnlocked(true);
+      if (!silent) notify('success', 'Taluk Food Inspector Dashboard unlocked.');
+    } catch (e: any) {
+      if (!silent) notify('error', e.message);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
+
+  const exportTalukAuditCsv = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/audit-ledger`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inspectorPin: inspectorPin.trim(), billingMonth: BILLING_MONTH })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to fetch Taluk audit ledger');
+      const rows = data.bookings || [];
+      if (rows.length === 0) {
+        notify('info', 'No distribution records across Taluk shops yet.');
+        return;
+      }
+      const header =
+        'FPS_Code,Shop_Name,Village,Taluk,Token,Ration_Card,Card_Type,Head_Name,Members,Rice_KG,Ragi_KG,Slot,Status,Dealer_Verified,Proxy_Used,Collected_By,Dispensed_At\n';
+      const body = rows
+        .map((r: any) =>
+          [
+            r.shop_id,
+            `"${r.shop_name || ''}"`,
+            `"${r.village_name || ''}"`,
+            `"${r.taluk_name || ''}"`,
+            r.token_number,
+            r.ration_card_no,
+            r.card_type,
+            `"${r.head_name || ''}"`,
+            r.member_count,
+            r.rice_kg,
+            r.ragi_kg,
+            `${r.slot_start}-${r.slot_end}`,
+            r.status,
+            r.dealer_verified ? 'YES' : 'NO',
+            r.is_proxy ? 'YES' : 'NO',
+            `"${r.collected_by || ''}"`,
+            r.dispensed_at || ''
+          ].join(',')
+        )
+        .join('\n');
+
+      if (Platform.OS === 'web') {
+        const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Karnataka_Taluk_Audit_${BILLING_MONTH}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify('success', 'Taluk Multi-Shop Audit CSV downloaded.');
+      }
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const registerNewFairPriceShop = async () => {
+    if (!regShopId.trim() || !regShopName.trim() || !regVillageName.trim() || regShopPin.trim().length < 4) {
+      notify('error', 'Enter FPS Code, Shop Name, Village Name, and a 4+ digit Owner PIN.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/shops/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: regShopId.trim().toUpperCase(),
+          shopName: regShopName.trim(),
+          villageName: regVillageName.trim(),
+          talukName: regTalukName.trim() || 'Bangarapet',
+          ownerName: regOwnerName.trim() || 'FPS Licensed Dealer',
+          pin: regShopPin.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not register shop');
+      await fetchShopsList();
+      const createdId = data.shop?.shop_id || regShopId.trim().toUpperCase();
+      setOwnerShopId(createdId);
+      setOwnerFpsCode(createdId);
+      setFpsCodeInput(createdId);
+      setOwnerPin(regShopPin.trim());
+      setRegisterShopOpen(false);
+      setRegShopId('');
+      setRegShopName('');
+      setRegVillageName('');
+      setRegOwnerName('');
+      setRegShopPin('');
+      notify('success', `Fair Price Shop ${createdId} registered and selected for shift login.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Track C: Physical Ration Card OCR Quick-Fill (Web Lazy-Loaded Tesseract.js v5 from CDN)
+  const scanPhysicalRationCardOcr = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      notify('info', 'Physical Ration Card OCR auto-fill is available on the web portal.');
+      return;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e: any) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setOcrLoading(true);
+      setOcrProgressText(t.ocrReadingText);
+      try {
+        const loadTesseract = (): Promise<any> =>
+          new Promise((resolve, reject) => {
+            if ((window as any).Tesseract) {
+              resolve((window as any).Tesseract);
+              return;
+            }
+            const existing = document.getElementById('kpds-tesseract-cdn') as HTMLScriptElement | null;
+            if (existing) {
+              existing.addEventListener('load', () => resolve((window as any).Tesseract));
+              existing.addEventListener('error', () => reject(new Error('Could not load OCR engine.')));
+              return;
+            }
+            const script = document.createElement('script');
+            script.id = 'kpds-tesseract-cdn';
+            script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            script.async = true;
+            script.onload = () => {
+              if ((window as any).Tesseract) resolve((window as any).Tesseract);
+              else reject(new Error('OCR engine loaded but unavailable.'));
+            };
+            script.onerror = () => reject(new Error('Could not reach OCR CDN. Check internet or enter fields manually.'));
+            document.head.appendChild(script);
+          });
+
+        const Tesseract = await loadTesseract();
+        const result = await Tesseract.recognize(file, 'eng', {
+          logger: (m: any) => {
+            if (m && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              setOcrProgressText(`${t.ocrReadingText} ${pct}%`);
+            }
+          }
+        });
+
+        const rawText = String(result?.data?.text || '');
+        const upper = rawText.toUpperCase();
+        const detected: string[] = [];
+
+        // Extract 10 to 16-char Ration Card Number (preferring alphanumeric/digit runs with >= 6 digits)
+        const cardMatches = upper.match(/\b[A-Z0-9]{10,16}\b/g) || [];
+        const bestCard = cardMatches.find(tok => (tok.match(/\d/g) || []).length >= 6);
+        if (bestCard) {
+          setCardNoInput(bestCard);
+          detected.push(`Card No: ${bestCard}`);
+        }
+
+        // Extract Card Category (AAY, BPL/PHH -> BPL, APL/NPHH -> APL)
+        if (/\bAAY\b|ANTYODAYA/.test(upper)) {
+          setCardTypeInput('AAY');
+          detected.push('Category: AAY');
+        } else if (/\bNPHH\b|\bAPL\b|NON[-\s]?PRIORITY/.test(upper)) {
+          setCardTypeInput('APL');
+          detected.push('Category: APL');
+        } else if (/\bBPL\b|\bPHH\b|PRIORITY/.test(upper)) {
+          setCardTypeInput('BPL');
+          detected.push('Category: BPL');
+        }
+
+        // Extract Head of Family Name near Name / Head labels
+        const nameMatch = rawText.match(/(?:Head\s+of\s+Family|Hof\s+Name|Card\s+Holder|Name)\s*[:\-]?\s*([A-Za-z][A-Za-z\s\.]{2,36})/i);
+        if (nameMatch && nameMatch[1]) {
+          const cleanName = nameMatch[1].split(/\r?\n/)[0].replace(/\s+/g, ' ').trim();
+          if (cleanName.length >= 3) {
+            setHeadNameInput(cleanName);
+            detected.push(`Head: ${cleanName}`);
+          }
+        }
+
+        if (detected.length > 0) {
+          notify('success', `Auto-filled from card (${detected.join(', ')}). Please verify before saving.`);
+        } else {
+          notify('info', 'Could not clearly detect fields from the image. Please verify and enter details manually.');
+        }
+      } catch (err: any) {
+        notify('info', err?.message || 'OCR unavailable (offline or blurry image). You can enter details manually.');
+      } finally {
+        setOcrLoading(false);
+        setOcrProgressText('');
+      }
+    };
+    input.click();
+  };
+
+  // Track C: 60-Second Interactive Guided Demo Mode
+  const loadSampleDemoHousehold = async () => {
+    if (!demoActive && profile) {
+      preDemoProfileRef.current = profile;
+    }
+    const sampleShop = DEFAULT_SHOP_ID;
+    const sampleCard = 'KA-BGR-2026-0418';
+    const sampleProfile: SavedProfile = {
+      shopId: sampleShop,
+      rationCardNo: sampleCard,
+      cardType: 'BPL',
+      headName: 'Lakshmi Devi',
+      headPhoto: null,
+      members: [
+        { id: 'demo-mem-1', name: 'Lakshmi Devi', idHash: hashIdentifierLocally('DEMO-LAKSHMI-01'), idHint: 'ID-XXXX-4412', photo: null },
+        { id: 'demo-mem-2', name: 'Ramesh Gowda', idHash: hashIdentifierLocally('DEMO-RAMESH-02'), idHint: 'ID-XXXX-7821', photo: null },
+        { id: 'demo-mem-3', name: 'Kavitha R', idHash: hashIdentifierLocally('DEMO-KAVITHA-03'), idHint: 'ID-XXXX-9104', photo: null }
+      ],
+      savedAt: new Date().toISOString()
+    };
+
+    setDemoActive(true);
+    setProfile(sampleProfile);
+    setShopIdInput(sampleShop);
+    setCardNoInput(sampleProfile.rationCardNo);
+    setCardTypeInput(sampleProfile.cardType);
+    setHeadNameInput(sampleProfile.headName);
+    setHeadPhotoInput(null);
+    setMembersInput(sampleProfile.members);
+    setSelectedMemberId(sampleProfile.members[0].id);
+    setEditingProfile(false);
+    setQrToken('');
+    setQrExpiresAt('');
+    navigateTo('CITIZEN');
+    await refreshQueueStatus(sampleShop);
+    await refreshMyBooking(sampleCard, sampleShop);
+    notify('success', 'Sample BPL Household (Lakshmi Devi, 3 members) loaded for Guided Demo.');
+  };
+
+  const resetDemoMode = async () => {
+    const prev = preDemoProfileRef.current;
+    setDemoActive(false);
+    setQrToken('');
+    setQrExpiresAt('');
+    setIsProxyMode(false);
+    setProxyNameInput('');
+    setProxyPhotoInput(null);
+
+    if (prev) {
+      const sid = prev.shopId || DEFAULT_SHOP_ID;
+      setProfile(prev);
+      setShopIdInput(sid);
+      setCardNoInput(prev.rationCardNo);
+      setCardTypeInput(prev.cardType);
+      setHeadNameInput(prev.headName);
+      setHeadPhotoInput(prev.headPhoto || null);
+      setMembersInput(prev.members || []);
+      setSelectedMemberId(prev.members?.[0]?.id || '');
+      setEditingProfile(false);
+      await refreshMyBooking(prev.rationCardNo, sid);
+      await refreshQueueStatus(sid);
+    } else {
+      const raw = await AsyncStorage.getItem(KEYS.PROFILE);
+      if (raw) {
+        const stored: SavedProfile = JSON.parse(raw);
+        const sid = stored.shopId || DEFAULT_SHOP_ID;
+        setProfile({ ...stored, shopId: sid });
+        setShopIdInput(sid);
+        setEditingProfile(false);
+        await refreshMyBooking(stored.rationCardNo, sid);
+      } else {
+        setProfile(null);
+        setBooking(null);
+        setMyFeedback(null);
+        setCardNoInput('');
+        setHeadNameInput('');
+        setMembersInput([]);
+        setEditingProfile(true);
+      }
+    }
+    setDemoOpen(false);
+    notify('info', 'Guided Demo reset. Your saved profile and backups remain untouched.');
+  };
+
+  // Automatic 10-second live polling for Queue Status, Citizen Receipts & Inspector Dashboard
   useEffect(() => {
     const timer = setInterval(() => {
-      refreshQueueStatus();
+      if (pageRef.current === 'INSPECTOR') {
+        if (inspectorUnlockedRef.current) {
+          fetchInspectorOverview(inspectorPinRef.current, true);
+        }
+        return;
+      }
+      refreshQueueStatus(activeShopIdRef.current);
       if (pageRef.current === 'CITIZEN' && profileRcRef.current) {
-        refreshMyBooking(profileRcRef.current);
+        refreshMyBooking(profileRcRef.current, activeShopIdRef.current);
       }
     }, 10000);
     return () => clearInterval(timer);
@@ -909,6 +1353,7 @@ export default function App() {
           ];
 
     const saved: SavedProfile = {
+      shopId: shopIdInput || DEFAULT_SHOP_ID,
       rationCardNo: cleanCard,
       cardType: cardTypeInput,
       headName: headNameInput.trim(),
@@ -928,12 +1373,13 @@ export default function App() {
       fetch(`${API_BASE}/api/queue/update-photo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rationCardNo: cleanCard, billingMonth: BILLING_MONTH, headPhoto: headPhotoInput })
+        body: JSON.stringify({ shopId: saved.shopId, rationCardNo: cleanCard, billingMonth: BILLING_MONTH, headPhoto: headPhotoInput })
       }).catch(() => {});
     }
 
     notify('success', 'Smart Ration Card profile saved permanently on this device.');
-    await refreshMyBooking(cleanCard);
+    await refreshQueueStatus(saved.shopId);
+    await refreshMyBooking(cleanCard, saved.shopId);
   };
 
   const backupProfileToDriveFile = async () => {
@@ -974,7 +1420,9 @@ export default function App() {
           setPassbook(parsed.passbook);
           await AsyncStorage.setItem(KEYS.PASSBOOK, JSON.stringify(parsed.passbook));
         }
-        setProfile(restored);
+        const restoredShopId = restored.shopId || DEFAULT_SHOP_ID;
+        setProfile({ ...restored, shopId: restoredShopId });
+        setShopIdInput(restoredShopId);
         setCardNoInput(restored.rationCardNo);
         setCardTypeInput(restored.cardType);
         setHeadNameInput(restored.headName);
@@ -982,7 +1430,8 @@ export default function App() {
         setMembersInput(restored.members || []);
         setSelectedMemberId(restored.members?.[0]?.id || '');
         setEditingProfile(false);
-        await refreshMyBooking(restored.rationCardNo);
+        await refreshQueueStatus(restoredShopId);
+        await refreshMyBooking(restored.rationCardNo, restoredShopId);
         notify('success', `Restored Smart Ration Card & Passbook for ${restored.headName}.`);
       } catch {
         notify('error', 'Could not parse backup JSON file.');
@@ -995,10 +1444,12 @@ export default function App() {
     if (!profile) return null;
     setLoading(true);
     try {
+      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
       const res = await fetch(`${API_BASE}/api/queue/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: sid,
           rationCardNo: profile.rationCardNo,
           cardType: profile.cardType,
           headName: profile.headName,
@@ -1011,7 +1462,7 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Booking failed');
       setBooking(data.booking);
       if (data.session) setShopSession(data.session);
-      await refreshQueueStatus();
+      await refreshQueueStatus(sid);
       notify('success', `Slot confirmed: Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`);
       return data.booking;
     } catch (e: any) {
@@ -1026,10 +1477,12 @@ export default function App() {
     if (!profile || !booking) return;
     setLoading(true);
     try {
+      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
       const res = await fetch(`${API_BASE}/api/queue/reschedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: sid,
           rationCardNo: profile.rationCardNo,
           billingMonth: BILLING_MONTH
         })
@@ -1040,7 +1493,7 @@ export default function App() {
       if (data.session) setShopSession(data.session);
       setQrToken('');
       setQrExpiresAt('');
-      await refreshQueueStatus();
+      await refreshQueueStatus(sid);
       notify(
         'success',
         `Slot pushed back to Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end}).`
@@ -1056,10 +1509,12 @@ export default function App() {
     if (!profile) return;
     setSubmittingFeedback(true);
     try {
+      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
       const res = await fetch(`${API_BASE}/api/feedback/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: sid,
           rationCardNo: profile.rationCardNo,
           billingMonth: BILLING_MONTH,
           ratingType
@@ -1084,10 +1539,12 @@ export default function App() {
     }
     setLoading(true);
     try {
+      const sid = activeCitizenShopId;
       const res = await fetch(`${API_BASE}/api/queue/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: sid,
           rationCardNo: elderCardNo.trim().toUpperCase(),
           cardType: elderType,
           headName: elderName.trim(),
@@ -1098,7 +1555,7 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Booking failed');
       setElderResult(data.booking);
-      await refreshQueueStatus();
+      await refreshQueueStatus(sid);
       notify('success', `Assigned Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end}) to ${elderName}.`);
     } catch (e: any) {
       notify('error', e.message);
@@ -1122,10 +1579,12 @@ export default function App() {
     const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
     setLoading(true);
     try {
+      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
       const res = await fetch(`${API_BASE}/api/auth/issue-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: sid,
           rationCardNo: profile.rationCardNo,
           memberName: member.name,
           idHash: member.idHash,
@@ -1380,22 +1839,20 @@ export default function App() {
       const res = await fetch(`${API_BASE}/api/owner/authenticate-shift`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: ownerPin.trim(), biometricVerified: true })
+        body: JSON.stringify({ shopId: ownerShopId, pin: ownerPin.trim(), biometricVerified: true })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
 
       setOwnerUnlocked(true);
       setOwnerBioMethod(bio.method);
-      if (data.owner?.fpsCode) {
-        setOwnerFpsCode(data.owner.fpsCode);
-        setFpsCodeInput(data.owner.fpsCode);
-      }
+      setOwnerFpsCode(data.owner?.fpsCode || ownerShopId);
+      setFpsCodeInput(data.owner?.fpsCode || ownerShopId);
       if (data.session) {
         setShopSession(data.session);
         if (data.session.shop_name) setShopNameInput(data.session.shop_name);
       }
-      await refreshQueueStatus();
+      await refreshQueueStatus(ownerShopId);
       notify('success', `Owner Shift Unlocked (${bio.method}). Counter is authorized for distribution.`);
     } catch (e: any) {
       notify('error', e.message);
@@ -1428,6 +1885,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: ownerShopId,
           currentPin: curPin,
           newPin: nextPin || undefined,
           shopName: shopNameInput.trim() || undefined,
@@ -1443,7 +1901,8 @@ export default function App() {
       setSettingsCurrentPin('');
       setSettingsNewPin('');
       setSettingsConfirmPin('');
-      await refreshQueueStatus();
+      await fetchShopsList();
+      await refreshQueueStatus(ownerShopId);
       notify('success', nextPin ? 'Shop details and new Security PIN saved.' : 'Shop details updated successfully.');
     } catch (e: any) {
       notify('error', e.message);
@@ -1459,6 +1918,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          shopId: ownerShopId,
           pin: ownerPin.trim(),
           biometricVerified: true,
           distDate,
@@ -1474,7 +1934,7 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Failed to open queue');
       setShopSession(data.session);
       setWaShareMsg(data.whatsappMessage);
-      await refreshQueueStatus();
+      await refreshQueueStatus(ownerShopId);
       notify('success', 'Stock arrival alert published and Auto-Queue opened for citizens.');
     } catch (e: any) {
       notify('error', e.message);
@@ -1508,7 +1968,7 @@ export default function App() {
       const res = await fetch(`${API_BASE}/api/dealer/scan-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: ownerPin.trim(), biometricVerified: true, qrString: trimmed })
+        body: JSON.stringify({ shopId: ownerShopId, pin: ownerPin.trim(), biometricVerified: true, qrString: trimmed })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed');
@@ -1516,7 +1976,7 @@ export default function App() {
       setLastScannedReceipt({ ...data.receipt, mode: 'ONLINE VERIFIED' });
       setScanVerifyModalOpen(true);
       setManualQrPaste('');
-      await refreshQueueStatus();
+      await refreshQueueStatus(ownerShopId);
       announceScanSuccess(data.receipt);
       notify('success', `Verified Online: Token #${data.receipt.tokenNumber} (${data.receipt.collectedBy})`);
     } catch (e: any) {
@@ -1529,8 +1989,13 @@ export default function App() {
           const valid = nacl.sign.detached.verify(msgBytes, sigBytes, pubBytes);
 
           if (!valid) throw new Error('Offline cryptographic signature invalid.');
+          if (parsed.payload.shop && String(parsed.payload.shop).toUpperCase() !== ownerShopId) {
+            throw new Error(`Wrong Fair Price Shop: QR pass is for ${parsed.payload.shop}, not ${ownerShopId}.`);
+          }
           if (Date.now() > Number(parsed.payload.exp)) throw new Error('24-hour QR pass expired.');
-          if (offlineDispensed.includes(parsed.payload.rc)) throw new Error('Duplicate offline scan blocked.');
+          if (offlineDispensed.includes(`${ownerShopId}:${parsed.payload.rc}`)) {
+            throw new Error('Duplicate offline scan blocked.');
+          }
 
           const cachedEntry = queueList.find(q => q.ration_card_no === parsed.payload.rc);
           const isProxyOffline = Boolean(parsed.payload.px || cachedEntry?.is_proxy);
@@ -1555,7 +2020,7 @@ export default function App() {
           };
 
           const nextScans = [...offlineScans, { qrString: trimmed, dispensedAt: new Date().toISOString() }];
-          const nextDisp = [...offlineDispensed, parsed.payload.rc];
+          const nextDisp = [...offlineDispensed, `${ownerShopId}:${parsed.payload.rc}`];
           setOfflineScans(nextScans);
           setOfflineDispensed(nextDisp);
           await AsyncStorage.setItem(KEYS.OFFLINE_SCANS, JSON.stringify(nextScans));
@@ -1585,13 +2050,13 @@ export default function App() {
       const res = await fetch(`${API_BASE}/api/dealer/sync-offline`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: ownerPin.trim(), biometricVerified: true, records: offlineScans })
+        body: JSON.stringify({ shopId: ownerShopId, pin: ownerPin.trim(), biometricVerified: true, records: offlineScans })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Sync failed');
       setOfflineScans([]);
       await AsyncStorage.setItem(KEYS.OFFLINE_SCANS, JSON.stringify([]));
-      await refreshQueueStatus();
+      await refreshQueueStatus(ownerShopId);
       notify('success', `Synced ${data.synced} offline delivery record(s) to cloud.`);
     } catch (e: any) {
       notify('error', e.message);
@@ -1602,7 +2067,7 @@ export default function App() {
 
   const exportLedgerCsv = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/dealer/ledger?month=${BILLING_MONTH}`);
+      const res = await fetch(`${API_BASE}/api/dealer/ledger?month=${BILLING_MONTH}&shopId=${encodeURIComponent(ownerShopId)}`);
       const data = await res.json();
       const rows = data.bookings || [];
       if (rows.length === 0) {
@@ -1840,22 +2305,51 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       {/* Top Navigation Bar */}
       <View style={styles.header}>
-        <View style={styles.headerInner}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+        <View style={[styles.headerInner, { flexWrap: 'wrap' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
             <MaterialCommunityIcons name="shield-check" size={28} color="#fff" />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{page === 'OWNER' ? t.ownerHeader : t.appTitle}</Text>
+              <Text style={styles.title}>
+                {page === 'OWNER' ? t.ownerHeader : page === 'INSPECTOR' ? t.inspectorHeader : t.appTitle}
+              </Text>
               <Text style={styles.subtitle}>{t.appSub}</Text>
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <TouchableOpacity
-              style={styles.navPill}
-              onPress={() => navigateTo(page === 'OWNER' ? 'CITIZEN' : 'OWNER')}
+              style={[styles.navPill, page === 'CITIZEN' && styles.navPillActive]}
+              onPress={() => navigateTo('CITIZEN')}
             >
-              <Ionicons name={page === 'OWNER' ? 'people-outline' : 'storefront-outline'} size={16} color="#fff" />
-              <Text style={styles.navPillText}>{page === 'OWNER' ? t.citizenPortalLink : t.ownerPortalLink}</Text>
+              <Ionicons name="people-outline" size={14} color={page === 'CITIZEN' ? '#1b5e20' : '#fff'} />
+              <Text style={[styles.navPillText, page === 'CITIZEN' && { color: '#1b5e20' }]}>{t.citizenPortalLink}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navPill, page === 'OWNER' && styles.navPillActive]}
+              onPress={() => navigateTo('OWNER')}
+            >
+              <Ionicons name="storefront-outline" size={14} color={page === 'OWNER' ? '#1b5e20' : '#fff'} />
+              <Text style={[styles.navPillText, page === 'OWNER' && { color: '#1b5e20' }]}>{t.ownerPortalLink}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navPill, page === 'INSPECTOR' && styles.navPillActive]}
+              onPress={() => navigateTo('INSPECTOR')}
+            >
+              <Ionicons name="analytics-outline" size={14} color={page === 'INSPECTOR' ? '#1b5e20' : '#fff'} />
+              <Text style={[styles.navPillText, page === 'INSPECTOR' && { color: '#1b5e20' }]}>{t.inspectorPortalLink}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.demoPill}
+              onPress={() => {
+                setDemoOpen(prev => !prev);
+                if (page !== 'CITIZEN') navigateTo('CITIZEN');
+              }}
+            >
+              <Ionicons name="play-circle-outline" size={15} color="#fff" />
+              <Text style={styles.navPillText}>{t.guidedDemoBtn}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.langBtn} onPress={() => setLang(lang === 'kn' ? 'en' : 'kn')}>
@@ -1879,8 +2373,50 @@ export default function App() {
 
         {loading && <ActivityIndicator size="large" color="#1b5e20" style={{ marginBottom: 12 }} />}
 
+        {/* 60-Second Interactive Guided Demo Card (Citizen Portal) */}
+        {page === 'CITIZEN' && demoOpen && (
+          <View style={styles.demoCard}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                <Ionicons name="play-circle" size={22} color="#0277bd" />
+                <Text style={styles.demoCardTitle}>{t.demoCardTitle}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setDemoOpen(false)}>
+                <Ionicons name="close-circle-outline" size={22} color="#475569" />
+              </TouchableOpacity>
+            </View>
+            <View style={styles.demoStepList}>
+              <Text style={styles.demoStepText}>1. Load Sample BPL Household (Lakshmi Devi • 3 members • FPS-563114-01)</Text>
+              <Text style={styles.demoStepText}>2. Book 5-Minute Auto-Queue Slot & view live Wait ETA</Text>
+              <Text style={styles.demoStepText}>3. Complete Face Liveness Verification & generate 24h Ed25519 QR Pass</Text>
+              <Text style={styles.demoStepText}>4. Switch to FPS Owner Portal (#/owner, Demo PIN: 1234) & scan/verify QR</Text>
+              <Text style={styles.demoStepText}>5. Open Taluk Food Inspector Portal (#/inspector, Demo PIN: 9999) for live audit</Text>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              <TouchableOpacity style={styles.demoActionBtn} onPress={loadSampleDemoHousehold}>
+                <Ionicons name="flash-outline" size={16} color="#fff" />
+                <Text style={styles.photoBtnText}>{t.loadSampleBtn}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('OWNER')}>
+                <Ionicons name="storefront-outline" size={15} color="#1b5e20" />
+                <Text style={styles.photoOutlineText}>{t.ownerPortalLink}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('INSPECTOR')}>
+                <Ionicons name="analytics-outline" size={15} color="#1b5e20" />
+                <Text style={styles.photoOutlineText}>{t.inspectorPortalLink}</Text>
+              </TouchableOpacity>
+              {demoActive && (
+                <TouchableOpacity style={styles.photoRemoveBtn} onPress={resetDemoMode}>
+                  <Ionicons name="refresh-outline" size={15} color="#b71c1c" />
+                  <Text style={styles.photoRemoveText}>{t.resetDemoBtn}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
+
         {/* Live Shop Session Status Bar + Stock Meter + Transparency Score */}
-        {shopSession && (() => {
+        {page !== 'INSPECTOR' && shopSession && (() => {
           const riceTot = Number(shopSession.rice_stock_total_kg || 500);
           const riceRem = Math.max(0, Number(shopSession.rice_stock_remaining_kg ?? riceTot));
           const ricePct = riceTot > 0 ? Math.min(100, Math.round((riceRem / riceTot) * 100)) : 0;
@@ -1992,6 +2528,34 @@ export default function App() {
                     <Text style={styles.cardTitle}>{t.setupTitle}</Text>
                   </View>
                   <Text style={styles.meta}>{t.setupHint}</Text>
+
+                  {/* Track C: Physical Ration Card OCR Quick-Fill (Web Lazy-Loaded CDN) */}
+                  {Platform.OS === 'web' && (
+                    <View style={styles.ocrBox}>
+                      <TouchableOpacity
+                        style={[styles.ocrBtn, ocrLoading && styles.btnDisabled]}
+                        disabled={ocrLoading}
+                        onPress={scanPhysicalRationCardOcr}
+                      >
+                        <Ionicons name="document-text-outline" size={18} color="#01579b" />
+                        <Text style={styles.ocrBtnText}>
+                          {ocrLoading ? ocrProgressText || t.ocrReadingText : t.ocrScanBtn}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
+                  {/* Track A: Assigned Fair Price Shop Selector */}
+                  <Text style={styles.label}>{t.selectShopLabel}</Text>
+                  <TouchableOpacity style={styles.shopSelectBtn} onPress={() => setShopPickerTarget('CITIZEN')}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.shopSelectCode}>{shopIdInput}</Text>
+                      <Text style={styles.shopSelectName}>
+                        {shopsList.find(s => s.shop_id === shopIdInput)?.shop_name || 'Fair Price Shop'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-down" size={18} color="#1b5e20" />
+                  </TouchableOpacity>
 
                   {/* Head of Family Photo Capture / Upload */}
                   <Text style={styles.label}>{t.photoLabel}</Text>
@@ -2181,6 +2745,10 @@ export default function App() {
                           <View style={styles.catBadgeNeutral}>
                             <Ionicons name="people-outline" size={13} color="#374151" />
                             <Text style={styles.catBadgeNeutralText}>{profile.members.length} Member(s)</Text>
+                          </View>
+                          <View style={styles.catBadgeNeutral}>
+                            <Ionicons name="storefront-outline" size={13} color="#374151" />
+                            <Text style={styles.catBadgeNeutralText}>{profile.shopId || DEFAULT_SHOP_ID}</Text>
                           </View>
                         </View>
                       </View>
@@ -2545,16 +3113,28 @@ export default function App() {
               </View>
             </View>
           </View>
-        ) : (
+        ) : page === 'OWNER' ? (
           /* PAGE 2: FPS OWNER PORTAL */
           <View>
             {!ownerUnlocked ? (
-              <View style={[styles.card, { maxWidth: 480, alignSelf: 'center', width: '100%' }]}>
+              <View style={[styles.card, { maxWidth: 500, alignSelf: 'center', width: '100%' }]}>
                 <View style={styles.cardHeaderRow}>
                   <Ionicons name="finger-print" size={26} color="#1b5e20" />
                   <Text style={styles.cardTitle}>{t.ownerAuthTitle}</Text>
                 </View>
                 <Text style={styles.meta}>{t.ownerAuthHint}</Text>
+
+                {/* Multi-Shop Selector for FPS Dealer Login */}
+                <Text style={styles.label}>{t.selectShopLabel}</Text>
+                <TouchableOpacity style={styles.shopSelectBtn} onPress={() => setShopPickerTarget('OWNER')}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.shopSelectCode}>{ownerShopId}</Text>
+                    <Text style={styles.shopSelectName}>
+                      {shopsList.find(s => s.shop_id === ownerShopId)?.shop_name || 'Select Fair Price Shop'}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-down" size={18} color="#1b5e20" />
+                </TouchableOpacity>
 
                 <Text style={styles.label}>{t.pinLabel}</Text>
                 <TextInput
@@ -2570,6 +3150,65 @@ export default function App() {
                   <Ionicons name="finger-print-outline" size={20} color="#fff" />
                   <Text style={styles.btnText}>{t.bioBtn}</Text>
                 </TouchableOpacity>
+
+                {/* Collapsible New Fair Price Shop Onboarding */}
+                <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#e2e8f0' }}>
+                  <TouchableOpacity style={styles.rowBetween} onPress={() => setRegisterShopOpen(!registerShopOpen)}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                      <Ionicons name="add-circle-outline" size={18} color="#1b5e20" />
+                      <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>{t.registerShopToggle}</Text>
+                    </View>
+                    <Ionicons name={registerShopOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#333" />
+                  </TouchableOpacity>
+
+                  {registerShopOpen && (
+                    <View style={{ marginTop: 10 }}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="FPS Code (e.g. FPS-563114-04)"
+                        value={regShopId}
+                        onChangeText={setRegShopId}
+                        autoCapitalize="characters"
+                      />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Shop Name (e.g. FPS #04 - Malur Rural)"
+                        value={regShopName}
+                        onChangeText={setRegShopName}
+                      />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Village / Town & District"
+                        value={regVillageName}
+                        onChangeText={setRegVillageName}
+                      />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Taluk Name"
+                        value={regTalukName}
+                        onChangeText={setRegTalukName}
+                      />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Dealer Full Name"
+                        value={regOwnerName}
+                        onChangeText={setRegOwnerName}
+                      />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Set Owner Security PIN (min 4 digits)"
+                        value={regShopPin}
+                        onChangeText={setRegShopPin}
+                        secureTextEntry
+                        keyboardType="numeric"
+                      />
+                      <TouchableOpacity style={styles.secondaryBtn} onPress={registerNewFairPriceShop}>
+                        <Ionicons name="storefront-outline" size={18} color="#1b5e20" />
+                        <Text style={styles.secondaryBtnText}>{t.registerShopBtn}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
               </View>
             ) : (
               <View style={isWide ? styles.gridTwoCol : undefined}>
@@ -2895,6 +3534,213 @@ export default function App() {
               </View>
             )}
           </View>
+        ) : (
+          /* PAGE 3: TALUK FOOD INSPECTOR PORTAL (#/inspector) */
+          <View>
+            {!inspectorUnlocked || !inspectorOverview ? (
+              <View style={[styles.card, { maxWidth: 480, alignSelf: 'center', width: '100%' }]}>
+                <View style={styles.cardHeaderRow}>
+                  <Ionicons name="shield-checkmark" size={26} color="#1e40af" />
+                  <Text style={styles.cardTitle}>{t.inspectorAuthTitle}</Text>
+                </View>
+                <Text style={styles.meta}>{t.inspectorAuthHint}</Text>
+
+                <Text style={styles.label}>{t.inspectorPinLabel}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter Inspector PIN (Demo: 9999)"
+                  value={inspectorPin}
+                  onChangeText={setInspectorPin}
+                  secureTextEntry
+                  keyboardType="numeric"
+                />
+
+                <TouchableOpacity
+                  style={[styles.primaryBtn, { backgroundColor: '#1e40af' }]}
+                  onPress={() => fetchInspectorOverview(inspectorPin, false)}
+                >
+                  <Ionicons name="analytics-outline" size={20} color="#fff" />
+                  <Text style={styles.btnText}>{t.inspectorUnlockBtn}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View>
+                {/* Inspector Top Action Bar */}
+                <View style={styles.card}>
+                  <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name="analytics" size={22} color="#1e40af" />
+                      <View>
+                        <Text style={styles.cardTitle}>Taluk Live PDS Oversight ({BILLING_MONTH})</Text>
+                        <Text style={[styles.meta, { marginBottom: 0 }]}>{t.liveAutoRefresh}</Text>
+                      </View>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      <TouchableOpacity style={styles.photoBtn} onPress={exportTalukAuditCsv}>
+                        <Ionicons name="download-outline" size={16} color="#fff" />
+                        <Text style={styles.photoBtnText}>{t.exportTalukCsvBtn}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.smallOutlineBtn}
+                        onPress={() => setInspectorUnlocked(false)}
+                      >
+                        <Ionicons name="lock-closed-outline" size={14} color="#1b5e20" />
+                        <Text style={styles.smallOutlineText}>Lock</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Top 4 Taluk KPI Summary Cards */}
+                <View style={styles.kpiGrid}>
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="storefront-outline" size={22} color="#1e40af" />
+                    <Text style={styles.kpiVal}>{inspectorOverview.kpis.totalShops}</Text>
+                    <Text style={styles.kpiLabel}>Active FPS Shops</Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="finger-print-outline" size={22} color="#1b5e20" />
+                    <Text style={[styles.kpiVal, { color: '#1b5e20' }]}>
+                      {inspectorOverview.kpis.shiftsVerifiedToday} / {inspectorOverview.kpis.totalShops}
+                    </Text>
+                    <Text style={styles.kpiLabel}>Biometric Shifts Verified Today</Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="cube-outline" size={22} color="#0277bd" />
+                    <Text style={[styles.kpiVal, { color: '#0277bd' }]}>
+                      {inspectorOverview.kpis.totalDispensed} / {inspectorOverview.kpis.totalBooked}
+                    </Text>
+                    <Text style={styles.kpiLabel}>
+                      Rations Dispensed ({Math.round(inspectorOverview.kpis.totalRiceDispensedKg)} kg Rice, {Math.round(inspectorOverview.kpis.totalRagiDispensedKg)} kg Ragi)
+                    </Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons
+                      name={inspectorOverview.kpis.totalAlerts > 0 ? 'warning-outline' : 'shield-checkmark-outline'}
+                      size={22}
+                      color={inspectorOverview.kpis.totalAlerts > 0 ? '#c62828' : '#1b5e20'}
+                    />
+                    <Text
+                      style={[
+                        styles.kpiVal,
+                        { color: inspectorOverview.kpis.overallTransparencyPercent >= 90 ? '#1b5e20' : '#c62828' }
+                      ]}
+                    >
+                      {inspectorOverview.kpis.overallTransparencyPercent}%
+                    </Text>
+                    <Text style={styles.kpiLabel}>
+                      Taluk Transparency • {inspectorOverview.kpis.totalAlerts} Alert(s)
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Live Shop Monitoring List */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <Ionicons name="list-circle-outline" size={22} color="#1e40af" />
+                    <Text style={styles.cardTitle}>Live Fair Price Shop Monitoring ({inspectorOverview.shops.length})</Text>
+                  </View>
+
+                  {inspectorOverview.shops.map((s: any) => {
+                    const riceTot = Number(s.rice_stock_total_kg || 500);
+                    const riceRem = Math.max(0, Number(s.rice_stock_remaining_kg ?? riceTot));
+                    const ricePct = riceTot > 0 ? Math.min(100, Math.round((riceRem / riceTot) * 100)) : 0;
+                    const riceColor = getStockColor(riceRem, riceTot);
+
+                    const ragiTot = Number(s.ragi_stock_total_kg || 0);
+                    const ragiRem = Math.max(0, Number(s.ragi_stock_remaining_kg ?? ragiTot));
+                    const ragiPct = ragiTot > 0 ? Math.min(100, Math.round((ragiRem / ragiTot) * 100)) : 0;
+                    const ragiColor = getStockColor(ragiRem, ragiTot);
+
+                    return (
+                      <View key={s.shop_id} style={styles.inspectorShopCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap', marginBottom: 6 }]}>
+                          <View style={{ flex: 1, minWidth: 200 }}>
+                            <Text style={styles.inspectorShopName}>{s.shop_name}</Text>
+                            <Text style={styles.meta}>
+                              {s.shop_id} • {s.village_name} ({s.taluk_name})
+                            </Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                            <View style={styles.modeTag}>
+                              <Text style={styles.modeTagText}>
+                                {s.commodity_mode === 'RICE_ONLY' ? t.riceOnlyLabel : t.riceAndRagiLabel}
+                              </Text>
+                            </View>
+                            <View style={styles.transparencyBadge}>
+                              <Text style={styles.transparencyBadgeText}>
+                                Transparency: {s.transparency?.scorePercent ?? 100}%
+                              </Text>
+                            </View>
+                            <View style={[styles.liveBadge, { backgroundColor: s.status === 'OPEN' ? '#1b5e20' : '#64748b' }]}>
+                              <Text style={styles.liveBadgeText}>{s.status}</Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 8 }}>
+                          <Text style={styles.alertMeta}>
+                            Biometric Shift: {s.shift_verified_at ? `Verified (${new Date(s.shift_verified_at).toLocaleTimeString()})` : 'Not Verified Yet'}
+                          </Text>
+                          <Text style={styles.alertMeta}>
+                            Served: {s.dispensedCount} / {s.bookedCount} Booked
+                          </Text>
+                        </View>
+
+                        <View style={styles.stockRow}>
+                          <View style={{ flex: 1 }}>
+                            <View style={styles.rowBetween}>
+                              <Text style={styles.stockItemLabel}>Rice Stock</Text>
+                              <Text style={[styles.stockItemVal, { color: riceColor }]}>
+                                {Math.round(riceRem)} / {Math.round(riceTot)} kg ({ricePct}%)
+                              </Text>
+                            </View>
+                            <View style={styles.stockBarTrack}>
+                              <View style={[styles.stockBarFill, { width: `${ricePct}%`, backgroundColor: riceColor }]} />
+                            </View>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            {s.commodity_mode === 'RICE_AND_RAGI' && ragiTot > 0 ? (
+                              <>
+                                <View style={styles.rowBetween}>
+                                  <Text style={styles.stockItemLabel}>Ragi Stock</Text>
+                                  <Text style={[styles.stockItemVal, { color: ragiColor }]}>
+                                    {Math.round(ragiRem)} / {Math.round(ragiTot)} kg ({ragiPct}%)
+                                  </Text>
+                                </View>
+                                <View style={styles.stockBarTrack}>
+                                  <View style={[styles.stockBarFill, { width: `${ragiPct}%`, backgroundColor: ragiColor }]} />
+                                </View>
+                              </>
+                            ) : (
+                              <View style={styles.ragiOffPill}>
+                                <Ionicons name="information-circle-outline" size={14} color="#64748b" />
+                                <Text style={styles.ragiOffText}>Ragi: 0 kg ({t.riceOnlyLabel})</Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+
+                        {Array.isArray(s.anomalies) && s.anomalies.length > 0 && (
+                          <View style={styles.anomalyRow}>
+                            {s.anomalies.map((flag: string, idx: number) => (
+                              <View key={idx} style={styles.anomalyBadge}>
+                                <Ionicons name="warning" size={13} color="#b71c1c" />
+                                <Text style={styles.anomalyBadgeText}>{flag}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+          </View>
         )}
       </ScrollView>
 
@@ -2925,6 +3771,59 @@ export default function App() {
           </TouchableOpacity>
         </View>
       )}
+
+      {/* Fair Price Shop Selector Modal (Shared by Citizen Setup & Owner Login) */}
+      <Modal
+        visible={shopPickerTarget !== null}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setShopPickerTarget(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.cardTitle}>{t.selectShopLabel}</Text>
+              <TouchableOpacity onPress={() => setShopPickerTarget(null)}>
+                <Ionicons name="close" size={22} color="#475569" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 340, marginTop: 10 }}>
+              {shopsList.map(s => {
+                const isSelected =
+                  (shopPickerTarget === 'OWNER' ? ownerShopId : shopIdInput) === s.shop_id;
+                return (
+                  <TouchableOpacity
+                    key={s.shop_id}
+                    style={[styles.shopOptionRow, isSelected && styles.shopOptionRowSelected]}
+                    onPress={() => {
+                      if (shopPickerTarget === 'OWNER') {
+                        setOwnerShopId(s.shop_id);
+                        setOwnerFpsCode(s.shop_id);
+                        setFpsCodeInput(s.shop_id);
+                      } else {
+                        setShopIdInput(s.shop_id);
+                      }
+                      setShopPickerTarget(null);
+                    }}
+                  >
+                    <Ionicons
+                      name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color="#1b5e20"
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 14 }}>{s.shop_name}</Text>
+                      <Text style={{ color: '#475569', fontSize: 12 }}>
+                        {s.shop_id} • {s.village_name}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* Citizen Face Liveness Modal */}
       <Modal
@@ -3406,5 +4305,31 @@ const styles = StyleSheet.create({
   voiceToastTitle: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20' },
   voiceToastText: { fontSize: 12, color: '#1e293b', marginTop: 4, lineHeight: 17 },
   voiceFab: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1b5e20', alignItems: 'center', justifyContent: 'center', elevation: 6 },
-  voiceFabActive: { backgroundColor: '#c62828' }
+  voiceFabActive: { backgroundColor: '#c62828' },
+
+  // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo Styles
+  navPillActive: { backgroundColor: '#fff' },
+  demoPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#0277bd', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 18 },
+  demoCard: { backgroundColor: '#e3f2fd', borderWidth: 1.5, borderColor: '#0277bd', borderRadius: 12, padding: 14, marginBottom: 14 },
+  demoCardTitle: { fontSize: 15, fontWeight: 'bold', color: '#01579b' },
+  demoStepList: { marginTop: 6, gap: 3 },
+  demoStepText: { fontSize: 12, color: '#1e293b', fontWeight: '500' },
+  demoActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#0277bd', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  ocrBox: { marginBottom: 12 },
+  ocrBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#e3f2fd', borderWidth: 1.5, borderColor: '#0277bd', paddingVertical: 11, paddingHorizontal: 12, borderRadius: 8 },
+  ocrBtnText: { color: '#01579b', fontWeight: 'bold', fontSize: 13 },
+  shopSelectBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#f1f8e9', borderWidth: 1.5, borderColor: '#1b5e20', borderRadius: 8, padding: 11, marginBottom: 10 },
+  shopSelectCode: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20' },
+  shopSelectName: { fontSize: 14, fontWeight: '600', color: '#111' },
+  shopOptionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#e2e8f0', marginBottom: 8 },
+  shopOptionRowSelected: { backgroundColor: '#e8f5e9', borderColor: '#1b5e20' },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
+  kpiCard: { flex: 1, minWidth: 170, backgroundColor: '#fff', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#e2e8f0', elevation: 2 },
+  kpiVal: { fontSize: 24, fontWeight: 'bold', color: '#111', marginTop: 6 },
+  kpiLabel: { fontSize: 12, color: '#475569', fontWeight: '600', marginTop: 2 },
+  inspectorShopCard: { backgroundColor: '#f8fafc', borderRadius: 10, padding: 12, borderWidth: 1, borderColor: '#e2e8f0', marginTop: 10 },
+  inspectorShopName: { fontSize: 15, fontWeight: 'bold', color: '#0f172a' },
+  anomalyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  anomalyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#fee2e2', borderWidth: 1, borderColor: '#f87171', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  anomalyBadgeText: { fontSize: 11, fontWeight: 'bold', color: '#b71c1c' }
 });
