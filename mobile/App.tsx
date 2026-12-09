@@ -20,7 +20,8 @@ const KEYS = {
   PUB_KEY_RAW: '@kpds_pub_key_raw_v3',
   OFFLINE_SCANS: '@kpds_offline_scans_v3',
   OFFLINE_DISPENSED: '@kpds_offline_dispensed_v3',
-  OWNER_BIO_CRED: '@kpds_owner_webauthn_id_v3'
+  OWNER_BIO_CRED: '@kpds_owner_webauthn_id_v3',
+  PASSBOOK: '@kpds_passbook_v3'
 };
 
 const CARD_THEMES = {
@@ -62,6 +63,27 @@ interface SavedProfile {
   headPhoto?: string | null;
   members: FamilyMember[];
   savedAt: string;
+}
+
+interface PassbookEntry {
+  billingMonth: string;
+  rationCardNo: string;
+  cardType: string;
+  collectedBy: string;
+  isProxy?: boolean;
+  proxyName?: string | null;
+  riceKg: number;
+  ragiKg: number;
+  dispensedAt: string;
+  shopName?: string;
+}
+
+interface TransparencySummary {
+  totalRatings: number;
+  exactWeightCount: number;
+  lessWeightCount: number;
+  extraMoneyCount: number;
+  scorePercent: number;
 }
 
 const TEXT = {
@@ -126,7 +148,40 @@ const TEXT = {
     cancelBtn: 'Cancel',
     verifyModalTitle: 'Beneficiary Identity Verified',
     verifyModalHint: 'Match the photo below with the person at the counter before handing over rations.',
-    confirmHandoverBtn: 'Confirm Handover & Next Customer'
+    confirmHandoverBtn: 'Confirm Handover & Next Customer',
+    // Phase 3 Citizen-First Strings
+    commodityModeLabel: 'Monthly Commodity Mode',
+    riceOnlyLabel: 'Rice Only',
+    riceAndRagiLabel: 'Rice + Ragi',
+    riceStockLabel: 'Opening Rice Stock (kg)',
+    ragiStockLabel: 'Opening Ragi Stock (kg)',
+    liveStockTitle: 'Live Remaining Stock',
+    ragiNotAllotted: 'Not allotted this month',
+    waitEtaTitle: 'Leave Home Countdown',
+    waitEtaNext: 'Your turn is next — please proceed to the shop counter',
+    confirmAllotmentTitle: 'Confirming Monthly Allotment',
+    proxyToggleLabel: 'Send Trusted Proxy / Helper (For Elders or Bedridden)',
+    proxyNamePh: 'Proxy Helper Full Name',
+    proxyPhotoLabel: 'Proxy Helper Photo (Matched at Shop Counter)',
+    proxyBadgeTitle: 'AUTHORIZED PROXY COLLECTION',
+    proxyBeneficiaryLabel: 'Face-Verified Beneficiary',
+    proxyHelperLabel: 'Authorized Proxy at Counter',
+    pushBackBtn: "I'm Delayed — Move Me Back",
+    pushBackLimitReached: 'Reschedule Limit Reached (0 left)',
+    auditTitle: 'Receipt-Verified Transparency Check',
+    auditHint: 'Confirm accurate weight & fair pricing for this delivery:',
+    auditExactWeight: 'Exact Weight Received',
+    auditLessWeight: 'Weight Was Less Than Quota',
+    auditExtraMoney: 'Asked for Extra Money',
+    auditRecorded: 'Thank you — Verified Audit Recorded',
+    transparencyScoreLabel: 'Shop Transparency',
+    passbookTitle: 'Digital Ration Passbook & Quota Breakdown',
+    quotaFormulaHeading: 'Active Monthly Quota Formula',
+    passbookHistoryHeading: 'Verified Monthly Receipt History',
+    passbookEmpty: 'No verified receipts saved yet. Completed deliveries appear here automatically.',
+    voiceAssistantTitle: 'Voice Assistant',
+    voiceListeningText: 'Listening... Say "Book slot", "Quota", or "Stock"',
+    voiceFallbackHint: 'Speaking live ration summary...'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -189,7 +244,40 @@ const TEXT = {
     cancelBtn: 'ರದ್ದುಮಾಡಿ',
     verifyModalTitle: 'ಫಲಾನುಭವಿ ಗುರುತು ದೃಢೀಕರಿಸಲಾಗಿದೆ',
     verifyModalHint: 'ಪಡಿತರ ನೀಡುವ ಮೊದಲು ಕೆಳಗಿನ ಭಾವಚಿತ್ರವನ್ನು ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ.',
-    confirmHandoverBtn: 'ವಿತರಣೆ ದೃಢೀಕರಿಸಿ & ಮುಂದಿನ ಗ್ರಾಹಕರು'
+    confirmHandoverBtn: 'ವಿತರಣೆ ದೃಢೀಕರಿಸಿ & ಮುಂದಿನ ಗ್ರಾಹಕರು',
+    // Phase 3 Citizen-First Strings
+    commodityModeLabel: 'ಮಾಸಿಕ ಧಾನ್ಯ ವಿತರಣಾ ವಿಧ',
+    riceOnlyLabel: 'ಅಕ್ಕಿ ಮಾತ್ರ',
+    riceAndRagiLabel: 'ಅಕ್ಕಿ + ರಾಗಿ',
+    riceStockLabel: 'ಪ್ರಾರಂಭಿಕ ಅಕ್ಕಿ ದಾಸ್ತಾನು (ಕೆಜಿ)',
+    ragiStockLabel: 'ಪ್ರಾರಂಭಿಕ ರಾಗಿ ದಾಸ್ತಾನು (ಕೆಜಿ)',
+    liveStockTitle: 'ಉಳಿದಿರುವ ನೇರ ದಾಸ್ತಾನು',
+    ragiNotAllotted: 'ಈ ತಿಂಗಳು ಹಂಚಿಕೆಯಾಗಿಲ್ಲ',
+    waitEtaTitle: 'ಮನೆಯಿಂದ ಹೊರಡುವ ಸಮಯ',
+    waitEtaNext: 'ನಿಮ್ಮ ಸರದಿ ಬಂದಿದೆ — ದಯವಿಟ್ಟು ಅಂಗಡಿ ಕೌಂಟರ್‌ಗೆ ಬನ್ನಿ',
+    confirmAllotmentTitle: 'ಮಾಸಿಕ ಪಡಿತರ ಹಂಚಿಕೆ ದೃಢೀಕರಣ',
+    proxyToggleLabel: 'ನಂಬಿಕಸ್ತ ಸಹಾಯಕರನ್ನು ಕಳುಹಿಸಿ (ಹಿರಿಯರು / ಅನಾರೋಗ್ಯ ಪೀಡಿತರಿಗಾಗಿ)',
+    proxyNamePh: 'ಸಹಾಯಕರ ಪೂರ್ಣ ಹೆಸರು',
+    proxyPhotoLabel: 'ಸಹಾಯಕರ ಭಾವಚಿತ್ರ (ಅಂಗಡಿ ಕೌಂಟರ್‌ನಲ್ಲಿ ಹೋಲಿಸಲು)',
+    proxyBadgeTitle: 'ಅಧಿಕೃತ ಪ್ರಾಕ್ಸಿ ಪಡಿತರ ಸಂಗ್ರಹಣೆ',
+    proxyBeneficiaryLabel: 'ಮುಖ ದೃಢೀಕೃತ ಫಲಾನುಭವಿ',
+    proxyHelperLabel: 'ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ಅಧಿಕೃತ ಸಹಾಯಕರು',
+    pushBackBtn: 'ತಡವಾಗುತ್ತಿದೆ — ನನ್ನ ಸ್ಲಾಟ್ ಮುಂದೂಡಿ',
+    pushBackLimitReached: 'ಮುಂದೂಡುವ ಮಿತಿ ಮುಗಿದಿದೆ (0 ಬಾಕಿ)',
+    auditTitle: 'ರಸೀದಿ ದೃಢೀಕೃತ ಪಾರದರ್ಶಕತೆ ಪರಿಶೀಲನೆ',
+    auditHint: 'ಈ ವಿತರಣೆಯ ಸರಿಯಾದ ತೂಕ ಮತ್ತು ನ್ಯಾಯಸಮ್ಮತ ದರವನ್ನು ದೃಢೀಕರಿಸಿ:',
+    auditExactWeight: 'ಸರಿಯಾದ ತೂಕ ದೊರೆತಿದೆ',
+    auditLessWeight: 'ಕೋಟಾಗಿಂತ ಕಡಿಮೆ ತೂಕ',
+    auditExtraMoney: 'ಹೆಚ್ಚುವರಿ ಹಣ ಕೇಳಿದ್ದಾರೆ',
+    auditRecorded: 'ಧನ್ಯವಾದಗಳು — ದೃಢೀಕೃತ ಪರಿಶೀಲನೆ ದಾಖಲಾಗಿದೆ',
+    transparencyScoreLabel: 'ಅಂಗಡಿ ಪಾರದರ್ಶಕತೆ',
+    passbookTitle: 'ಡಿಜಿಟಲ್ ಪಡಿತರ ಪಾಸ್‌ಬುಕ್ & ಕೋಟಾ ವಿವರ',
+    quotaFormulaHeading: 'ಪ್ರಸ್ತುತ ಮಾಸಿಕ ಕೋಟಾ ನಿಯಮ',
+    passbookHistoryHeading: 'ದೃಢೀಕೃತ ಮಾಸಿಕ ರಸೀದಿ ಇತಿಹಾಸ',
+    passbookEmpty: 'ಇನ್ನೂ ಯಾವುದೇ ದೃಢೀಕೃತ ರಸೀದಿಗಳಿಲ್ಲ. ಪೂರ್ಣಗೊಂಡ ವಿತರಣೆಗಳು ಇಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉಳಿಯುತ್ತವೆ.',
+    voiceAssistantTitle: 'ಧ್ವನಿ ಸಹಾಯಕ',
+    voiceListeningText: 'ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ... "ಸ್ಲಾಟ್ ಬುಕ್", "ಕೋಟಾ", ಅಥವಾ "ಸರಕು" ಎಂದು ಹೇಳಿ',
+    voiceFallbackHint: 'ನಿಮ್ಮ ಪಡಿತರ ವಿವರವನ್ನು ಓದಲಾಗುತ್ತಿದೆ...'
   }
 };
 
@@ -407,6 +495,19 @@ export default function App() {
   const [elderType, setElderType] = useState<'AAY' | 'BPL' | 'APL'>('AAY');
   const [elderResult, setElderResult] = useState<any>(null);
 
+  // Phase 3: Authorized Proxy, Transparency Audit, Passbook & Voice Assistant
+  const [isProxyMode, setIsProxyMode] = useState(false);
+  const [proxyNameInput, setProxyNameInput] = useState('');
+  const [proxyPhotoInput, setProxyPhotoInput] = useState<string | null>(null);
+  const [transparencySummary, setTransparencySummary] = useState<TransparencySummary | null>(null);
+  const [myFeedback, setMyFeedback] = useState<any>(null);
+  const [submittingFeedback, setSubmittingFeedback] = useState(false);
+  const [passbook, setPassbook] = useState<PassbookEntry[]>([]);
+  const [passbookOpen, setPassbookOpen] = useState(false);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceFeedbackMsg, setVoiceFeedbackMsg] = useState('');
+  const speechRecRef = useRef<any>(null);
+
   // Owner Page State
   const [ownerPin, setOwnerPin] = useState('1234');
   const [ownerUnlocked, setOwnerUnlocked] = useState(false);
@@ -421,6 +522,9 @@ export default function App() {
   const [distDate, setDistDate] = useState(new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
+  const [commodityModeInput, setCommodityModeInput] = useState<'RICE_AND_RAGI' | 'RICE_ONLY'>('RICE_AND_RAGI');
+  const [riceStockInput, setRiceStockInput] = useState('500');
+  const [ragiStockInput, setRagiStockInput] = useState('150');
   const [waShareMsg, setWaShareMsg] = useState('');
   const [scanning, setScanning] = useState(false);
   const [manualQrPaste, setManualQrPaste] = useState('');
@@ -506,9 +610,14 @@ export default function App() {
         const pk = await AsyncStorage.getItem(KEYS.PUB_KEY_RAW);
         const offS = await AsyncStorage.getItem(KEYS.OFFLINE_SCANS);
         const offD = await AsyncStorage.getItem(KEYS.OFFLINE_DISPENSED);
+        const savedPb = await AsyncStorage.getItem(KEYS.PASSBOOK);
         if (pk) setCachedPubKeyRaw(pk);
         if (offS) setOfflineScans(JSON.parse(offS));
         if (offD) setOfflineDispensed(JSON.parse(offD));
+        if (savedPb) {
+          const parsedPb = JSON.parse(savedPb);
+          if (Array.isArray(parsedPb)) setPassbook(parsedPb);
+        }
       } catch {}
 
       await refreshQueueStatus();
@@ -525,6 +634,32 @@ export default function App() {
     })();
   }, []);
 
+  const recordDispensedToPassbook = async (bk: any, sess?: any) => {
+    if (!bk || bk.status !== 'DISPENSED') return;
+    const entry: PassbookEntry = {
+      billingMonth: bk.billing_month || BILLING_MONTH,
+      rationCardNo: bk.ration_card_no,
+      cardType: bk.card_type,
+      collectedBy: bk.collected_by || bk.head_name,
+      isProxy: Boolean(bk.is_proxy),
+      proxyName: bk.proxy_name || null,
+      riceKg: Number(bk.rice_kg || 0),
+      ragiKg: Number(bk.ragi_kg || 0),
+      dispensedAt: bk.dispensed_at || new Date().toISOString(),
+      shopName: sess?.shop_name || shopSession?.shop_name || 'Fair Price Shop'
+    };
+
+    setPassbook(prev => {
+      const dedupKey = `${entry.billingMonth}::${entry.rationCardNo}`;
+      const exists = prev.some(p => `${p.billingMonth}::${p.rationCardNo}` === dedupKey);
+      const next = exists
+        ? prev.map(p => (`${p.billingMonth}::${p.rationCardNo}` === dedupKey ? entry : p))
+        : [entry, ...prev].slice(0, 12);
+      AsyncStorage.setItem(KEYS.PASSBOOK, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
   const refreshQueueStatus = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/queue/status?month=${BILLING_MONTH}`);
@@ -534,8 +669,12 @@ export default function App() {
         if (data.session?.shop_name) {
           setShopNameInput(prev => (prev ? prev : data.session.shop_name));
         }
+        if (data.session?.commodity_mode === 'RICE_ONLY' || data.session?.commodity_mode === 'RICE_AND_RAGI') {
+          setCommodityModeInput(prev => prev || data.session.commodity_mode);
+        }
         setTotalBooked(data.totalBooked || 0);
         setQueueList(data.recentBookings || []);
+        if (data.transparencySummary) setTransparencySummary(data.transparencySummary);
       }
     } catch {}
   };
@@ -547,6 +686,10 @@ export default function App() {
         const data = await res.json();
         if (data.session) setShopSession(data.session);
         setBooking(data.booking);
+        setMyFeedback(data.myFeedback || null);
+        if (data.booking && data.booking.status === 'DISPENSED') {
+          recordDispensedToPassbook(data.booking, data.session);
+        }
       }
     } catch {}
   };
@@ -715,6 +858,13 @@ export default function App() {
     });
   };
 
+  const pickProxyPhoto = (useCamera: boolean) => {
+    pickCompressedPhoto(useCamera, dataUrl => {
+      setProxyPhotoInput(dataUrl);
+      notify('success', 'Proxy helper portrait captured and optimized.');
+    });
+  };
+
   const addFamilyMember = () => {
     if (!newMemberName.trim()) {
       notify('error', 'Enter family member full name.');
@@ -788,7 +938,11 @@ export default function App() {
 
   const backupProfileToDriveFile = async () => {
     if (!profile) return;
-    const jsonStr = JSON.stringify({ app: 'KarnatakaSmartPDS', version: 3, profile, lastBooking: booking }, null, 2);
+    const jsonStr = JSON.stringify(
+      { app: 'KarnatakaSmartPDS', version: 3, profile, lastBooking: booking, passbook },
+      null,
+      2
+    );
     if (Platform.OS === 'web') {
       const blob = new Blob([jsonStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -797,7 +951,7 @@ export default function App() {
       a.download = `Karnataka_Smart_PDS_${profile.rationCardNo}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      notify('success', 'Backup JSON (with photo) downloaded. Save it in your Google Drive.');
+      notify('success', 'Backup JSON (with photo & passbook) downloaded. Save it in your Google Drive.');
     } else {
       await Share.share({ message: jsonStr, title: `Karnataka_Smart_PDS_${profile.rationCardNo}.json` });
     }
@@ -816,6 +970,10 @@ export default function App() {
         const restored: SavedProfile = parsed.profile || parsed;
         if (!restored.rationCardNo || !restored.headName) throw new Error('Invalid backup file');
         await AsyncStorage.setItem(KEYS.PROFILE, JSON.stringify(restored));
+        if (Array.isArray(parsed.passbook)) {
+          setPassbook(parsed.passbook);
+          await AsyncStorage.setItem(KEYS.PASSBOOK, JSON.stringify(parsed.passbook));
+        }
         setProfile(restored);
         setCardNoInput(restored.rationCardNo);
         setCardTypeInput(restored.cardType);
@@ -825,7 +983,7 @@ export default function App() {
         setSelectedMemberId(restored.members?.[0]?.id || '');
         setEditingProfile(false);
         await refreshMyBooking(restored.rationCardNo);
-        notify('success', `Restored Smart Ration Card for ${restored.headName}.`);
+        notify('success', `Restored Smart Ration Card & Passbook for ${restored.headName}.`);
       } catch {
         notify('error', 'Could not parse backup JSON file.');
       }
@@ -833,8 +991,8 @@ export default function App() {
     input.click();
   };
 
-  const bookAutoQueueSlot = async () => {
-    if (!profile) return;
+  const bookAutoQueueSlot = async (): Promise<any | null> => {
+    if (!profile) return null;
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/queue/book`, {
@@ -855,10 +1013,67 @@ export default function App() {
       if (data.session) setShopSession(data.session);
       await refreshQueueStatus();
       notify('success', `Slot confirmed: Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`);
+      return data.booking;
+    } catch (e: any) {
+      notify('error', e.message);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const rescheduleMySlot = async () => {
+    if (!profile || !booking) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/queue/reschedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rationCardNo: profile.rationCardNo,
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not reschedule slot');
+      setBooking(data.booking);
+      if (data.session) setShopSession(data.session);
+      setQrToken('');
+      setQrExpiresAt('');
+      await refreshQueueStatus();
+      notify(
+        'success',
+        `Slot pushed back to Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end}).`
+      );
     } catch (e: any) {
       notify('error', e.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const submitTransparencyFeedback = async (ratingType: 'EXACT_WEIGHT' | 'LESS_WEIGHT' | 'EXTRA_MONEY') => {
+    if (!profile) return;
+    setSubmittingFeedback(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/feedback/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rationCardNo: profile.rationCardNo,
+          billingMonth: BILLING_MONTH,
+          ratingType
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit verification');
+      setMyFeedback(data.feedback);
+      if (data.transparencySummary) setTransparencySummary(data.transparencySummary);
+      notify('success', t.auditRecorded);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setSubmittingFeedback(false);
     }
   };
 
@@ -892,6 +1107,14 @@ export default function App() {
     }
   };
 
+  const openFaceLivenessModal = () => {
+    if (isProxyMode && !proxyNameInput.trim()) {
+      notify('error', 'Enter the Authorized Proxy Helper full name before verifying face.');
+      return;
+    }
+    setFaceModalOpen(true);
+  };
+
   const completeFaceAndIssueQR = async () => {
     stopWebCameraStream();
     setFaceModalOpen(false);
@@ -907,6 +1130,9 @@ export default function App() {
           memberName: member.name,
           idHash: member.idHash,
           collectorPhoto: member.photo || profile.headPhoto || null,
+          isProxy: isProxyMode,
+          proxyName: isProxyMode ? proxyNameInput.trim() : undefined,
+          proxyPhoto: isProxyMode ? proxyPhotoInput : undefined,
           billingMonth: BILLING_MONTH,
           livenessPassed: true
         })
@@ -915,7 +1141,13 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Failed to generate QR pass');
       setQrToken(data.qrString);
       setQrExpiresAt(data.expiresAt);
-      notify('success', `Face verified for ${member.name}. 24-hour QR pass generated.`);
+      if (data.booking) setBooking(data.booking);
+      notify(
+        'success',
+        isProxyMode
+          ? `Face verified for ${member.name}. Authorized Proxy QR pass issued for ${proxyNameInput.trim()}.`
+          : `Face verified for ${member.name}. 24-hour QR pass generated.`
+      );
     } catch (e: any) {
       notify('error', e.message);
     } finally {
@@ -1232,6 +1464,9 @@ export default function App() {
           distDate,
           startTime,
           endTime,
+          commodityMode: commodityModeInput,
+          riceStockKg: Number(riceStockInput) || 500,
+          ragiStockKg: commodityModeInput === 'RICE_ONLY' ? 0 : Number(ragiStockInput) || 150,
           billingMonth: BILLING_MONTH
         })
       });
@@ -1239,6 +1474,7 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Failed to open queue');
       setShopSession(data.session);
       setWaShareMsg(data.whatsappMessage);
+      await refreshQueueStatus();
       notify('success', 'Stock arrival alert published and Auto-Queue opened for citizens.');
     } catch (e: any) {
       notify('error', e.message);
@@ -1250,10 +1486,16 @@ export default function App() {
   const announceScanSuccess = (receipt: any) => {
     playConfirmationChime();
     Speech.stop();
+    const hasRagi = Number(receipt.ragiKg || 0) > 0;
+    const recipient = receipt.isProxy && receipt.proxyName ? receipt.proxyName : receipt.collectedBy;
     const voiceMsg =
       lang === 'kn'
-        ? `ಪಡಿತರ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ${receipt.collectedBy} ಅವರಿಗೆ ${receipt.riceKg} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${receipt.ragiKg} ಕೆಜಿ ರಾಗಿ ನೀಡಲಾಗಿದೆ.`
-        : `Ration verified for ${receipt.collectedBy}. ${receipt.riceKg} kg rice and ${receipt.ragiKg} kg ragi confirmed.`;
+        ? hasRagi
+          ? `ಪಡಿತರ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ${recipient} ಅವರಿಗೆ ${receipt.riceKg} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${receipt.ragiKg} ಕೆಜಿ ರಾಗಿ ನೀಡಲಾಗಿದೆ.`
+          : `ಪಡಿತರ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ${recipient} ಅವರಿಗೆ ${receipt.riceKg} ಕೆಜಿ ಅಕ್ಕಿ ನೀಡಲಾಗಿದೆ.`
+        : hasRagi
+          ? `Ration verified for ${recipient}. ${receipt.riceKg} kg rice and ${receipt.ragiKg} kg ragi confirmed.`
+          : `Ration verified for ${recipient}. ${receipt.riceKg} kg rice confirmed.`;
     setTimeout(() => {
       Speech.speak(voiceMsg, { language: lang === 'kn' ? 'kn-IN' : 'en-IN', rate: 0.95 });
     }, 320);
@@ -1291,12 +1533,20 @@ export default function App() {
           if (offlineDispensed.includes(parsed.payload.rc)) throw new Error('Duplicate offline scan blocked.');
 
           const cachedEntry = queueList.find(q => q.ration_card_no === parsed.payload.rc);
+          const isProxyOffline = Boolean(parsed.payload.px || cachedEntry?.is_proxy);
+          const proxyNameOffline = parsed.payload.px || cachedEntry?.proxy_name || null;
+          const beneficiaryPhotoOffline = cachedEntry?.collector_photo || cachedEntry?.head_photo || null;
           const offlineReceipt = {
             receiptId: `OFFLINE-${parsed.payload.tok}-${Date.now().toString().slice(-4)}`,
             rationCardNo: parsed.payload.rc,
             cardType: parsed.payload.ct,
-            collectedBy: parsed.payload.mem,
-            photo: cachedEntry?.collector_photo || cachedEntry?.head_photo || null,
+            beneficiaryName: parsed.payload.mem,
+            collectedBy: isProxyOffline && proxyNameOffline ? `${parsed.payload.mem} (Proxy: ${proxyNameOffline})` : parsed.payload.mem,
+            isProxy: isProxyOffline,
+            proxyName: proxyNameOffline,
+            photo: beneficiaryPhotoOffline,
+            beneficiaryPhoto: beneficiaryPhotoOffline,
+            proxyPhoto: isProxyOffline ? (cachedEntry?.proxy_photo || null) : null,
             tokenNumber: parsed.payload.tok,
             slotTime: parsed.payload.slot,
             riceKg: parsed.payload.q.rice,
@@ -1385,16 +1635,206 @@ export default function App() {
     }
   };
 
+  const activeCommodityMode: 'RICE_AND_RAGI' | 'RICE_ONLY' =
+    shopSession?.commodity_mode === 'RICE_ONLY' ? 'RICE_ONLY' : 'RICE_AND_RAGI';
+
   const previewQuota = () => {
     const count = Math.max(1, (profile ? profile.members.length : membersInput.length) || 1);
     const ct = profile ? profile.cardType : cardTypeInput;
-    if (ct === 'AAY') return { rice: 35, ragi: 0 };
-    if (ct === 'APL') return { rice: count > 1 ? 10 : 5, ragi: 0 };
+    if (activeCommodityMode === 'RICE_ONLY') {
+      if (ct === 'AAY') return { rice: 35, ragi: 0 };
+      if (ct === 'APL') return { rice: count > 1 ? 10 : 5, ragi: 0 };
+      return { rice: count * 5, ragi: 0 };
+    }
+    if (ct === 'AAY') return { rice: 25, ragi: 10 };
+    if (ct === 'APL') return { rice: count > 1 ? 8 : 4, ragi: count > 1 ? 2 : 1 };
     return { rice: count * 4, ragi: count * 1 };
   };
 
   const qPreview = previewQuota();
   const activeTheme = CARD_THEMES[profile?.cardType || cardTypeInput];
+  const selectedMember = profile?.members.find(m => m.id === selectedMemberId) || profile?.members[0] || null;
+  const activeAllotment = booking
+    ? { rice: Number(booking.rice_kg || 0), ragi: Number(booking.ragi_kg || 0) }
+    : qPreview;
+
+  const getStockColor = (remaining: number, total: number) => {
+    if (total <= 0) return '#64748b';
+    const ratio = remaining / total;
+    if (ratio > 0.4) return '#1b5e20';
+    if (ratio >= 0.15) return '#d97706';
+    return '#c62828';
+  };
+
+  const getQuotaFormulaText = () => {
+    const ct = profile?.cardType || cardTypeInput;
+    const count = Math.max(1, (profile ? profile.members.length : membersInput.length) || 1);
+    if (activeCommodityMode === 'RICE_ONLY') {
+      if (ct === 'AAY') {
+        return lang === 'kn'
+          ? 'AAY (ಅಕ್ಕಿ ಮಾತ್ರ): ಪ್ರತಿ ಕುಟುಂಬಕ್ಕೆ 35 ಕೆಜಿ ಅಕ್ಕಿ, 0 ಕೆಜಿ ರಾಗಿ'
+          : 'AAY (Rice Only): Fixed 35 kg Rice per household, 0 kg Ragi';
+      }
+      if (ct === 'APL') {
+        return lang === 'kn'
+          ? `APL (ಅಕ್ಕಿ ಮಾತ್ರ): ${count > 1 ? 'ಬಹು-ಸದಸ್ಯ ಕುಟುಂಬ — 10 ಕೆಜಿ ಅಕ್ಕಿ' : 'ಏಕ-ಸದಸ್ಯ — 5 ಕೆಜಿ ಅಕ್ಕಿ'}, 0 ಕೆಜಿ ರಾಗಿ`
+          : `APL (Rice Only): ${count > 1 ? 'Multi-member — 10 kg Rice' : 'Single member — 5 kg Rice'}, 0 kg Ragi`;
+      }
+      return lang === 'kn'
+        ? `BPL (ಅಕ್ಕಿ ಮಾತ್ರ): ${count} ಸದಸ್ಯರು × 5 ಕೆಜಿ = ${count * 5} ಕೆಜಿ ಅಕ್ಕಿ, 0 ಕೆಜಿ ರಾಗಿ`
+        : `BPL (Rice Only): ${count} member(s) × 5 kg = ${count * 5} kg Rice, 0 kg Ragi`;
+    }
+
+    if (ct === 'AAY') {
+      return lang === 'kn'
+        ? 'AAY (ಅಕ್ಕಿ + ರಾಗಿ): ಪ್ರತಿ ಕುಟುಂಬಕ್ಕೆ 25 ಕೆಜಿ ಅಕ್ಕಿ + 10 ಕೆಜಿ ರಾಗಿ'
+        : 'AAY (Rice + Ragi): Fixed 25 kg Rice + 10 kg Ragi per household';
+    }
+    if (ct === 'APL') {
+      return lang === 'kn'
+        ? `APL (ಅಕ್ಕಿ + ರಾಗಿ): ${count > 1 ? '8 ಕೆಜಿ ಅಕ್ಕಿ + 2 ಕೆಜಿ ರಾಗಿ' : '4 ಕೆಜಿ ಅಕ್ಕಿ + 1 ಕೆಜಿ ರಾಗಿ'}`
+        : `APL (Rice + Ragi): ${count > 1 ? '8 kg Rice + 2 kg Ragi (multi-member)' : '4 kg Rice + 1 kg Ragi (single member)'}`;
+    }
+    return lang === 'kn'
+      ? `BPL (ಅಕ್ಕಿ + ರಾಗಿ): ${count} × 4 ಕೆಜಿ ಅಕ್ಕಿ (${count * 4} ಕೆಜಿ) + ${count} × 1 ಕೆಜಿ ರಾಗಿ (${count} ಕೆಜಿ)`
+      : `BPL (Rice + Ragi): ${count} × 4 kg Rice (${count * 4} kg) + ${count} × 1 kg Ragi (${count} kg)`;
+  };
+
+  // Voice-First Kannada / English Assistant
+  const speakAssistant = (msgEn: string, msgKn: string) => {
+    const out = lang === 'kn' ? msgKn : msgEn;
+    setVoiceFeedbackMsg(out);
+    Speech.stop();
+    Speech.speak(out, { language: lang === 'kn' ? 'kn-IN' : 'en-IN', rate: 0.95 });
+  };
+
+  const handleVoiceCommand = async (rawTranscript: string) => {
+    const text = rawTranscript.toLowerCase().trim();
+    const isBookCmd = /(book|slot|ಸ್ಲಾಟ್|ಬುಕ್)/i.test(text);
+    const isQuotaCmd = /(quota|rice|ragi|ಅಕ್ಕಿ|ರಾಗಿ|ಕೋಟಾ)/i.test(text);
+    const isStockCmd = /(stock|queue|token|status|ಸರಕು|ಟೋಕನ್|ಸಾಲು)/i.test(text);
+
+    if (isBookCmd) {
+      if (!profile) {
+        speakAssistant(
+          'Please save your household profile first before booking a slot.',
+          'ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡುವ ಮೊದಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಕುಟುಂಬದ ವಿವರವನ್ನು ಉಳಿಸಿ.'
+        );
+        return;
+      }
+      if (booking) {
+        speakAssistant(
+          `Your slot is already booked. Token number ${booking.token_number}, from ${booking.slot_start} to ${booking.slot_end}.`,
+          `ನಿಮ್ಮ ಸ್ಲಾಟ್ ಈಗಾಗಲೇ ಬುಕ್ ಆಗಿದೆ. ಟೋಕನ್ ಸಂಖ್ಯೆ ${booking.token_number}, ಸಮಯ ${booking.slot_start} ರಿಂದ ${booking.slot_end}.`
+        );
+        return;
+      }
+      const created = await bookAutoQueueSlot();
+      if (created) {
+        speakAssistant(
+          `Slot booked successfully. Your token number is ${created.token_number}, from ${created.slot_start} to ${created.slot_end}.`,
+          `ಸ್ಲಾಟ್ ಯಶಸ್ವಿಯಾಗಿ ಬುಕ್ ಆಗಿದೆ. ನಿಮ್ಮ ಟೋಕನ್ ಸಂಖ್ಯೆ ${created.token_number}, ಸಮಯ ${created.slot_start} ರಿಂದ ${created.slot_end}.`
+        );
+      }
+      return;
+    }
+
+    if (isQuotaCmd) {
+      const q = activeAllotment;
+      if (q.ragi > 0) {
+        speakAssistant(
+          `Your monthly entitlement is ${q.rice} kilograms of rice and ${q.ragi} kilograms of ragi. Both rice and ragi are allotted this month.`,
+          `ನಿಮ್ಮ ಮಾಸಿಕ ಕೋಟಾ ${q.rice} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${q.ragi} ಕೆಜಿ ರಾಗಿ. ಈ ತಿಂಗಳು ಅಕ್ಕಿ ಮತ್ತು ರಾಗಿ ಎರಡೂ ಹಂಚಿಕೆಯಾಗಿವೆ.`
+        );
+      } else {
+        speakAssistant(
+          `Your monthly entitlement is ${q.rice} kilograms of rice. Ragi is not allotted this month.`,
+          `ನಿಮ್ಮ ಮಾಸಿಕ ಕೋಟಾ ${q.rice} ಕೆಜಿ ಅಕ್ಕಿ. ಈ ತಿಂಗಳು ರಾಗಿ ಹಂಚಿಕೆಯಾಗಿಲ್ಲ.`
+        );
+      }
+      return;
+    }
+
+    if (isStockCmd) {
+      const serving = Number(shopSession?.current_serving_token || 0);
+      const riceRem = Math.round(Number(shopSession?.rice_stock_remaining_kg ?? 0));
+      const ragiRem = Math.round(Number(shopSession?.ragi_stock_remaining_kg ?? 0));
+      if (activeCommodityMode === 'RICE_AND_RAGI') {
+        speakAssistant(
+          `Currently serving token ${serving} out of ${totalBooked}. Remaining stock is ${riceRem} kg rice and ${ragiRem} kg ragi.`,
+          `ಪ್ರಸ್ತುತ ${totalBooked} ರಲ್ಲಿ ಟೋಕನ್ ${serving} ವಿತರಿಸಲಾಗುತ್ತಿದೆ. ಉಳಿದ ದಾಸ್ತಾನು ${riceRem} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${ragiRem} ಕೆಜಿ ರಾಗಿ.`
+        );
+      } else {
+        speakAssistant(
+          `Currently serving token ${serving} out of ${totalBooked}. Remaining stock is ${riceRem} kg rice. Rice only mode is active.`,
+          `ಪ್ರಸ್ತುತ ${totalBooked} ರಲ್ಲಿ ಟೋಕನ್ ${serving} ವಿತರಿಸಲಾಗುತ್ತಿದೆ. ಉಳಿದ ದಾಸ್ತಾನು ${riceRem} ಕೆಜಿ ಅಕ್ಕಿ. ಅಕ್ಕಿ ಮಾತ್ರ ವಿತರಣೆ ಚಾಲನೆಯಲ್ಲಿದೆ.`
+        );
+      }
+      return;
+    }
+
+    speakAssistant(
+      `Heard "${rawTranscript}". You can say Book slot, Quota, or Stock status.`,
+      `"${rawTranscript}" ಕೇಳಿಸಿತು. ನೀವು ಸ್ಲಾಟ್ ಬುಕ್, ಕೋಟಾ, ಅಥವಾ ಸರಕು ಎಂದು ಹೇಳಬಹುದು.`
+    );
+  };
+
+  const toggleVoiceAssistant = () => {
+    if (voiceListening && speechRecRef.current) {
+      try { speechRecRef.current.stop(); } catch {}
+      setVoiceListening(false);
+      return;
+    }
+
+    const SpeechRec =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+        : null;
+
+    if (!SpeechRec) {
+      // Graceful fallback voice summary when SpeechRecognition is unsupported
+      const serving = Number(shopSession?.current_serving_token || 0);
+      const riceRem = Math.round(Number(shopSession?.rice_stock_remaining_kg ?? 0));
+      const q = activeAllotment;
+      speakAssistant(
+        `Your quota is ${q.rice} kg rice and ${q.ragi} kg ragi. Shop is serving token ${serving} of ${totalBooked} with ${riceRem} kg rice remaining.`,
+        `ನಿಮ್ಮ ಕೋಟಾ ${q.rice} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${q.ragi} ಕೆಜಿ ರಾಗಿ. ಅಂಗಡಿಯಲ್ಲಿ ಟೋಕನ್ ${serving} ವಿತರಣೆ ನಡೆಯುತ್ತಿದೆ ಮತ್ತು ${riceRem} ಕೆಜಿ ಅಕ್ಕಿ ಉಳಿದಿದೆ.`
+      );
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = lang === 'kn' ? 'kn-IN' : 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      speechRecRef.current = rec;
+
+      rec.onstart = () => {
+        setVoiceListening(true);
+        setVoiceFeedbackMsg(t.voiceListeningText);
+      };
+      rec.onresult = (event: any) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || '';
+        setVoiceListening(false);
+        if (transcript) handleVoiceCommand(transcript);
+      };
+      rec.onerror = () => {
+        setVoiceListening(false);
+        const q = activeAllotment;
+        speakAssistant(
+          `Your quota is ${q.rice} kg rice and ${q.ragi} kg ragi. Currently serving token ${shopSession?.current_serving_token || 0}.`,
+          `ನಿಮ್ಮ ಕೋಟಾ ${q.rice} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${q.ragi} ಕೆಜಿ ರಾಗಿ. ಪ್ರಸ್ತುತ ಟೋಕನ್ ${shopSession?.current_serving_token || 0} ನಡೆಯುತ್ತಿದೆ.`
+        );
+      };
+      rec.onend = () => {
+        setVoiceListening(false);
+      };
+      rec.start();
+    } catch {
+      setVoiceListening(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -1439,32 +1879,107 @@ export default function App() {
 
         {loading && <ActivityIndicator size="large" color="#1b5e20" style={{ marginBottom: 12 }} />}
 
-        {/* Live Shop Session Status Bar */}
-        {shopSession && (
-          <View style={styles.alertCard}>
-            <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="notifications-outline" size={18} color="#e65100" />
-                <Text style={styles.alertTitle}>{t.stockAlertTitle}</Text>
+        {/* Live Shop Session Status Bar + Stock Meter + Transparency Score */}
+        {shopSession && (() => {
+          const riceTot = Number(shopSession.rice_stock_total_kg || 500);
+          const riceRem = Math.max(0, Number(shopSession.rice_stock_remaining_kg ?? riceTot));
+          const ricePct = riceTot > 0 ? Math.min(100, Math.round((riceRem / riceTot) * 100)) : 0;
+          const riceColor = getStockColor(riceRem, riceTot);
+
+          const ragiTot = Number(shopSession.ragi_stock_total_kg || 0);
+          const ragiRem = Math.max(0, Number(shopSession.ragi_stock_remaining_kg ?? ragiTot));
+          const ragiPct = ragiTot > 0 ? Math.min(100, Math.round((ragiRem / ragiTot) * 100)) : 0;
+          const ragiColor = getStockColor(ragiRem, ragiTot);
+
+          return (
+            <View style={styles.alertCard}>
+              <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="notifications-outline" size={18} color="#e65100" />
+                  <Text style={styles.alertTitle}>{t.stockAlertTitle}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {transparencySummary && (
+                    <View style={styles.transparencyBadge}>
+                      <Ionicons name="shield-checkmark-outline" size={13} color="#1b5e20" />
+                      <Text style={styles.transparencyBadgeText}>
+                        {t.transparencyScoreLabel}: {transparencySummary.scorePercent}%
+                        {transparencySummary.totalRatings > 0 ? ` (${transparencySummary.totalRatings})` : ''}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={styles.liveBadge}>
+                    <Text style={styles.liveBadgeText}>Serving Token #{shopSession.current_serving_token || 0} / {totalBooked}</Text>
+                  </View>
+                </View>
               </View>
-              <View style={styles.liveBadge}>
-                <Text style={styles.liveBadgeText}>Serving Token #{shopSession.current_serving_token || 0} / {totalBooked}</Text>
+
+              <Text style={styles.alertBody}>{lang === 'kn' ? shopSession.announcement_kn : shopSession.announcement_en}</Text>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, alignItems: 'center' }}>
+                {shopSession.shop_name ? <Text style={styles.alertMeta}>{shopSession.shop_name}</Text> : null}
+                <Text style={styles.alertMeta}>Date: {shopSession.dist_date} ({shopSession.start_time} - {shopSession.end_time})</Text>
+                <Text style={styles.alertMeta}>
+                  Dealer Shift: {shopSession.shift_verified_by ? `Verified (${shopSession.shift_verified_by})` : 'Pending Owner Biometric'}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Ionicons name="radio-outline" size={13} color="#1b5e20" />
+                  <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>{t.liveAutoRefresh}</Text>
+                </View>
+              </View>
+
+              {/* Color-Coded Live Stock Meter */}
+              <View style={styles.stockMeterCard}>
+                <View style={[styles.rowBetween, { marginBottom: 6 }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <MaterialCommunityIcons name="scale-balance" size={15} color="#334155" />
+                    <Text style={styles.stockMeterHeading}>{t.liveStockTitle}</Text>
+                  </View>
+                  <View style={styles.modeTag}>
+                    <Text style={styles.modeTagText}>
+                      {activeCommodityMode === 'RICE_ONLY' ? t.riceOnlyLabel : t.riceAndRagiLabel}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.stockRow}>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.stockItemLabel}>Rice</Text>
+                      <Text style={[styles.stockItemVal, { color: riceColor }]}>
+                        {Math.round(riceRem)} / {Math.round(riceTot)} kg ({ricePct}%)
+                      </Text>
+                    </View>
+                    <View style={styles.stockBarTrack}>
+                      <View style={[styles.stockBarFill, { width: `${ricePct}%`, backgroundColor: riceColor }]} />
+                    </View>
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    {activeCommodityMode === 'RICE_AND_RAGI' && ragiTot > 0 ? (
+                      <>
+                        <View style={styles.rowBetween}>
+                          <Text style={styles.stockItemLabel}>Ragi</Text>
+                          <Text style={[styles.stockItemVal, { color: ragiColor }]}>
+                            {Math.round(ragiRem)} / {Math.round(ragiTot)} kg ({ragiPct}%)
+                          </Text>
+                        </View>
+                        <View style={styles.stockBarTrack}>
+                          <View style={[styles.stockBarFill, { width: `${ragiPct}%`, backgroundColor: ragiColor }]} />
+                        </View>
+                      </>
+                    ) : (
+                      <View style={styles.ragiOffPill}>
+                        <Ionicons name="information-circle-outline" size={14} color="#64748b" />
+                        <Text style={styles.ragiOffText}>Ragi: 0 kg — {t.ragiNotAllotted}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
               </View>
             </View>
-            <Text style={styles.alertBody}>{lang === 'kn' ? shopSession.announcement_kn : shopSession.announcement_en}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, alignItems: 'center' }}>
-              {shopSession.shop_name ? <Text style={styles.alertMeta}>{shopSession.shop_name}</Text> : null}
-              <Text style={styles.alertMeta}>Date: {shopSession.dist_date} ({shopSession.start_time} - {shopSession.end_time})</Text>
-              <Text style={styles.alertMeta}>
-                Dealer Shift: {shopSession.shift_verified_by ? `Verified (${shopSession.shift_verified_by})` : 'Pending Owner Biometric'}
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Ionicons name="radio-outline" size={13} color="#1b5e20" />
-                <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>{t.liveAutoRefresh}</Text>
-              </View>
-            </View>
-          </View>
-        )}
+          );
+        })()}
 
         {/* PAGE 1: CITIZEN PORTAL */}
         {page === 'CITIZEN' ? (
@@ -1695,19 +2210,61 @@ export default function App() {
                         <Ionicons name="calendar-outline" size={18} color="#fff" />
                         <Text style={styles.btnText}>{t.bookSlotBtn}</Text>
                       </TouchableOpacity>
-                    ) : (
-                      <View style={styles.slotConfirmedBox}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Ionicons name="ticket-outline" size={20} color="#01579b" />
-                          <Text style={styles.slotConfirmedTitle}>
-                            Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
+                    ) : (() => {
+                      const peopleAhead = Math.max(
+                        0,
+                        Number(booking.token_number || 0) - Number(shopSession?.current_serving_token || 0) - 1
+                      );
+                      const estMins = peopleAhead * Number(shopSession?.slot_minutes || 5);
+                      const reschedulesLeft = Math.max(0, 2 - Number(booking.reschedule_count || 0));
+
+                      return (
+                        <View style={styles.slotConfirmedBox}>
+                          <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              <Ionicons name="ticket-outline" size={20} color="#01579b" />
+                              <Text style={styles.slotConfirmedTitle}>
+                                Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.meta, { marginTop: 4, marginBottom: 4 }]}>
+                            Status: {booking.status === 'DISPENSED' ? `Collected by ${booking.collected_by}` : 'Booked (5-Minute Slot Reserved)'}
                           </Text>
+
+                          {booking.status !== 'DISPENSED' && (
+                            <>
+                              {/* Wait ETA / Leave Home Countdown Badge */}
+                              <View style={styles.waitEtaBadge}>
+                                <Ionicons name="time-outline" size={16} color="#01579b" />
+                                <Text style={styles.waitEtaText}>
+                                  {t.waitEtaTitle}:{' '}
+                                  {peopleAhead === 0
+                                    ? t.waitEtaNext
+                                    : lang === 'kn'
+                                      ? `${peopleAhead} ಜನರು ಮುಂದಿದ್ದಾರೆ — ಅಂದಾಜು ಕಾಯುವಿಕೆ ~${estMins} ನಿಮಿಷ`
+                                      : `${peopleAhead} ${peopleAhead === 1 ? 'person' : 'people'} ahead — estimated wait ~${estMins} mins`}
+                                </Text>
+                              </View>
+
+                              {/* 1-Tap Push Back My Slot */}
+                              <TouchableOpacity
+                                style={[styles.pushBackBtn, reschedulesLeft === 0 && styles.btnDisabled]}
+                                disabled={reschedulesLeft === 0}
+                                onPress={rescheduleMySlot}
+                              >
+                                <Ionicons name="arrow-forward-circle-outline" size={16} color="#01579b" />
+                                <Text style={styles.pushBackBtnText}>
+                                  {reschedulesLeft > 0
+                                    ? `${t.pushBackBtn} (${reschedulesLeft} left)`
+                                    : t.pushBackLimitReached}
+                                </Text>
+                              </TouchableOpacity>
+                            </>
+                          )}
                         </View>
-                        <Text style={styles.meta}>
-                          Status: {booking.status === 'DISPENSED' ? `Collected by ${booking.collected_by}` : 'Booked (5-Minute Slot Reserved)'}
-                        </Text>
-                      </View>
-                    )}
+                      );
+                    })()}
 
                     {booking && booking.status !== 'DISPENSED' && (
                       <View style={{ marginTop: 12 }}>
@@ -1748,7 +2305,62 @@ export default function App() {
                           })}
                         </View>
 
-                        <TouchableOpacity style={styles.accentBtn} onPress={() => setFaceModalOpen(true)}>
+                        {/* Authorized Dual-Photo Proxy Toggle (For Elders / Bedridden / Disabled) */}
+                        <TouchableOpacity
+                          style={[styles.proxyToggleRow, isProxyMode && styles.proxyToggleActive]}
+                          onPress={() => setIsProxyMode(!isProxyMode)}
+                        >
+                          <Ionicons
+                            name={isProxyMode ? 'checkbox' : 'square-outline'}
+                            size={20}
+                            color={isProxyMode ? '#b45309' : '#475569'}
+                          />
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.proxyToggleText, isProxyMode && { color: '#92400e' }]}>
+                              {t.proxyToggleLabel}
+                            </Text>
+                          </View>
+                          <Ionicons name="people-outline" size={18} color={isProxyMode ? '#b45309' : '#64748b'} />
+                        </TouchableOpacity>
+
+                        {isProxyMode && (
+                          <View style={styles.proxyBox}>
+                            <TextInput
+                              style={styles.input}
+                              placeholder={t.proxyNamePh}
+                              value={proxyNameInput}
+                              onChangeText={setProxyNameInput}
+                            />
+                            <Text style={styles.meta}>{t.proxyPhotoLabel}</Text>
+                            <View style={styles.memberPhotoRow}>
+                              {proxyPhotoInput ? (
+                                <Image source={{ uri: proxyPhotoInput }} style={styles.memberPhotoPreview} />
+                              ) : (
+                                <View style={styles.memberPhotoPlaceholder}>
+                                  <Ionicons name="person" size={24} color="#6b7280" />
+                                </View>
+                              )}
+                              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                <TouchableOpacity style={styles.photoBtn} onPress={() => pickProxyPhoto(true)}>
+                                  <Ionicons name="camera-outline" size={14} color="#fff" />
+                                  <Text style={styles.photoBtnText}>{t.takePhotoBtn}</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => pickProxyPhoto(false)}>
+                                  <Ionicons name="image-outline" size={14} color="#1b5e20" />
+                                  <Text style={styles.photoOutlineText}>{t.uploadPhotoBtn}</Text>
+                                </TouchableOpacity>
+                                {proxyPhotoInput && (
+                                  <TouchableOpacity style={styles.photoRemoveBtn} onPress={() => setProxyPhotoInput(null)}>
+                                    <Ionicons name="trash-outline" size={14} color="#b71c1c" />
+                                    <Text style={styles.photoRemoveText}>{t.removePhotoBtn}</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            </View>
+                          </View>
+                        )}
+
+                        <TouchableOpacity style={styles.accentBtn} onPress={openFaceLivenessModal}>
                           <Ionicons name="scan-outline" size={18} color="#fff" />
                           <Text style={styles.btnText}>{t.faceAuthBtn}</Text>
                         </TouchableOpacity>
@@ -1785,8 +2397,59 @@ export default function App() {
                         </View>
                         <Text style={styles.receiptLine}>Card: {booking.ration_card_no} ({booking.card_type})</Text>
                         <Text style={styles.receiptLine}>Collected By: {booking.collected_by}</Text>
-                        <Text style={styles.receiptLine}>Delivered: {booking.rice_kg} kg Rice + {booking.ragi_kg} kg Ragi</Text>
+                        <Text style={styles.receiptLine}>
+                          Delivered: {booking.rice_kg} kg Rice
+                          {Number(booking.ragi_kg || 0) > 0
+                            ? ` + ${booking.ragi_kg} kg Ragi`
+                            : ` | 0 kg Ragi (${t.ragiNotAllotted})`}
+                        </Text>
                         <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
+
+                        {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only) */}
+                        <View style={styles.auditSection}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                            <MaterialCommunityIcons name="scale-balance" size={16} color="#1b5e20" />
+                            <Text style={styles.auditHeading}>{t.auditTitle}</Text>
+                          </View>
+                          {myFeedback ? (
+                            <View style={styles.auditDoneBadge}>
+                              <Ionicons name="checkmark-circle" size={16} color="#1b5e20" />
+                              <Text style={styles.auditDoneText}>{t.auditRecorded}</Text>
+                            </View>
+                          ) : (
+                            <>
+                              <Text style={[styles.meta, { marginBottom: 8 }]}>{t.auditHint}</Text>
+                              <View style={styles.auditBtnStack}>
+                                <TouchableOpacity
+                                  style={[styles.auditBtn, styles.auditBtnOk]}
+                                  disabled={submittingFeedback}
+                                  onPress={() => submitTransparencyFeedback('EXACT_WEIGHT')}
+                                >
+                                  <Ionicons name="checkmark-circle-outline" size={16} color="#1b5e20" />
+                                  <Text style={[styles.auditBtnText, { color: '#1b5e20' }]}>{t.auditExactWeight}</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  style={[styles.auditBtn, styles.auditBtnWarn]}
+                                  disabled={submittingFeedback}
+                                  onPress={() => submitTransparencyFeedback('LESS_WEIGHT')}
+                                >
+                                  <Ionicons name="alert-circle-outline" size={16} color="#b45309" />
+                                  <Text style={[styles.auditBtnText, { color: '#b45309' }]}>{t.auditLessWeight}</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                  style={[styles.auditBtn, styles.auditBtnErr]}
+                                  disabled={submittingFeedback}
+                                  onPress={() => submitTransparencyFeedback('EXTRA_MONEY')}
+                                >
+                                  <Ionicons name="warning-outline" size={16} color="#b71c1c" />
+                                  <Text style={[styles.auditBtnText, { color: '#b71c1c' }]}>{t.auditExtraMoney}</Text>
+                                </TouchableOpacity>
+                              </View>
+                            </>
+                          )}
+                        </View>
                       </View>
                     )}
 
@@ -1799,7 +2462,7 @@ export default function App() {
               )}
             </View>
 
-            {/* Side Column: Neighbor / Elder Helper */}
+            {/* Side Column: Neighbor / Elder Helper + Digital Ration Passbook */}
             <View style={isWide ? styles.colSide : undefined}>
               <View style={styles.card}>
                 <TouchableOpacity style={styles.rowBetween} onPress={() => setElderOpen(!elderOpen)}>
@@ -1828,6 +2491,54 @@ export default function App() {
                       <Text style={[styles.slotConfirmedTitle, { marginTop: 8 }]}>
                         Assigned Token #{elderResult.token_number}: {elderResult.slot_start} – {elderResult.slot_end}
                       </Text>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              {/* Collapsible 12-Month Digital Ration Passbook & Quota Breakdown */}
+              <View style={styles.card}>
+                <TouchableOpacity style={styles.rowBetween} onPress={() => setPassbookOpen(!passbookOpen)}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <Ionicons name="book-outline" size={20} color="#1b5e20" />
+                    <Text style={styles.cardTitle}>{t.passbookTitle}</Text>
+                  </View>
+                  <Ionicons name={passbookOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                </TouchableOpacity>
+                <Text style={[styles.meta, { marginTop: 4, marginBottom: passbookOpen ? 10 : 0 }]}>
+                  {passbook.length} verified receipt(s) saved locally
+                </Text>
+
+                {passbookOpen && (
+                  <View>
+                    <View style={styles.formulaBox}>
+                      <Text style={styles.formulaLabel}>{t.quotaFormulaHeading}</Text>
+                      <Text style={styles.formulaVal}>{getQuotaFormulaText()}</Text>
+                    </View>
+
+                    <Text style={[styles.label, { marginTop: 10 }]}>{t.passbookHistoryHeading}</Text>
+                    {passbook.length === 0 ? (
+                      <Text style={styles.meta}>{t.passbookEmpty}</Text>
+                    ) : (
+                      passbook.map((item, idx) => (
+                        <View key={`${item.billingMonth}-${item.rationCardNo}-${idx}`} style={styles.passbookRow}>
+                          <View style={styles.rowBetween}>
+                            <Text style={styles.passbookMonth}>{item.billingMonth} • {item.cardType}</Text>
+                            <Text style={styles.passbookDate}>
+                              {new Date(item.dispensedAt).toLocaleDateString()}
+                            </Text>
+                          </View>
+                          <Text style={styles.passbookCollector}>
+                            Collector: {item.collectedBy}
+                            {item.isProxy && item.proxyName && !item.collectedBy.includes(item.proxyName)
+                              ? ` (Proxy: ${item.proxyName})`
+                              : ''}
+                          </Text>
+                          <Text style={styles.passbookWeights}>
+                            {item.riceKg} kg Rice  |  {item.ragiKg} kg Ragi
+                          </Text>
+                        </View>
+                      ))
                     )}
                   </View>
                 )}
@@ -1880,6 +2591,52 @@ export default function App() {
                       <TextInput style={[styles.input, { flex: 1 }]} value={distDate} onChangeText={setDistDate} placeholder="YYYY-MM-DD" />
                       <TextInput style={[styles.input, { width: 82 }]} value={startTime} onChangeText={setStartTime} placeholder="09:00" />
                       <TextInput style={[styles.input, { width: 82 }]} value={endTime} onChangeText={setEndTime} placeholder="17:00" />
+                    </View>
+
+                    {/* Owner-Declared Commodity Mode & Opening Stock Inputs */}
+                    <Text style={styles.label}>{t.commodityModeLabel}</Text>
+                    <View style={styles.chipRow}>
+                      <TouchableOpacity
+                        style={[styles.typeChip, commodityModeInput === 'RICE_AND_RAGI' && styles.typeChipActive]}
+                        onPress={() => setCommodityModeInput('RICE_AND_RAGI')}
+                      >
+                        <Text style={[styles.typeChipText, commodityModeInput === 'RICE_AND_RAGI' && { color: '#fff' }]}>
+                          {t.riceAndRagiLabel}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.typeChip, commodityModeInput === 'RICE_ONLY' && styles.typeChipActive]}
+                        onPress={() => setCommodityModeInput('RICE_ONLY')}
+                      >
+                        <Text style={[styles.typeChipText, commodityModeInput === 'RICE_ONLY' && { color: '#fff' }]}>
+                          {t.riceOnlyLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.meta}>{t.riceStockLabel}</Text>
+                        <TextInput
+                          style={styles.input}
+                          value={riceStockInput}
+                          onChangeText={setRiceStockInput}
+                          keyboardType="numeric"
+                          placeholder="500"
+                        />
+                      </View>
+                      {commodityModeInput === 'RICE_AND_RAGI' && (
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.meta}>{t.ragiStockLabel}</Text>
+                          <TextInput
+                            style={styles.input}
+                            value={ragiStockInput}
+                            onChangeText={setRagiStockInput}
+                            keyboardType="numeric"
+                            placeholder="150"
+                          />
+                        </View>
+                      )}
                     </View>
 
                     <TouchableOpacity style={styles.primaryBtn} onPress={broadcastStockArrival}>
@@ -2053,7 +2810,16 @@ export default function App() {
                             </Text>
                           </View>
                           <Text style={styles.receiptLine}>Collector: {lastScannedReceipt.collectedBy} ({lastScannedReceipt.cardType})</Text>
-                          <Text style={styles.receiptLine}>Delivered: {lastScannedReceipt.riceKg} kg Rice | {lastScannedReceipt.ragiKg} kg Ragi</Text>
+                          <View style={styles.receiptWeightRow}>
+                            <View style={styles.receiptWeightPill}>
+                              <Text style={styles.receiptWeightText}>Rice: {lastScannedReceipt.riceKg} kg</Text>
+                            </View>
+                            <View style={[styles.receiptWeightPill, Number(lastScannedReceipt.ragiKg || 0) === 0 && styles.receiptWeightPillMuted]}>
+                              <Text style={[styles.receiptWeightText, Number(lastScannedReceipt.ragiKg || 0) === 0 && { color: '#64748b' }]}>
+                                Ragi: {lastScannedReceipt.ragiKg} kg{Number(lastScannedReceipt.ragiKg || 0) === 0 ? ` (${t.ragiNotAllotted})` : ''}
+                              </Text>
+                            </View>
+                          </View>
                         </View>
                       </View>
                     </TouchableOpacity>
@@ -2061,6 +2827,38 @@ export default function App() {
                 </View>
 
                 <View style={isWide ? styles.colSide : undefined}>
+                  {/* Owner Dashboard Transparency Summary Card */}
+                  {transparencySummary && (
+                    <View style={styles.card}>
+                      <View style={styles.rowBetween}>
+                        <View style={styles.cardHeaderRow}>
+                          <Ionicons name="shield-checkmark-outline" size={20} color="#1b5e20" />
+                          <Text style={styles.cardTitle}>{t.transparencyScoreLabel}</Text>
+                        </View>
+                        <View style={styles.liveBadge}>
+                          <Text style={styles.liveBadgeText}>{transparencySummary.scorePercent}%</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.meta}>
+                        Verified receipt audits this month: {transparencySummary.totalRatings}
+                      </Text>
+                      <View style={styles.ownerAuditGrid}>
+                        <View style={[styles.ownerAuditTile, { backgroundColor: '#e8f5e9', borderColor: '#a5d6a7' }]}>
+                          <Text style={[styles.ownerAuditVal, { color: '#1b5e20' }]}>{transparencySummary.exactWeightCount}</Text>
+                          <Text style={styles.ownerAuditLabel}>{t.auditExactWeight}</Text>
+                        </View>
+                        <View style={[styles.ownerAuditTile, { backgroundColor: '#fef3c7', borderColor: '#fcd34d' }]}>
+                          <Text style={[styles.ownerAuditVal, { color: '#b45309' }]}>{transparencySummary.lessWeightCount}</Text>
+                          <Text style={styles.ownerAuditLabel}>{t.auditLessWeight}</Text>
+                        </View>
+                        <View style={[styles.ownerAuditTile, { backgroundColor: '#fee2e2', borderColor: '#fca5a5' }]}>
+                          <Text style={[styles.ownerAuditVal, { color: '#b71c1c' }]}>{transparencySummary.extraMoneyCount}</Text>
+                          <Text style={styles.ownerAuditLabel}>{t.auditExtraMoney}</Text>
+                        </View>
+                      </View>
+                    </View>
+                  )}
+
                   <View style={styles.card}>
                     <View style={styles.cardHeaderRow}>
                       <Ionicons name="list-outline" size={20} color="#1b5e20" />
@@ -2100,6 +2898,34 @@ export default function App() {
         )}
       </ScrollView>
 
+      {/* Floating Voice-First Kannada/English Assistant (Citizen Portal Only) */}
+      {page === 'CITIZEN' && (
+        <View style={styles.voiceFabContainer} pointerEvents="box-none">
+          {voiceFeedbackMsg ? (
+            <View style={styles.voiceToast}>
+              <View style={styles.rowBetween}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="mic-outline" size={14} color="#1b5e20" />
+                  <Text style={styles.voiceToastTitle}>{t.voiceAssistantTitle}</Text>
+                </View>
+                <TouchableOpacity onPress={() => setVoiceFeedbackMsg('')}>
+                  <Ionicons name="close" size={16} color="#64748b" />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.voiceToastText}>{voiceFeedbackMsg}</Text>
+            </View>
+          ) : null}
+
+          <TouchableOpacity
+            style={[styles.voiceFab, voiceListening && styles.voiceFabActive]}
+            onPress={toggleVoiceAssistant}
+            accessibilityLabel={t.voiceAssistantTitle}
+          >
+            <Ionicons name={voiceListening ? 'mic-off' : 'mic'} size={26} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Citizen Face Liveness Modal */}
       <Modal
         visible={faceModalOpen}
@@ -2114,6 +2940,34 @@ export default function App() {
           <View style={styles.modalCard}>
             <Text style={styles.cardTitle}>{t.faceModalTitle}</Text>
             <Text style={styles.meta}>{t.faceModalHint}</Text>
+
+            {/* Mandatory Quota Confirmation Box During Face Authentication */}
+            <View style={styles.allotmentConfirmBox}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <MaterialCommunityIcons name="scale-balance" size={16} color="#1b5e20" />
+                <Text style={styles.allotmentConfirmTitle}>{t.confirmAllotmentTitle}</Text>
+              </View>
+              <Text style={styles.allotmentCollectorLine}>
+                {selectedMember?.name || profile?.headName || 'Beneficiary'}
+                {isProxyMode && proxyNameInput.trim() ? `  •  Proxy: ${proxyNameInput.trim()}` : ''}
+              </Text>
+              <View style={styles.allotmentTileRow}>
+                <View style={styles.allotmentTile}>
+                  <Text style={styles.allotmentTileLabel}>Rice</Text>
+                  <Text style={styles.allotmentTileVal}>{activeAllotment.rice} kg</Text>
+                </View>
+                <View style={[styles.allotmentTile, activeAllotment.ragi === 0 && styles.allotmentTileMuted]}>
+                  <Text style={[styles.allotmentTileLabel, activeAllotment.ragi === 0 && { color: '#64748b' }]}>Ragi</Text>
+                  <Text style={[styles.allotmentTileVal, activeAllotment.ragi === 0 && { color: '#475569' }]}>
+                    {activeAllotment.ragi} kg
+                  </Text>
+                  {activeAllotment.ragi === 0 && (
+                    <Text style={styles.allotmentTileNote}>{t.ragiNotAllotted}</Text>
+                  )}
+                </View>
+              </View>
+            </View>
+
             <View style={styles.faceCamBox}>
               {Platform.OS === 'web' ? (
                 <>
@@ -2218,9 +3072,49 @@ export default function App() {
               </View>
 
               <View style={styles.verifyModalBody}>
+                {lastScannedReceipt.isProxy && (
+                  <View style={styles.proxyVerifiedBanner}>
+                    <Ionicons name="people" size={16} color="#92400e" />
+                    <Text style={styles.proxyVerifiedBannerText}>{t.proxyBadgeTitle}</Text>
+                  </View>
+                )}
+
                 <Text style={styles.verifyHintText}>{t.verifyModalHint}</Text>
 
-                {lastScannedReceipt.photo ? (
+                {lastScannedReceipt.isProxy ? (
+                  <View style={styles.dualPhotoRow}>
+                    <View style={styles.dualPhotoCard}>
+                      {lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo ? (
+                        <Image
+                          source={{ uri: lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo }}
+                          style={styles.dualPhotoImg}
+                        />
+                      ) : (
+                        <View style={styles.dualPhotoPlaceholder}>
+                          <Ionicons name="person" size={44} color="#1b5e20" />
+                        </View>
+                      )}
+                      <Text style={styles.dualPhotoRole}>{t.proxyBeneficiaryLabel}</Text>
+                      <Text style={styles.dualPhotoName} numberOfLines={2}>
+                        {lastScannedReceipt.beneficiaryName || lastScannedReceipt.headName || lastScannedReceipt.collectedBy}
+                      </Text>
+                    </View>
+
+                    <View style={[styles.dualPhotoCard, styles.dualPhotoCardProxy]}>
+                      {lastScannedReceipt.proxyPhoto ? (
+                        <Image source={{ uri: lastScannedReceipt.proxyPhoto }} style={styles.dualPhotoImgProxy} />
+                      ) : (
+                        <View style={[styles.dualPhotoPlaceholder, { borderColor: '#f59e0b' }]}>
+                          <Ionicons name="person" size={44} color="#b45309" />
+                        </View>
+                      )}
+                      <Text style={[styles.dualPhotoRole, { color: '#92400e' }]}>{t.proxyHelperLabel}</Text>
+                      <Text style={styles.dualPhotoName} numberOfLines={2}>
+                        {lastScannedReceipt.proxyName || 'Authorized Helper'}
+                      </Text>
+                    </View>
+                  </View>
+                ) : lastScannedReceipt.photo ? (
                   <Image source={{ uri: lastScannedReceipt.photo }} style={styles.verifyLargePhoto} />
                 ) : (
                   <View style={styles.verifyLargePhotoPlaceholder}>
@@ -2236,9 +3130,38 @@ export default function App() {
 
                 <View style={styles.verifyQuotaBox}>
                   <Text style={styles.verifyQuotaLabel}>Approved Ration to Dispense</Text>
-                  <Text style={styles.verifyQuotaValue}>
-                    {lastScannedReceipt.riceKg} kg Rice  |  {lastScannedReceipt.ragiKg} kg Ragi
-                  </Text>
+                  <View style={styles.verifyMetricRow}>
+                    <View style={styles.verifyMetricTile}>
+                      <Text style={styles.verifyMetricLabel}>Rice</Text>
+                      <Text style={styles.verifyMetricValue}>{lastScannedReceipt.riceKg} kg</Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.verifyMetricTile,
+                        Number(lastScannedReceipt.ragiKg || 0) === 0 && styles.verifyMetricTileMuted
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.verifyMetricLabel,
+                          Number(lastScannedReceipt.ragiKg || 0) === 0 && { color: '#64748b' }
+                        ]}
+                      >
+                        Ragi
+                      </Text>
+                      <Text
+                        style={[
+                          styles.verifyMetricValue,
+                          Number(lastScannedReceipt.ragiKg || 0) === 0 && { color: '#475569' }
+                        ]}
+                      >
+                        {lastScannedReceipt.ragiKg} kg
+                      </Text>
+                      {Number(lastScannedReceipt.ragiKg || 0) === 0 && (
+                        <Text style={styles.verifyMetricNote}>{t.ragiNotAllotted}</Text>
+                      )}
+                    </View>
+                  </View>
                 </View>
 
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => setScanVerifyModalOpen(false)}>
@@ -2264,7 +3187,7 @@ const styles = StyleSheet.create({
   navPillText: { color: '#fff', fontWeight: 'bold', fontSize: 12 },
   langBtn: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
   langText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
-  body: { padding: 16, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  body: { padding: 16, paddingBottom: 92, maxWidth: 1100, width: '100%', alignSelf: 'center' },
   gridTwoCol: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   colMain: { flex: 3 },
   colSide: { flex: 2 },
@@ -2372,8 +3295,8 @@ const styles = StyleSheet.create({
   // Modals
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' },
-  faceCamBox: { height: 240, borderRadius: 12, overflow: 'hidden', marginVertical: 12, backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center', position: 'relative' },
-  faceOval: { position: 'absolute', width: 152, height: 194, borderRadius: 96, borderWidth: 3, borderColor: '#00e676' },
+  faceCamBox: { height: 210, borderRadius: 12, overflow: 'hidden', marginVertical: 10, backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center', position: 'relative' },
+  faceOval: { position: 'absolute', width: 140, height: 176, borderRadius: 88, borderWidth: 3, borderColor: '#00e676' },
   faceOvalReady: { borderColor: '#00e676', borderWidth: 4 },
   livenessBox: { marginBottom: 8 },
   livenessStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
@@ -2394,6 +3317,94 @@ const styles = StyleSheet.create({
   verifyLargePhotoPlaceholder: { width: 156, height: 156, borderRadius: 16, borderWidth: 2, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   verifyCollectorName: { fontSize: 20, fontWeight: 'bold', color: '#111', marginBottom: 2, textAlign: 'center' },
   verifyQuotaBox: { width: '100%', backgroundColor: '#e8f5e9', borderRadius: 10, padding: 12, alignItems: 'center', marginVertical: 10, borderWidth: 1, borderColor: '#a5d6a7' },
-  verifyQuotaLabel: { fontSize: 11, fontWeight: 'bold', color: '#2e7d32', textTransform: 'uppercase' },
-  verifyQuotaValue: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 }
+  verifyQuotaLabel: { fontSize: 11, fontWeight: 'bold', color: '#2e7d32', textTransform: 'uppercase', marginBottom: 8 },
+  verifyQuotaValue: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 },
+  verifyMetricRow: { flexDirection: 'row', gap: 10, width: '100%' },
+  verifyMetricTile: { flex: 1, backgroundColor: '#fff', borderRadius: 8, padding: 10, alignItems: 'center', borderWidth: 1.5, borderColor: '#2e7d32' },
+  verifyMetricTileMuted: { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' },
+  verifyMetricLabel: { fontSize: 11, fontWeight: 'bold', color: '#2e7d32', textTransform: 'uppercase' },
+  verifyMetricValue: { fontSize: 20, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 },
+  verifyMetricNote: { fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 },
+
+  // Phase 3: Live Stock Meter, Transparency Badge, Wait ETA, Push Back, Proxy, Passbook, Voice FAB
+  transparencyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#81c784', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12 },
+  transparencyBadgeText: { color: '#1b5e20', fontSize: 11, fontWeight: 'bold' },
+  stockMeterCard: { marginTop: 10, backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#ffe082' },
+  stockMeterHeading: { fontSize: 12, fontWeight: 'bold', color: '#334155' },
+  modeTag: { backgroundColor: '#e8f5e9', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  modeTagText: { fontSize: 11, fontWeight: 'bold', color: '#1b5e20' },
+  stockRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  stockItemLabel: { fontSize: 12, fontWeight: 'bold', color: '#1e293b' },
+  stockItemVal: { fontSize: 11, fontWeight: 'bold' },
+  stockBarTrack: { height: 7, backgroundColor: '#e2e8f0', borderRadius: 4, overflow: 'hidden', marginTop: 4 },
+  stockBarFill: { height: '100%', borderRadius: 4 },
+  ragiOffPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f1f5f9', padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#cbd5e1' },
+  ragiOffText: { fontSize: 11, color: '#475569', fontWeight: '600', flex: 1 },
+
+  waitEtaBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', padding: 9, borderRadius: 8, borderWidth: 1, borderColor: '#90caf9', marginTop: 6 },
+  waitEtaText: { fontSize: 12, fontWeight: 'bold', color: '#01579b', flex: 1 },
+  pushBackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: '#0277bd', backgroundColor: '#fff', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, marginTop: 8 },
+  pushBackBtnText: { color: '#01579b', fontWeight: 'bold', fontSize: 12 },
+
+  proxyToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, borderRadius: 8, borderWidth: 1, borderColor: '#cbd5e1', backgroundColor: '#f8fafc', marginTop: 6, marginBottom: 8 },
+  proxyToggleActive: { backgroundColor: '#fffbeb', borderColor: '#f59e0b' },
+  proxyToggleText: { fontSize: 13, fontWeight: '600', color: '#334155' },
+  proxyBox: { backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fcd34d', borderRadius: 10, padding: 12, marginBottom: 8 },
+  proxyVerifiedBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fef3c7', borderWidth: 1.5, borderColor: '#f59e0b', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, marginBottom: 10 },
+  proxyVerifiedBannerText: { color: '#92400e', fontWeight: 'bold', fontSize: 12 },
+  dualPhotoRow: { flexDirection: 'row', gap: 10, width: '100%', marginBottom: 12 },
+  dualPhotoCard: { flex: 1, alignItems: 'center', backgroundColor: '#f8fafc', borderRadius: 12, padding: 10, borderWidth: 1.5, borderColor: '#2e7d32' },
+  dualPhotoCardProxy: { backgroundColor: '#fffbeb', borderColor: '#f59e0b' },
+  dualPhotoImg: { width: 104, height: 104, borderRadius: 12, borderWidth: 2, borderColor: '#1b5e20', marginBottom: 6 },
+  dualPhotoImgProxy: { width: 104, height: 104, borderRadius: 12, borderWidth: 2, borderColor: '#d97706', marginBottom: 6 },
+  dualPhotoPlaceholder: { width: 104, height: 104, borderRadius: 12, borderWidth: 2, borderColor: '#cbd5e1', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  dualPhotoRole: { fontSize: 10, fontWeight: 'bold', color: '#1b5e20', textTransform: 'uppercase', textAlign: 'center' },
+  dualPhotoName: { fontSize: 13, fontWeight: 'bold', color: '#111', textAlign: 'center', marginTop: 2 },
+
+  allotmentConfirmBox: { backgroundColor: '#e8f5e9', borderWidth: 1.5, borderColor: '#2e7d32', borderRadius: 10, padding: 10, marginTop: 4 },
+  allotmentConfirmTitle: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20', textTransform: 'uppercase' },
+  allotmentCollectorLine: { fontSize: 13, fontWeight: 'bold', color: '#111', marginBottom: 8 },
+  allotmentTileRow: { flexDirection: 'row', gap: 8 },
+  allotmentTile: { flex: 1, backgroundColor: '#fff', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: '#81c784', alignItems: 'center' },
+  allotmentTileMuted: { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' },
+  allotmentTileLabel: { fontSize: 11, fontWeight: 'bold', color: '#2e7d32', textTransform: 'uppercase' },
+  allotmentTileVal: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20' },
+  allotmentTileNote: { fontSize: 10, color: '#64748b', textAlign: 'center', marginTop: 2 },
+
+  auditSection: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#a5d6a7' },
+  auditHeading: { fontSize: 13, fontWeight: 'bold', color: '#1b5e20' },
+  auditBtnStack: { gap: 6 },
+  auditBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1.5, backgroundColor: '#fff' },
+  auditBtnOk: { borderColor: '#2e7d32', backgroundColor: '#f1f8e9' },
+  auditBtnWarn: { borderColor: '#d97706', backgroundColor: '#fffbeb' },
+  auditBtnErr: { borderColor: '#c62828', backgroundColor: '#fef2f2' },
+  auditBtnText: { fontSize: 12, fontWeight: 'bold' },
+  auditDoneBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#81c784' },
+  auditDoneText: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20' },
+
+  ownerAuditGrid: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  ownerAuditTile: { flex: 1, borderRadius: 8, padding: 8, borderWidth: 1, alignItems: 'center' },
+  ownerAuditVal: { fontSize: 18, fontWeight: 'bold' },
+  ownerAuditLabel: { fontSize: 10, fontWeight: '600', color: '#334155', textAlign: 'center', marginTop: 2 },
+
+  receiptWeightRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  receiptWeightPill: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#81c784', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  receiptWeightPillMuted: { backgroundColor: '#f8fafc', borderColor: '#cbd5e1' },
+  receiptWeightText: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20' },
+
+  formulaBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#c5e1a5', borderRadius: 8, padding: 10 },
+  formulaLabel: { fontSize: 11, fontWeight: 'bold', color: '#1b5e20', textTransform: 'uppercase', marginBottom: 2 },
+  formulaVal: { fontSize: 13, fontWeight: '600', color: '#1e293b' },
+  passbookRow: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
+  passbookMonth: { fontSize: 13, fontWeight: 'bold', color: '#1b5e20' },
+  passbookDate: { fontSize: 11, color: '#64748b' },
+  passbookCollector: { fontSize: 12, color: '#334155', marginTop: 2 },
+  passbookWeights: { fontSize: 12, fontWeight: 'bold', color: '#111', marginTop: 2 },
+
+  voiceFabContainer: { position: 'absolute', right: 20, bottom: 24, alignItems: 'flex-end', zIndex: 50 },
+  voiceToast: { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 10, maxWidth: 290, borderWidth: 1.5, borderColor: '#1b5e20', elevation: 5 },
+  voiceToastTitle: { fontSize: 12, fontWeight: 'bold', color: '#1b5e20' },
+  voiceToastText: { fontSize: 12, color: '#1e293b', marginTop: 4, lineHeight: 17 },
+  voiceFab: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1b5e20', alignItems: 'center', justifyContent: 'center', elevation: 6 },
+  voiceFabActive: { backgroundColor: '#c62828' }
 });
