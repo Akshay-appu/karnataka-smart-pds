@@ -6,7 +6,7 @@ const Database = require('better-sqlite3');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '2mb' }));
 
 const dbPath = path.join(__dirname, '..', 'pds_local.db');
 const db = new Database(dbPath);
@@ -53,6 +53,8 @@ db.exec(`
     ration_card_no TEXT NOT NULL,
     card_type TEXT NOT NULL,
     head_name TEXT NOT NULL,
+    head_photo TEXT,
+    collector_photo TEXT,
     member_count INTEGER NOT NULL DEFAULT 1,
     rice_kg REAL NOT NULL,
     ragi_kg REAL NOT NULL,
@@ -68,8 +70,20 @@ db.exec(`
   );
 `);
 
+// Safe schema migration for existing SQLite databases
+try { db.exec('ALTER TABLE bookings_v3 ADD COLUMN head_photo TEXT'); } catch {}
+try { db.exec('ALTER TABLE bookings_v3 ADD COLUMN collector_photo TEXT'); } catch {}
+
 function hashPin(pin) {
   return crypto.createHash('sha256').update(`KARNATAKA_PDS_SALT:${String(pin).trim()}`).digest('hex');
+}
+
+function sanitizePhoto(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  if (!dataUrl.startsWith('data:image/')) return null;
+  // Cap photo payload at ~200 KB to keep API and offline caches fast
+  if (dataUrl.length > 260000) return null;
+  return dataUrl;
 }
 
 let keyRow = db.prepare('SELECT public_key_pem, public_key_raw_b64, private_key_pem FROM signing_keys WHERE id = 1').get();
@@ -90,7 +104,6 @@ if (!keyRow) {
   keyRow = { public_key_pem: publicKey, public_key_raw_b64: rawB64, private_key_pem: privateKey };
 }
 
-// Seed default owner credentials (PIN: 1234) if none exist
 const existingOwner = db.prepare('SELECT id FROM owner_credentials WHERE id = 1').get();
 if (!existingOwner) {
   db.prepare(`
@@ -152,7 +165,6 @@ app.get('/api/public-key', (_req, res) => {
   });
 });
 
-// Owner updates PIN & biometric enrollment
 app.post('/api/owner/setup', (req, res) => {
   const { currentPin, newPin, ownerName, fpsCode } = req.body;
   const owner = db.prepare('SELECT * FROM owner_credentials WHERE id = 1').get();
@@ -169,7 +181,6 @@ app.post('/api/owner/setup', (req, res) => {
   res.json({ message: 'Owner security credentials updated.' });
 });
 
-// Owner login + mandatory Shift Biometric Unlock ("Owner gives thumb first")
 app.post('/api/owner/authenticate-shift', (req, res) => {
   const { pin, biometricVerified, ownerName } = req.body;
   const owner = verifyOwnerAuth(pin, biometricVerified);
@@ -200,7 +211,7 @@ app.get('/api/queue/status', (req, res) => {
   `).get(month);
 
   const recentBookings = db.prepare(`
-    SELECT ration_card_no, card_type, head_name, member_count, rice_kg, ragi_kg,
+    SELECT ration_card_no, card_type, head_name, head_photo, collector_photo, member_count, rice_kg, ragi_kg,
            token_number, slot_start, slot_end, status, collected_by, dispensed_at
     FROM bookings_v3
     WHERE billing_month = ?
@@ -223,7 +234,6 @@ app.get('/api/queue/my-booking/:rationCardNo', (req, res) => {
   res.json({ session, booking: booking || null });
 });
 
-// Owner broadcasts stock arrival after shift biometric verification
 app.post('/api/dealer/open-queue', (req, res) => {
   const { pin, biometricVerified, distDate, startTime, endTime, billingMonth } = req.body;
   const owner = verifyOwnerAuth(pin, biometricVerified);
@@ -253,11 +263,11 @@ app.post('/api/dealer/open-queue', (req, res) => {
   res.json({ session, whatsappMessage });
 });
 
-// Sequential 5-minute auto-queue booking
 const bookNextSlotTx = db.transaction((payload) => {
-  const { rationCardNo, cardType, headName, memberCount, billingMonth } = payload;
+  const { rationCardNo, cardType, headName, headPhoto, memberCount, billingMonth } = payload;
   const rc = rationCardNo.trim().toUpperCase();
   const month = billingMonth || '2026-12';
+  const safePhoto = sanitizePhoto(headPhoto);
 
   const session = db.prepare('SELECT * FROM shop_sessions_v3 WHERE id = 1').get();
   if (!session || session.status !== 'OPEN') {
@@ -266,6 +276,10 @@ const bookNextSlotTx = db.transaction((payload) => {
 
   const existing = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
   if (existing) {
+    if (safePhoto && !existing.head_photo) {
+      db.prepare('UPDATE bookings_v3 SET head_photo = ? WHERE booking_id = ?').run(safePhoto, existing.booking_id);
+      existing.head_photo = safePhoto;
+    }
     return { alreadyBooked: true, booking: existing, session };
   }
 
@@ -280,11 +294,11 @@ const bookNextSlotTx = db.transaction((payload) => {
 
   db.prepare(`
     INSERT INTO bookings_v3 (
-      booking_id, billing_month, ration_card_no, card_type, head_name, member_count,
+      booking_id, billing_month, ration_card_no, card_type, head_name, head_photo, member_count,
       rice_kg, ragi_kg, token_number, slot_start, slot_end, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BOOKED', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BOOKED', ?)
   `).run(
-    bookingId, month, rc, cardType || 'BPL', headName.trim(), Math.max(1, Number(memberCount) || 1),
+    bookingId, month, rc, cardType || 'BPL', headName.trim(), safePhoto, Math.max(1, Number(memberCount) || 1),
     quota.riceKg, quota.ragiKg, nextToken, slotStart, slotEnd, new Date().toISOString()
   );
 
@@ -293,21 +307,33 @@ const bookNextSlotTx = db.transaction((payload) => {
 });
 
 app.post('/api/queue/book', (req, res) => {
-  const { rationCardNo, cardType, headName, memberCount, billingMonth } = req.body;
+  const { rationCardNo, cardType, headName, headPhoto, memberCount, billingMonth } = req.body;
   if (!rationCardNo || !headName) {
     return res.status(400).json({ error: 'Ration card number and head of family name are required.' });
   }
   try {
-    const result = bookNextSlotTx({ rationCardNo, cardType, headName, memberCount, billingMonth });
+    const result = bookNextSlotTx({ rationCardNo, cardType, headName, headPhoto, memberCount, billingMonth });
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// Generate 24-hour Ed25519-signed QR pass
+// Sync updated profile photo to an existing monthly booking
+app.post('/api/queue/update-photo', (req, res) => {
+  const { rationCardNo, billingMonth, headPhoto } = req.body;
+  const safePhoto = sanitizePhoto(headPhoto);
+  if (!rationCardNo || !safePhoto) {
+    return res.status(400).json({ error: 'Valid ration card number and image data required.' });
+  }
+  const rc = String(rationCardNo).trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+  db.prepare('UPDATE bookings_v3 SET head_photo = ? WHERE billing_month = ? AND ration_card_no = ?').run(safePhoto, month, rc);
+  res.json({ updated: true });
+});
+
 app.post('/api/auth/issue-qr', (req, res) => {
-  const { rationCardNo, memberName, idHash, billingMonth, livenessPassed } = req.body;
+  const { rationCardNo, memberName, idHash, collectorPhoto, billingMonth, livenessPassed } = req.body;
   if (!livenessPassed) {
     return res.status(400).json({ error: 'Live face verification is required before generating QR pass.' });
   }
@@ -320,6 +346,11 @@ app.post('/api/auth/issue-qr', (req, res) => {
   }
   if (booking.status === 'DISPENSED') {
     return res.status(409).json({ error: 'Ration has already been collected for this card this month.' });
+  }
+
+  const safeCollectorPhoto = sanitizePhoto(collectorPhoto);
+  if (safeCollectorPhoto) {
+    db.prepare('UPDATE bookings_v3 SET collector_photo = ? WHERE booking_id = ?').run(safeCollectorPhoto, booking.booking_id);
   }
 
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
@@ -346,7 +377,6 @@ app.post('/api/auth/issue-qr', (req, res) => {
   });
 });
 
-// Online QR Scan Verification
 app.post('/api/dealer/scan-qr', (req, res) => {
   const { pin, biometricVerified, qrString } = req.body;
   const owner = verifyOwnerAuth(pin, biometricVerified);
@@ -417,6 +447,7 @@ app.post('/api/dealer/scan-qr', (req, res) => {
       cardType: booking.card_type,
       headName: booking.head_name,
       collectedBy: payload.mem,
+      photo: booking.collector_photo || booking.head_photo || null,
       tokenNumber: booking.token_number,
       slotTime: `${booking.slot_start} - ${booking.slot_end}`,
       riceKg: booking.rice_kg,
@@ -426,7 +457,6 @@ app.post('/api/dealer/scan-qr', (req, res) => {
   });
 });
 
-// Sync offline-verified scans when network reconnects
 app.post('/api/dealer/sync-offline', (req, res) => {
   const { pin, biometricVerified, records } = req.body;
   const owner = verifyOwnerAuth(pin, biometricVerified);
@@ -458,7 +488,11 @@ app.post('/api/dealer/sync-offline', (req, res) => {
 
 app.get('/api/dealer/ledger', (req, res) => {
   const month = req.query.month || '2026-12';
-  const rows = db.prepare('SELECT * FROM bookings_v3 WHERE billing_month = ? ORDER BY token_number ASC').all(month);
+  const rows = db.prepare(`
+    SELECT booking_id, billing_month, ration_card_no, card_type, head_name, member_count,
+           rice_kg, ragi_kg, token_number, slot_start, slot_end, status, collected_by, dispensed_at
+    FROM bookings_v3 WHERE billing_month = ? ORDER BY token_number ASC
+  `).all(month);
   res.json({ bookings: rows });
 });
 

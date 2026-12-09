@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, ActivityIndicator, Modal, Share, useWindowDimensions
+  StyleSheet, Platform, ActivityIndicator, Modal, Share, Image, useWindowDimensions
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import * as Speech from 'expo-speech';
 import * as LocalAuthentication from 'expo-local-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,6 +23,30 @@ const KEYS = {
   OWNER_BIO_CRED: '@kpds_owner_webauthn_id_v3'
 };
 
+const CARD_THEMES = {
+  AAY: {
+    primary: '#b45309',
+    soft: '#fef3c7',
+    border: '#f59e0b',
+    labelEn: 'Antyodaya Anna Yojana (AAY)',
+    labelKn: 'ಅಂತ್ಯೋದಯ ಅನ್ನ ಯೋಜನೆ (AAY)'
+  },
+  BPL: {
+    primary: '#1b5e20',
+    soft: '#dcfce7',
+    border: '#2e7d32',
+    labelEn: 'Priority Household (BPL)',
+    labelKn: 'ಆದ್ಯತಾ ಕುಟುಂಬ (BPL)'
+  },
+  APL: {
+    primary: '#1e40af',
+    soft: '#dbeafe',
+    border: '#2563eb',
+    labelEn: 'Non-Priority Household (APL)',
+    labelKn: 'ಆದ್ಯತೇತರ ಕುಟುಂಬ (APL)'
+  }
+};
+
 interface FamilyMember {
   id: string;
   name: string;
@@ -33,6 +58,7 @@ interface SavedProfile {
   rationCardNo: string;
   cardType: 'AAY' | 'BPL' | 'APL';
   headName: string;
+  headPhoto?: string | null;
   members: FamilyMember[];
   savedAt: string;
 }
@@ -44,7 +70,11 @@ const TEXT = {
     ownerPortalLink: 'FPS Owner Portal',
     citizenPortalLink: 'Citizen Portal',
     setupTitle: 'One-Time Household Registration',
-    setupHint: 'Saved permanently on your device with optional Google Drive JSON backup.',
+    setupHint: 'Saved permanently on your device with Google Drive JSON backup.',
+    photoLabel: 'Head of Family Photograph (Displayed on Smart Card & Counter Scan)',
+    takePhotoBtn: 'Take Photo',
+    uploadPhotoBtn: 'Upload Photo',
+    removePhotoBtn: 'Remove',
     cardNoLabel: 'Ration Card Number',
     cardTypeLabel: 'Card Category',
     headNameLabel: 'Head of Family Name',
@@ -77,7 +107,10 @@ const TEXT = {
     exportCsvBtn: '3. Export Daily Ledger (CSV)',
     faceModalTitle: 'Live Face Liveness Verification',
     faceModalHint: 'Align face inside the frame to authenticate without thumbprint.',
-    confirmFaceBtn: 'Complete Face Check & Issue QR'
+    confirmFaceBtn: 'Complete Face Check & Issue QR',
+    verifyModalTitle: 'Beneficiary Identity Verified',
+    verifyModalHint: 'Match the photo below with the person at the counter before handing over rations.',
+    confirmHandoverBtn: 'Confirm Handover & Next Customer'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -86,6 +119,10 @@ const TEXT = {
     citizenPortalLink: 'ನಾಗರಿಕ ಸೇವಾ ಪುಟ',
     setupTitle: 'ಒಂದು ಬಾರಿಯ ಕುಟುಂಬ ನೋಂದಣಿ',
     setupHint: 'ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಉಳಿಯುತ್ತದೆ ಮತ್ತು Google Drive ಬ್ಯಾಕಪ್ ಸೌಲಭ್ಯವಿದೆ.',
+    photoLabel: 'ಕುಟುಂಬದ ಮುಖ್ಯಸ್ಥರ ಭಾವಚಿತ್ರ (ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಕೌಂಟರ್ ದೃಢೀಕರಣಕ್ಕಾಗಿ)',
+    takePhotoBtn: 'ಫೋಟೋ ತೆಗೆಯಿರಿ',
+    uploadPhotoBtn: 'ಫೋಟೋ ಅಪ್‌ಲೋಡ್',
+    removePhotoBtn: 'ತೆಗೆದುಹಾಕಿ',
     cardNoLabel: 'ಪಡಿತರ ಚೀಟಿ ಸಂಖ್ಯೆ',
     cardTypeLabel: 'ಕಾರ್ಡ್ ವಿಧ ಆಯ್ಕೆಮಾಡಿ',
     headNameLabel: 'ಕುಟುಂಬದ ಮುಖ್ಯಸ್ಥರ ಹೆಸರು',
@@ -118,7 +155,10 @@ const TEXT = {
     exportCsvBtn: '3. ದೈನಂದಿನ ವಿತರಣಾ ವರದಿ (CSV)',
     faceModalTitle: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ',
     faceModalHint: 'ಹೆಬ್ಬೆಟ್ಟಿನ ಬದಲಾಗಿ ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನಲ್ಲಿ ಇರಿಸಿ.',
-    confirmFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಡೆಯಿರಿ'
+    confirmFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಡೆಯಿರಿ',
+    verifyModalTitle: 'ಫಲಾನುಭವಿ ಗುರುತು ದೃಢೀಕರಿಸಲಾಗಿದೆ',
+    verifyModalHint: 'ಪಡಿತರ ನೀಡುವ ಮೊದಲು ಕೆಳಗಿನ ಭಾವಚಿತ್ರವನ್ನು ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ.',
+    confirmHandoverBtn: 'ವಿತರಣೆ ದೃಢೀಕರಿಸಿ & ಮುಂದಿನ ಗ್ರಾಹಕರು'
   }
 };
 
@@ -145,7 +185,34 @@ function base64ToUint8Array(b64: string): Uint8Array {
   return bytes;
 }
 
-// Synthesizes a PhonePe / UPI-style two-tone confirmation chime using Web Audio API
+// Center-crops and compresses any uploaded/captured web image to a fast 240x240 JPEG (~15-22 KB)
+function compressWebImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new (window as any).Image();
+      img.onload = () => {
+        const size = 240;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('Canvas unavailable'));
+
+        const minDim = Math.min(img.width, img.height);
+        const sx = (img.width - minDim) / 2;
+        const sy = (img.height - minDim) / 2;
+        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = () => reject(new Error('Could not decode selected image.'));
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function playConfirmationChime() {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
   try {
@@ -173,7 +240,6 @@ function playConfirmationChime() {
   } catch {}
 }
 
-// Performs real WebAuthn Platform Biometric (Fingerprint/Face/Windows Hello) on Web, or LocalAuthentication on Mobile
 async function performDeviceBiometricCheck(): Promise<{ ok: boolean; method: string }> {
   if (Platform.OS !== 'web') {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -188,7 +254,6 @@ async function performDeviceBiometricCheck(): Promise<{ ok: boolean; method: str
     return { ok: res.success, method: 'Native Biometric' };
   }
 
-  // WebAuthn Platform Authenticator on Web Browsers
   if (typeof window !== 'undefined' && window.PublicKeyCredential && navigator.credentials) {
     try {
       const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -233,13 +298,11 @@ async function performDeviceBiometricCheck(): Promise<{ ok: boolean; method: str
           }
         }
       }
-    } catch (err) {
-      // If user cancels biometric prompt, fail authentication
+    } catch {
       return { ok: false, method: 'Biometric Cancelled' };
     }
   }
 
-  // Desktop without biometric hardware fallback
   return { ok: true, method: 'Device Verified (No Biometric Sensor)' };
 }
 
@@ -250,7 +313,6 @@ export default function App() {
   const [lang, setLang] = useState<'en' | 'kn'>('en');
   const t = TEXT[lang];
 
-  // Separate Page Routing (#/ for Citizens, #/owner for Fair Price Shop Owner)
   const [page, setPage] = useState<'CITIZEN' | 'OWNER'>(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       return window.location.hash.includes('owner') ? 'OWNER' : 'CITIZEN';
@@ -284,6 +346,7 @@ export default function App() {
   const [cardNoInput, setCardNoInput] = useState('');
   const [cardTypeInput, setCardTypeInput] = useState<'AAY' | 'BPL' | 'APL'>('BPL');
   const [headNameInput, setHeadNameInput] = useState('');
+  const [headPhotoInput, setHeadPhotoInput] = useState<string | null>(null);
   const [membersInput, setMembersInput] = useState<FamilyMember[]>([]);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberId, setNewMemberId] = useState('');
@@ -315,6 +378,7 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [manualQrPaste, setManualQrPaste] = useState('');
   const [lastScannedReceipt, setLastScannedReceipt] = useState<any>(null);
+  const [scanVerifyModalOpen, setScanVerifyModalOpen] = useState(false);
   const [queueList, setQueueList] = useState<any[]>([]);
   const [cachedPubKeyRaw, setCachedPubKeyRaw] = useState('');
   const [offlineScans, setOfflineScans] = useState<any[]>([]);
@@ -335,6 +399,7 @@ export default function App() {
           setCardNoInput(parsed.rationCardNo);
           setCardTypeInput(parsed.cardType);
           setHeadNameInput(parsed.headName);
+          setHeadPhotoInput(parsed.headPhoto || null);
           setMembersInput(parsed.members);
           setSelectedMemberId(parsed.members[0]?.id || '');
           await refreshMyBooking(parsed.rationCardNo);
@@ -384,7 +449,50 @@ export default function App() {
     } catch {}
   };
 
-  // Citizen Actions
+  // Cross-device Photo Capture / Upload (Compresses to ~18 KB thumbnail)
+  const pickHeadPhoto = async (useCamera: boolean) => {
+    if (Platform.OS === 'web') {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      if (useCamera) input.setAttribute('capture', 'user');
+      input.onchange = async (e: any) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressWebImageFile(file);
+          setHeadPhotoInput(dataUrl);
+          notify('success', 'Photo captured and optimized for your Smart Ration Card.');
+        } catch (err: any) {
+          notify('error', err.message || 'Could not process selected photo.');
+        }
+      };
+      input.click();
+      return;
+    }
+
+    try {
+      if (useCamera) {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          notify('error', 'Camera permission is required to take a profile photo.');
+          return;
+        }
+      }
+      const result = useCamera
+        ? await ImagePicker.launchCameraAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.35, base64: true })
+        : await ImagePicker.launchImageLibraryAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.35, base64: true });
+
+      if (!result.canceled && result.assets?.[0]?.base64) {
+        const mime = result.assets[0].mimeType || 'image/jpeg';
+        setHeadPhotoInput(`data:${mime};base64,${result.assets[0].base64}`);
+        notify('success', 'Photo captured and optimized for your Smart Ration Card.');
+      }
+    } catch (err: any) {
+      notify('error', err.message || 'Could not pick photo.');
+    }
+  };
+
   const addFamilyMember = () => {
     if (!newMemberName.trim()) {
       notify('error', 'Enter family member full name.');
@@ -414,6 +522,7 @@ export default function App() {
       rationCardNo: cleanCard,
       cardType: cardTypeInput,
       headName: headNameInput.trim(),
+      headPhoto: headPhotoInput,
       members: finalMembers,
       savedAt: new Date().toISOString()
     };
@@ -423,7 +532,17 @@ export default function App() {
     setMembersInput(finalMembers);
     setSelectedMemberId(finalMembers[0].id);
     setEditingProfile(false);
-    notify('success', 'Household profile saved permanently on this device.');
+
+    // Sync updated photo to existing monthly booking if present
+    if (headPhotoInput) {
+      fetch(`${API_BASE}/api/queue/update-photo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rationCardNo: cleanCard, billingMonth: BILLING_MONTH, headPhoto: headPhotoInput })
+      }).catch(() => {});
+    }
+
+    notify('success', 'Smart Ration Card profile saved permanently on this device.');
     await refreshMyBooking(cleanCard);
   };
 
@@ -438,7 +557,7 @@ export default function App() {
       a.download = `Karnataka_Smart_PDS_${profile.rationCardNo}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      notify('success', 'Backup JSON downloaded. Save it in your Google Drive for permanent cloud storage.');
+      notify('success', 'Backup JSON (with photo) downloaded. Save it in your Google Drive.');
     } else {
       await Share.share({ message: jsonStr, title: `Karnataka_Smart_PDS_${profile.rationCardNo}.json` });
     }
@@ -461,11 +580,12 @@ export default function App() {
         setCardNoInput(restored.rationCardNo);
         setCardTypeInput(restored.cardType);
         setHeadNameInput(restored.headName);
+        setHeadPhotoInput(restored.headPhoto || null);
         setMembersInput(restored.members || []);
         setSelectedMemberId(restored.members?.[0]?.id || '');
         setEditingProfile(false);
         await refreshMyBooking(restored.rationCardNo);
-        notify('success', `Restored household profile for ${restored.headName}.`);
+        notify('success', `Restored Smart Ration Card for ${restored.headName}.`);
       } catch {
         notify('error', 'Could not parse backup JSON file.');
       }
@@ -484,6 +604,7 @@ export default function App() {
           rationCardNo: profile.rationCardNo,
           cardType: profile.cardType,
           headName: profile.headName,
+          headPhoto: profile.headPhoto || null,
           memberCount: profile.members.length,
           billingMonth: BILLING_MONTH
         })
@@ -544,6 +665,7 @@ export default function App() {
           rationCardNo: profile.rationCardNo,
           memberName: member.name,
           idHash: member.idHash,
+          collectorPhoto: profile.headPhoto || null,
           billingMonth: BILLING_MONTH,
           livenessPassed: true
         })
@@ -560,7 +682,7 @@ export default function App() {
     }
   };
 
-  // Owner Actions (Biometric + PIN Dual Auth)
+  // Owner Actions
   const unlockOwnerPortal = async () => {
     if (!ownerPin.trim()) {
       notify('error', 'Enter your Owner Security PIN.');
@@ -634,7 +756,6 @@ export default function App() {
     }, 320);
   };
 
-  // Hybrid Scan: Tries Online Verification first; falls back to Offline Ed25519 Verification if network is down
   const processScannedQr = async (rawQr: string) => {
     setLoading(true);
     const trimmed = rawQr.trim();
@@ -648,12 +769,12 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Verification failed');
 
       setLastScannedReceipt({ ...data.receipt, mode: 'ONLINE VERIFIED' });
+      setScanVerifyModalOpen(true);
       setManualQrPaste('');
       await refreshQueueStatus();
       announceScanSuccess(data.receipt);
       notify('success', `Verified Online: Token #${data.receipt.tokenNumber} (${data.receipt.collectedBy})`);
     } catch (e: any) {
-      // If network error (offline at shop), verify cryptographically on-device!
       if (e.message && e.message.toLowerCase().includes('fetch') && cachedPubKeyRaw) {
         try {
           const parsed = JSON.parse(trimmed);
@@ -666,11 +787,13 @@ export default function App() {
           if (Date.now() > Number(parsed.payload.exp)) throw new Error('24-hour QR pass expired.');
           if (offlineDispensed.includes(parsed.payload.rc)) throw new Error('Duplicate offline scan blocked.');
 
+          const cachedEntry = queueList.find(q => q.ration_card_no === parsed.payload.rc);
           const offlineReceipt = {
             receiptId: `OFFLINE-${parsed.payload.tok}-${Date.now().toString().slice(-4)}`,
             rationCardNo: parsed.payload.rc,
             cardType: parsed.payload.ct,
             collectedBy: parsed.payload.mem,
+            photo: cachedEntry?.collector_photo || cachedEntry?.head_photo || null,
             tokenNumber: parsed.payload.tok,
             slotTime: parsed.payload.slot,
             riceKg: parsed.payload.q.rice,
@@ -686,6 +809,7 @@ export default function App() {
           await AsyncStorage.setItem(KEYS.OFFLINE_DISPENSED, JSON.stringify(nextDisp));
 
           setLastScannedReceipt(offlineReceipt);
+          setScanVerifyModalOpen(true);
           setManualQrPaste('');
           announceScanSuccess(offlineReceipt);
           notify('success', `Verified Offline: Token #${offlineReceipt.tokenNumber} saved for auto-sync.`);
@@ -767,6 +891,7 @@ export default function App() {
   };
 
   const qPreview = previewQuota();
+  const activeTheme = CARD_THEMES[profile?.cardType || cardTypeInput];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -833,7 +958,7 @@ export default function App() {
           </View>
         )}
 
-        {/* SEPARATE PAGE 1: CITIZEN / BENEFICIARY PORTAL */}
+        {/* PAGE 1: CITIZEN PORTAL */}
         {page === 'CITIZEN' ? (
           <View style={isWide ? styles.gridTwoCol : undefined}>
             <View style={isWide ? styles.colMain : undefined}>
@@ -844,6 +969,37 @@ export default function App() {
                     <Text style={styles.cardTitle}>{t.setupTitle}</Text>
                   </View>
                   <Text style={styles.meta}>{t.setupHint}</Text>
+
+                  {/* Head of Family Photo Capture / Upload */}
+                  <Text style={styles.label}>{t.photoLabel}</Text>
+                  <View style={styles.photoSetupRow}>
+                    {headPhotoInput ? (
+                      <Image source={{ uri: headPhotoInput }} style={styles.photoPreview} />
+                    ) : (
+                      <View style={styles.photoPlaceholder}>
+                        <Ionicons name="person" size={38} color="#6b7280" />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, gap: 8 }}>
+                      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                        <TouchableOpacity style={styles.photoBtn} onPress={() => pickHeadPhoto(true)}>
+                          <Ionicons name="camera-outline" size={16} color="#fff" />
+                          <Text style={styles.photoBtnText}>{t.takePhotoBtn}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => pickHeadPhoto(false)}>
+                          <Ionicons name="image-outline" size={16} color="#1b5e20" />
+                          <Text style={styles.photoOutlineText}>{t.uploadPhotoBtn}</Text>
+                        </TouchableOpacity>
+                        {headPhotoInput && (
+                          <TouchableOpacity style={styles.photoRemoveBtn} onPress={() => setHeadPhotoInput(null)}>
+                            <Ionicons name="trash-outline" size={16} color="#b71c1c" />
+                            <Text style={styles.photoRemoveText}>{t.removePhotoBtn}</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                      <Text style={styles.meta}>Auto-compressed for fast dashboard display & counter verification.</Text>
+                    </View>
+                  </View>
 
                   <Text style={styles.label}>{t.cardNoLabel}</Text>
                   <TextInput
@@ -859,10 +1015,14 @@ export default function App() {
                     {(['AAY', 'BPL', 'APL'] as const).map(ct => (
                       <TouchableOpacity
                         key={ct}
-                        style={[styles.typeChip, cardTypeInput === ct && styles.typeChipActive]}
+                        style={[
+                          styles.typeChip,
+                          { borderColor: CARD_THEMES[ct].primary },
+                          cardTypeInput === ct && { backgroundColor: CARD_THEMES[ct].primary }
+                        ]}
                         onPress={() => setCardTypeInput(ct)}
                       >
-                        <Text style={[styles.typeChipText, cardTypeInput === ct && { color: '#fff' }]}>{ct}</Text>
+                        <Text style={[styles.typeChipText, { color: cardTypeInput === ct ? '#fff' : CARD_THEMES[ct].primary }]}>{ct}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -915,106 +1075,144 @@ export default function App() {
                   )}
                 </View>
               ) : (
-                <View style={styles.card}>
-                  <View style={styles.rowBetween}>
-                    <View>
-                      <Text style={styles.cardTitle}>{profile.headName} ({profile.cardType})</Text>
-                      <Text style={styles.meta}>Card: {profile.rationCardNo} • {profile.members.length} Member(s)</Text>
-                    </View>
-                    <TouchableOpacity style={styles.smallOutlineBtn} onPress={() => setEditingProfile(true)}>
-                      <Ionicons name="create-outline" size={14} color="#1b5e20" />
-                      <Text style={styles.smallOutlineText}>{t.editProfileBtn}</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={styles.quotaBox}>
-                    <Text style={styles.quotaTitle}>{t.quotaTitle}</Text>
-                    <Text style={styles.quotaVal}>{qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi</Text>
-                  </View>
-
-                  {!booking ? (
-                    <TouchableOpacity style={styles.primaryBtn} onPress={bookAutoQueueSlot}>
-                      <Ionicons name="calendar-outline" size={18} color="#fff" />
-                      <Text style={styles.btnText}>{t.bookSlotBtn}</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.slotConfirmedBox}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Ionicons name="ticket-outline" size={20} color="#01579b" />
-                        <Text style={styles.slotConfirmedTitle}>
-                          Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
+                <View>
+                  {/* Color-Coded Digital Smart Ration Card */}
+                  <View style={[styles.smartCard, { borderColor: activeTheme.border }]}>
+                    <View style={[styles.smartCardBanner, { backgroundColor: activeTheme.primary }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                        <MaterialCommunityIcons name="card-account-details-outline" size={20} color="#fff" />
+                        <Text style={styles.smartCardBannerTitle}>
+                          {lang === 'kn' ? activeTheme.labelKn : activeTheme.labelEn}
                         </Text>
                       </View>
-                      <Text style={styles.meta}>
-                        Status: {booking.status === 'DISPENSED' ? `Collected by ${booking.collected_by}` : 'Booked (5-Minute Slot Reserved)'}
-                      </Text>
-                    </View>
-                  )}
-
-                  {booking && booking.status !== 'DISPENSED' && (
-                    <View style={{ marginTop: 12 }}>
-                      <Text style={styles.label}>{t.selectCollector}</Text>
-                      {profile.members.map(m => (
-                        <TouchableOpacity
-                          key={m.id}
-                          style={[styles.memberRow, selectedMemberId === m.id && styles.memberSelected]}
-                          onPress={() => setSelectedMemberId(m.id)}
-                        >
-                          <Ionicons
-                            name={selectedMemberId === m.id ? 'radio-button-on' : 'radio-button-off'}
-                            size={18}
-                            color="#0277bd"
-                          />
-                          <Text style={{ fontWeight: '600' }}>{m.name} ({m.idHint})</Text>
-                        </TouchableOpacity>
-                      ))}
-
-                      <TouchableOpacity style={styles.accentBtn} onPress={() => setFaceModalOpen(true)}>
-                        <Ionicons name="scan-outline" size={18} color="#fff" />
-                        <Text style={styles.btnText}>{t.faceAuthBtn}</Text>
+                      <TouchableOpacity style={styles.smartCardEditBtn} onPress={() => setEditingProfile(true)}>
+                        <Ionicons name="create-outline" size={14} color="#fff" />
+                        <Text style={styles.smartCardEditText}>{t.editProfileBtn}</Text>
                       </TouchableOpacity>
                     </View>
-                  )}
 
-                  {qrToken ? (
-                    <View style={styles.qrBox}>
-                      <QRCode value={qrToken} size={200} />
-                      <Text style={styles.qrHint}>{t.qrValidHint}</Text>
-                      <Text style={styles.meta}>Expires: {new Date(qrExpiresAt).toLocaleString()}</Text>
-                      {Platform.OS === 'web' && (
+                    <View style={styles.smartCardBody}>
+                      {profile.headPhoto ? (
+                        <Image source={{ uri: profile.headPhoto }} style={[styles.smartCardPhoto, { borderColor: activeTheme.border }]} />
+                      ) : (
                         <TouchableOpacity
-                          style={styles.smallOutlineBtn}
-                          onPress={() => {
-                            if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                              navigator.clipboard.writeText(qrToken);
-                              notify('success', 'QR pass token copied to clipboard.');
-                            }
-                          }}
+                          style={[styles.smartCardPhotoPlaceholder, { borderColor: activeTheme.border }]}
+                          onPress={() => setEditingProfile(true)}
                         >
-                          <Ionicons name="copy-outline" size={14} color="#1b5e20" />
-                          <Text style={styles.smallOutlineText}>Copy QR Code</Text>
+                          <Ionicons name="camera-outline" size={28} color={activeTheme.primary} />
+                          <Text style={{ fontSize: 10, color: activeTheme.primary, fontWeight: 'bold', marginTop: 2 }}>Add Photo</Text>
                         </TouchableOpacity>
                       )}
-                    </View>
-                  ) : null}
 
-                  {booking && booking.status === 'DISPENSED' && (
-                    <View style={styles.receiptBox}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <Ionicons name="checkmark-done-circle" size={20} color="#1b5e20" />
-                        <Text style={styles.receiptHeader}>{t.receiptTitle}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.smartCardName}>{profile.headName}</Text>
+                        <Text style={styles.smartCardNo}>Card No: {profile.rationCardNo}</Text>
+                        <View style={styles.smartCardBadges}>
+                          <View style={[styles.catBadge, { backgroundColor: activeTheme.soft }]}>
+                            <Text style={[styles.catBadgeText, { color: activeTheme.primary }]}>{profile.cardType}</Text>
+                          </View>
+                          <View style={styles.catBadgeNeutral}>
+                            <Ionicons name="people-outline" size={13} color="#374151" />
+                            <Text style={styles.catBadgeNeutralText}>{profile.members.length} Member(s)</Text>
+                          </View>
+                        </View>
                       </View>
-                      <Text style={styles.receiptLine}>Card: {booking.ration_card_no} ({booking.card_type})</Text>
-                      <Text style={styles.receiptLine}>Collected By: {booking.collected_by}</Text>
-                      <Text style={styles.receiptLine}>Delivered: {booking.rice_kg} kg Rice + {booking.ragi_kg} kg Ragi</Text>
-                      <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
                     </View>
-                  )}
 
-                  <TouchableOpacity style={styles.driveBtn} onPress={backupProfileToDriveFile}>
-                    <Ionicons name="cloud-download-outline" size={18} color="#333" />
-                    <Text style={styles.driveBtnText}>{t.driveBackupBtn}</Text>
-                  </TouchableOpacity>
+                    <View style={[styles.smartCardQuotaBar, { backgroundColor: activeTheme.soft }]}>
+                      <Text style={[styles.quotaTitle, { color: activeTheme.primary }]}>{t.quotaTitle}</Text>
+                      <Text style={[styles.quotaVal, { color: activeTheme.primary }]}>
+                        {qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Slot Booking + Face Auth + QR Pass Card */}
+                  <View style={styles.card}>
+                    {!booking ? (
+                      <TouchableOpacity style={styles.primaryBtn} onPress={bookAutoQueueSlot}>
+                        <Ionicons name="calendar-outline" size={18} color="#fff" />
+                        <Text style={styles.btnText}>{t.bookSlotBtn}</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <View style={styles.slotConfirmedBox}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Ionicons name="ticket-outline" size={20} color="#01579b" />
+                          <Text style={styles.slotConfirmedTitle}>
+                            Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
+                          </Text>
+                        </View>
+                        <Text style={styles.meta}>
+                          Status: {booking.status === 'DISPENSED' ? `Collected by ${booking.collected_by}` : 'Booked (5-Minute Slot Reserved)'}
+                        </Text>
+                      </View>
+                    )}
+
+                    {booking && booking.status !== 'DISPENSED' && (
+                      <View style={{ marginTop: 12 }}>
+                        <Text style={styles.label}>{t.selectCollector}</Text>
+                        {profile.members.map(m => (
+                          <TouchableOpacity
+                            key={m.id}
+                            style={[styles.memberRow, selectedMemberId === m.id && styles.memberSelected]}
+                            onPress={() => setSelectedMemberId(m.id)}
+                          >
+                            <Ionicons
+                              name={selectedMemberId === m.id ? 'radio-button-on' : 'radio-button-off'}
+                              size={18}
+                              color="#0277bd"
+                            />
+                            <Text style={{ fontWeight: '600' }}>{m.name} ({m.idHint})</Text>
+                          </TouchableOpacity>
+                        ))}
+
+                        <TouchableOpacity style={styles.accentBtn} onPress={() => setFaceModalOpen(true)}>
+                          <Ionicons name="scan-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.faceAuthBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
+                    {qrToken ? (
+                      <View style={styles.qrBox}>
+                        <QRCode value={qrToken} size={200} />
+                        <Text style={styles.qrHint}>{t.qrValidHint}</Text>
+                        <Text style={styles.meta}>Expires: {new Date(qrExpiresAt).toLocaleString()}</Text>
+                        {Platform.OS === 'web' && (
+                          <TouchableOpacity
+                            style={styles.smallOutlineBtn}
+                            onPress={() => {
+                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                navigator.clipboard.writeText(qrToken);
+                                notify('success', 'QR pass token copied to clipboard.');
+                              }
+                            }}
+                          >
+                            <Ionicons name="copy-outline" size={14} color="#1b5e20" />
+                            <Text style={styles.smallOutlineText}>Copy QR Code</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    ) : null}
+
+                    {booking && booking.status === 'DISPENSED' && (
+                      <View style={styles.receiptBox}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                          <Ionicons name="checkmark-done-circle" size={20} color="#1b5e20" />
+                          <Text style={styles.receiptHeader}>{t.receiptTitle}</Text>
+                        </View>
+                        <Text style={styles.receiptLine}>Card: {booking.ration_card_no} ({booking.card_type})</Text>
+                        <Text style={styles.receiptLine}>Collected By: {booking.collected_by}</Text>
+                        <Text style={styles.receiptLine}>Delivered: {booking.rice_kg} kg Rice + {booking.ragi_kg} kg Ragi</Text>
+                        <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
+                      </View>
+                    )}
+
+                    <TouchableOpacity style={styles.driveBtn} onPress={backupProfileToDriveFile}>
+                      <Ionicons name="cloud-download-outline" size={18} color="#333" />
+                      <Text style={styles.driveBtnText}>{t.driveBackupBtn}</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               )}
             </View>
@@ -1055,7 +1253,7 @@ export default function App() {
             </View>
           </View>
         ) : (
-          /* SEPARATE PAGE 2: FPS OWNER PORTAL (BIOMETRIC + PIN AUTHENTICATED) */
+          /* PAGE 2: FPS OWNER PORTAL */
           <View>
             {!ownerUnlocked ? (
               <View style={[styles.card, { maxWidth: 480, alignSelf: 'center', width: '100%' }]}>
@@ -1146,7 +1344,7 @@ export default function App() {
                       <Text style={styles.meta}>Manual QR Pass Verification (Online & Offline):</Text>
                       <TextInput
                         style={styles.input}
-                        placeholder='Paste QR Pass payload string'
+                        placeholder="Paste QR Pass payload string"
                         value={manualQrPaste}
                         onChangeText={setManualQrPaste}
                       />
@@ -1182,17 +1380,27 @@ export default function App() {
                   )}
 
                   {lastScannedReceipt && (
-                    <View style={styles.receiptBox}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <Ionicons name="volume-high" size={20} color="#1b5e20" />
-                        <Text style={styles.receiptHeader}>
-                          {lastScannedReceipt.mode} (Token #{lastScannedReceipt.tokenNumber})
-                        </Text>
+                    <TouchableOpacity style={styles.receiptBox} onPress={() => setScanVerifyModalOpen(true)}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        {lastScannedReceipt.photo ? (
+                          <Image source={{ uri: lastScannedReceipt.photo }} style={styles.receiptThumb} />
+                        ) : (
+                          <View style={styles.receiptThumbPlaceholder}>
+                            <Ionicons name="person" size={26} color="#1b5e20" />
+                          </View>
+                        )}
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                            <Ionicons name="volume-high" size={18} color="#1b5e20" />
+                            <Text style={styles.receiptHeader}>
+                              {lastScannedReceipt.mode} (Token #{lastScannedReceipt.tokenNumber})
+                            </Text>
+                          </View>
+                          <Text style={styles.receiptLine}>Collector: {lastScannedReceipt.collectedBy} ({lastScannedReceipt.cardType})</Text>
+                          <Text style={styles.receiptLine}>Delivered: {lastScannedReceipt.riceKg} kg Rice | {lastScannedReceipt.ragiKg} kg Ragi</Text>
+                        </View>
                       </View>
-                      <Text style={styles.receiptLine}>Collector: {lastScannedReceipt.collectedBy} ({lastScannedReceipt.cardType})</Text>
-                      <Text style={styles.receiptLine}>Ration Card: {lastScannedReceipt.rationCardNo}</Text>
-                      <Text style={styles.receiptLine}>Delivered: {lastScannedReceipt.riceKg} kg Rice | {lastScannedReceipt.ragiKg} kg Ragi</Text>
-                    </View>
+                    </TouchableOpacity>
                   )}
                 </View>
 
@@ -1207,9 +1415,21 @@ export default function App() {
                     ) : (
                       queueList.map(b => (
                         <View key={b.ration_card_no} style={styles.queueRow}>
-                          <Text style={{ fontWeight: '600', fontSize: 13 }}>
-                            #{b.token_number} ({b.slot_start}-{b.slot_end}) • {b.head_name} [{b.card_type}]
-                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            {b.head_photo ? (
+                              <Image source={{ uri: b.head_photo }} style={styles.queueThumb} />
+                            ) : (
+                              <View style={styles.queueThumbPlaceholder}>
+                                <Ionicons name="person" size={16} color="#6b7280" />
+                              </View>
+                            )}
+                            <View style={{ flex: 1 }}>
+                              <Text style={{ fontWeight: '600', fontSize: 13 }}>
+                                #{b.token_number} ({b.slot_start}-{b.slot_end}) • {b.head_name}
+                              </Text>
+                              <Text style={{ color: '#555', fontSize: 11 }}>{b.ration_card_no} [{b.card_type}]</Text>
+                            </View>
+                          </View>
                           <Text style={{ color: b.status === 'DISPENSED' ? '#1b5e20' : '#e65100', fontWeight: 'bold', fontSize: 12 }}>
                             {b.status === 'DISPENSED' ? 'Delivered' : 'Scheduled'}
                           </Text>
@@ -1224,7 +1444,7 @@ export default function App() {
         )}
       </ScrollView>
 
-      {/* Face Liveness Modal */}
+      {/* Citizen Face Liveness Modal */}
       <Modal visible={faceModalOpen} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
@@ -1249,6 +1469,53 @@ export default function App() {
               <Text style={{ color: '#444', fontWeight: '600' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      </Modal>
+
+      {/* Owner Anti-Proxy Photo Verification Pop-Up Modal on QR Scan */}
+      <Modal visible={scanVerifyModalOpen && !!lastScannedReceipt} animationType="fade" transparent>
+        <View style={styles.modalOverlay}>
+          {lastScannedReceipt && (
+            <View style={styles.verifyModalCard}>
+              <View style={styles.verifyModalBanner}>
+                <Ionicons name="checkmark-circle" size={28} color="#fff" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.verifyModalBannerTitle}>{t.verifyModalTitle}</Text>
+                  <Text style={styles.verifyModalBannerSub}>{lastScannedReceipt.mode}</Text>
+                </View>
+              </View>
+
+              <View style={styles.verifyModalBody}>
+                <Text style={styles.verifyHintText}>{t.verifyModalHint}</Text>
+
+                {lastScannedReceipt.photo ? (
+                  <Image source={{ uri: lastScannedReceipt.photo }} style={styles.verifyLargePhoto} />
+                ) : (
+                  <View style={styles.verifyLargePhotoPlaceholder}>
+                    <Ionicons name="person" size={72} color="#1b5e20" />
+                    <Text style={styles.meta}>No Profile Photo Uploaded</Text>
+                  </View>
+                )}
+
+                <Text style={styles.verifyCollectorName}>{lastScannedReceipt.collectedBy}</Text>
+                <Text style={styles.meta}>
+                  Token #{lastScannedReceipt.tokenNumber} • {lastScannedReceipt.rationCardNo} ({lastScannedReceipt.cardType})
+                </Text>
+
+                <View style={styles.verifyQuotaBox}>
+                  <Text style={styles.verifyQuotaLabel}>Approved Ration to Dispense</Text>
+                  <Text style={styles.verifyQuotaValue}>
+                    {lastScannedReceipt.riceKg} kg Rice  |  {lastScannedReceipt.ragiKg} kg Ragi
+                  </Text>
+                </View>
+
+                <TouchableOpacity style={styles.primaryBtn} onPress={() => setScanVerifyModalOpen(false)}>
+                  <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
+                  <Text style={styles.btnText}>{t.confirmHandoverBtn}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
       </Modal>
     </SafeAreaView>
@@ -1287,6 +1554,36 @@ const styles = StyleSheet.create({
   meta: { color: '#555', fontSize: 12, marginBottom: 8 },
   label: { fontWeight: '600', marginTop: 6, marginBottom: 4, color: '#222' },
   input: { backgroundColor: '#fafafa', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ccc', marginBottom: 8 },
+
+  // Photo Setup Styles
+  photoSetupRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12, backgroundColor: '#f8fafc', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#e2e8f0' },
+  photoPreview: { width: 84, height: 84, borderRadius: 12, borderWidth: 2, borderColor: '#1b5e20' },
+  photoPlaceholder: { width: 84, height: 84, borderRadius: 12, backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#cbd5e1' },
+  photoBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#1b5e20', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  photoBtnText: { color: '#fff', fontWeight: 'bold', fontSize: 12 },
+  photoOutlineBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#1b5e20', backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  photoOutlineText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
+  photoRemoveBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#fca5a5', backgroundColor: '#fef2f2', paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8 },
+  photoRemoveText: { color: '#b71c1c', fontWeight: 'bold', fontSize: 12 },
+
+  // Color-Coded Digital Smart Ration Card Styles
+  smartCard: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 2, overflow: 'hidden', marginBottom: 14, elevation: 3 },
+  smartCardBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
+  smartCardBannerTitle: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
+  smartCardEditBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 },
+  smartCardEditText: { color: '#fff', fontWeight: 'bold', fontSize: 11 },
+  smartCardBody: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  smartCardPhoto: { width: 88, height: 88, borderRadius: 12, borderWidth: 2 },
+  smartCardPhotoPlaceholder: { width: 88, height: 88, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: '#f8fafc', alignItems: 'center', justifyContent: 'center' },
+  smartCardName: { fontSize: 19, fontWeight: 'bold', color: '#111', marginBottom: 2 },
+  smartCardNo: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 8 },
+  smartCardBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  catBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  catBadgeText: { fontWeight: 'bold', fontSize: 12 },
+  catBadgeNeutral: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f3f4f6', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  catBadgeNeutralText: { fontSize: 12, fontWeight: '600', color: '#374151' },
+  smartCardQuotaBar: { paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
+
   chipRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   typeChip: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: '#1b5e20', alignItems: 'center' },
   typeChipActive: { backgroundColor: '#1b5e20' },
@@ -1303,9 +1600,8 @@ const styles = StyleSheet.create({
   btnText: { color: '#fff', fontWeight: 'bold', textAlign: 'center' },
   smallOutlineBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#1b5e20', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, marginTop: 4 },
   smallOutlineText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
-  quotaBox: { backgroundColor: '#e8f5e9', padding: 12, borderRadius: 8, marginVertical: 10 },
-  quotaTitle: { fontSize: 12, fontWeight: 'bold', color: '#2e7d32' },
-  quotaVal: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 },
+  quotaTitle: { fontSize: 12, fontWeight: 'bold' },
+  quotaVal: { fontSize: 16, fontWeight: 'bold' },
   slotConfirmedBox: { backgroundColor: '#e3f2fd', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#90caf9' },
   slotConfirmedTitle: { fontSize: 15, fontWeight: 'bold', color: '#01579b' },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, borderRadius: 8, borderWidth: 1, borderColor: '#ddd', marginBottom: 6 },
@@ -1313,12 +1609,32 @@ const styles = StyleSheet.create({
   qrBox: { alignItems: 'center', marginTop: 14, padding: 16, backgroundColor: '#fafafa', borderRadius: 10, borderWidth: 1, borderColor: '#e0e0e0' },
   qrHint: { marginTop: 10, fontWeight: 'bold', color: '#111', textAlign: 'center' },
   receiptBox: { backgroundColor: '#e8f5e9', borderWidth: 2, borderColor: '#2e7d32', padding: 14, borderRadius: 10, marginTop: 12 },
-  receiptHeader: { fontWeight: 'bold', color: '#1b5e20', fontSize: 14 },
-  receiptLine: { color: '#111', fontWeight: '600', marginBottom: 2 },
+  receiptThumb: { width: 56, height: 56, borderRadius: 10, borderWidth: 2, borderColor: '#1b5e20' },
+  receiptThumbPlaceholder: { width: 56, height: 56, borderRadius: 10, backgroundColor: '#c8e6c9', alignItems: 'center', justifyContent: 'center' },
+  receiptHeader: { fontWeight: 'bold', color: '#1b5e20', fontSize: 13 },
+  receiptLine: { color: '#111', fontWeight: '600', marginBottom: 2, fontSize: 13 },
   cameraBox: { height: 280, borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
-  queueRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#eee' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 20 },
+  queueRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#eee', gap: 8 },
+  queueThumb: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: '#cbd5e1' },
+  queueThumbPlaceholder: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
+
+  // Modals
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' },
   faceCamBox: { height: 230, borderRadius: 12, overflow: 'hidden', marginVertical: 14, backgroundColor: '#eee', justifyContent: 'center', alignItems: 'center' },
-  faceOval: { position: 'absolute', width: 150, height: 190, borderRadius: 95, borderWidth: 3, borderColor: '#00e676' }
+  faceOval: { position: 'absolute', width: 150, height: 190, borderRadius: 95, borderWidth: 3, borderColor: '#00e676' },
+
+  // Owner Anti-Proxy Photo Verification Pop-Up
+  verifyModalCard: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden', maxWidth: 420, width: '100%', alignSelf: 'center', elevation: 6 },
+  verifyModalBanner: { backgroundColor: '#1b5e20', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  verifyModalBannerTitle: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
+  verifyModalBannerSub: { color: '#c8e6c9', fontSize: 12, fontWeight: '600' },
+  verifyModalBody: { padding: 20, alignItems: 'center' },
+  verifyHintText: { color: '#374151', fontSize: 12, textAlign: 'center', marginBottom: 14 },
+  verifyLargePhoto: { width: 156, height: 156, borderRadius: 16, borderWidth: 3, borderColor: '#1b5e20', marginBottom: 12 },
+  verifyLargePhotoPlaceholder: { width: 156, height: 156, borderRadius: 16, borderWidth: 2, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  verifyCollectorName: { fontSize: 20, fontWeight: 'bold', color: '#111', marginBottom: 2, textAlign: 'center' },
+  verifyQuotaBox: { width: '100%', backgroundColor: '#e8f5e9', borderRadius: 10, padding: 12, alignItems: 'center', marginVertical: 10, borderWidth: 1, borderColor: '#a5d6a7' },
+  verifyQuotaLabel: { fontSize: 11, fontWeight: 'bold', color: '#2e7d32', textTransform: 'uppercase' },
+  verifyQuotaValue: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 }
 });
