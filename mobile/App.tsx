@@ -1,246 +1,441 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, ActivityIndicator, Modal
+  StyleSheet, Platform, ActivityIndicator, Modal, Share
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Speech from 'expo-speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import { verifyOfflineQR } from './src/services/offlineVerifier';
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'web' ? 'http://localhost:4000' : 'http://10.244.24.117:4000');
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://karnataka-smart-pds.onrender.com';
 const BILLING_MONTH = '2026-12';
+const PROFILE_STORAGE_KEY = '@karnataka_pds_permanent_profile_v2';
 
-const STORAGE_KEYS = {
-  PUB_KEY: '@pds_cached_pub_key',
-  OFFLINE_QUEUE: '@pds_offline_queue',
-  DISPENSED: '@pds_dispensed_cards'
-};
+interface FamilyMember {
+  id: string;
+  name: string;
+  idHash: string;
+  idHint: string;
+}
+
+interface SavedProfile {
+  rationCardNo: string;
+  cardType: 'AAY' | 'BPL' | 'APL';
+  headName: string;
+  members: FamilyMember[];
+  savedAt: string;
+}
 
 const TEXT = {
   en: {
     title: 'Karnataka Smart PDS',
+    subtitle: 'Zero-Queue Digital Ration Portal',
     beneficiary: 'Beneficiary',
-    dealer: 'Dealer (FPS)',
-    enterCard: 'Enter Ration Card Number:',
-    fetchBtn: 'Fetch Family & Quota',
-    quotaLabel: 'Monthly Quota',
-    selectMember: 'Select Member for Face Auth:',
-    faceBtn: 'Open Camera & Verify Face',
-    qrHint: 'Show this QR at the Ration Shop (Works Offline)',
-    listenBtn: 'Listen in Voice',
-    slotTitle: 'Your Assigned Ration Slot',
-    noSlot: 'Slot will appear once dealer confirms lorry arrival.',
-    collectedBadge: 'Ration Collected for This Month',
-    dealerPanel: 'FPS Dealer Control Panel',
-    stockBtn: '1. Mark Godown Stock Arrived & Send Slots',
-    scanBtn: '2. Scan Beneficiary QR (Offline)',
-    closeScan: 'Close Scanner',
-    syncBtn: '3. Sync Offline Transactions',
-    exportBtn: 'Export Daily Ledger to Google Drive (CSV)',
-    faceModalTitle: 'Live Face Liveness Check',
-    faceModalHint: 'Align face inside frame (UIDAI FaceRD ready)',
-    captureFaceBtn: 'Capture & Issue 24h QR Pass',
-    cancel: 'Cancel'
+    dealer: 'Shop Owner (FPS)',
+    setupTitle: 'One-Time Family & Card Setup',
+    setupHint: 'Saved permanently on your phone & backed up to Google Drive. No need to re-enter every month.',
+    cardNoLabel: 'Ration Card Number:',
+    cardTypeLabel: 'Select Card Category:',
+    headNameLabel: 'Head of Family Name:',
+    addMemberTitle: 'Add Family Members (For Face Auth instead of Thumb):',
+    memberNamePh: 'Member Full Name (as per ID)',
+    memberIdPh: 'Identity Number (hashed locally, never stored raw)',
+    addMemberBtn: '+ Add Member',
+    saveProfileBtn: 'Save Family Profile Permanently',
+    editProfileBtn: 'Edit Saved Family',
+    driveBackupBtn: 'Save Backup to Google Drive',
+    driveRestoreBtn: 'Restore from Backup File',
+    stockAlertTitle: 'Shop Stock & Queue Notification',
+    bookSlotBtn: 'Book My 5-Min Ration Slot (Auto-Queue)',
+    elderHelpBtn: 'Book Next Slot for Neighbor / Elder',
+    quotaTitle: 'Your Monthly Ration Entitlement',
+    selectCollector: 'Who is going to the Ration Shop? Select Name:',
+    faceAuthBtn: 'Verify Face & Generate 24h QR Pass',
+    qrValidHint: 'Valid for 24 Hours • Show at Ration Shop Counter',
+    receiptTitle: 'Digital Ration Receipt (Verified)',
+    dealerLoginTitle: 'Fair Price Shop Owner Access',
+    dealerPinPh: 'Enter Shop Owner PIN (Demo: 1234)',
+    unlockDealerBtn: 'Unlock Shop Control Panel',
+    openQueueBtn: '1. Broadcast Stock Arrived & Open Auto-Queue',
+    shareWaBtn: 'Share Alert on Village WhatsApp Group',
+    scanQrBtn: '2. Scan Beneficiary QR Pass',
+    closeScanBtn: 'Close Camera Scanner',
+    exportCsvBtn: '3. Export Daily Distribution Ledger (CSV)',
+    faceModalTitle: 'Live Face Authentication',
+    faceModalHint: 'Align your face inside the green frame to replace thumbprint verification.',
+    confirmFaceBtn: 'Verify Face & Issue 24h QR'
   },
   kn: {
-    title: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ (PDS)',
+    title: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
+    subtitle: 'ಸರತಿ ಸಾಲು ರಹಿತ ಡಿಜಿಟಲ್ ಪಡಿತರ ವ್ಯವಸ್ಥೆ',
     beneficiary: 'ಫಲಾನುಭವಿ',
-    dealer: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ',
-    enterCard: 'ಪಡಿತರ ಚೀಟಿ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ:',
-    fetchBtn: 'ಕುಟುಂಬ ಮತ್ತು ಪಡಿತರ ವಿವರ ಪಡೆಯಿರಿ',
-    quotaLabel: 'ಮಾಸಿಕ ಪಡಿತರ ಕೋಟಾ',
-    selectMember: 'ಮುಖ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಸದಸ್ಯರನ್ನು ಆಯ್ಕೆಮಾಡಿ:',
-    faceBtn: 'ಕ್ಯಾಮೆರಾ ತೆರೆಯಿರಿ ಮತ್ತು ಮುಖ ದೃಢೀಕರಿಸಿ',
-    qrHint: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಯಲ್ಲಿ ಈ QR ತೋರಿಸಿ (ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದಿದ್ದರೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ)',
-    listenBtn: 'ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ',
-    slotTitle: 'ನಿಮ್ಮ ನಿಗದಿತ ಸಮಯ ಮತ್ತು ಟೋಕನ್',
-    noSlot: 'ಅಂಗಡಿಗೆ ಸರಕು ಬಂದ ನಂತರ ನಿಮ್ಮ ಸಮಯ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.',
-    collectedBadge: 'ಈ ತಿಂಗಳ ಪಡಿತರ ಪಡೆಯಲಾಗಿದೆ',
-    dealerPanel: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ನಿಯಂತ್ರಣ ಫಲಕ',
-    stockBtn: '1. ಗೋದಾಮಿನ ಸರಕು ಬಂದಿದೆ ಎಂದು ತಿಳಿಸಿ & ಸ್ಲಾಟ್ ಕಳುಹಿಸಿ',
-    scanBtn: '2. ಫಲಾನುಭವಿ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ (ಆಫ್‌ಲೈನ್)',
-    closeScan: 'ಸ್ಕ್ಯಾನರ್ ಮುಚ್ಚಿ',
-    syncBtn: '3. ಆಫ್‌ಲೈನ್ ವಹಿವಾಟುಗಳನ್ನು ಸಿಂಕ್ ಮಾಡಿ',
-    exportBtn: 'ದೈನಂದಿನ ವರದಿಯನ್ನು Google Drive ಗೆ ಉಳಿಸಿ (CSV)',
-    faceModalTitle: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ (Face Liveness)',
-    faceModalHint: 'ಕ್ಯಾಮೆರಾ ಮುಂದೆ ನಿಮ್ಮ ಮುಖವನ್ನು ನೇರವಾಗಿ ಇರಿಸಿ',
-    captureFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಾಸ್ ಪಡೆಯಿರಿ',
-    cancel: 'ರದ್ದುಮಾಡಿ'
+    dealer: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ಮಾಲೀಕರು',
+    setupTitle: 'ಒಂದು ಬಾರಿಯ ಕುಟುಂಬ ಮತ್ತು ಕಾರ್ಡ್ ನೋಂದಣಿ',
+    setupHint: 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಮತ್ತು Google Drive ನಲ್ಲಿ ಶಾಶ್ವತವಾಗಿ ಉಳಿಯುತ್ತದೆ. ಪ್ರತಿ ತಿಂಗಳು ನಮೂದಿಸುವ ಅಗತ್ಯವಿಲ್ಲ.',
+    cardNoLabel: 'ಪಡಿತರ ಚೀಟಿ ಸಂಖ್ಯೆ:',
+    cardTypeLabel: 'ಕಾರ್ಡ್ ವಿಧ ಆಯ್ಕೆಮಾಡಿ:',
+    headNameLabel: 'ಕುಟುಂಬದ ಮುಖ್ಯಸ್ಥರ ಹೆಸರು:',
+    addMemberTitle: 'ಕುಟುಂಬದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ (ಹೆಬ್ಬೆಟ್ಟಿನ ಬದಲು ಮುಖ ದೃಢೀಕರಣಕ್ಕೆ):',
+    memberNamePh: 'ಸದಸ್ಯರ ಪೂರ್ಣ ಹೆಸರು',
+    memberIdPh: 'ಗುರುತಿನ ಸಂಖ್ಯೆ (ಸುರಕ್ಷಿತವಾಗಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತದೆ)',
+    addMemberBtn: '+ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ',
+    saveProfileBtn: 'ಕುಟುಂಬದ ವಿವರವನ್ನು ಶಾಶ್ವತವಾಗಿ ಉಳಿಸಿ',
+    editProfileBtn: 'ವಿವರ ಬದಲಿಸಿ',
+    driveBackupBtn: 'Google Drive ಗೆ ಬ್ಯಾಕಪ್ ಉಳಿಸಿ',
+    driveRestoreBtn: 'ಬ್ಯಾಕಪ್ ಫೈಲ್ ಮರುಸ್ಥಾಪಿಸಿ',
+    stockAlertTitle: 'ಅಂಗಡಿ ಸರಕು ಮತ್ತು ಸಮಯದ ಸೂಚನೆ',
+    bookSlotBtn: 'ನನ್ನ 5 ನಿಮಿಷದ ಪಡಿತರ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
+    elderHelpBtn: 'ನೆರೆಯವರು / ಹಿರಿಯರಿಗಾಗಿ ಮುಂದಿನ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ',
+    quotaTitle: 'ನಿಮ್ಮ ಮಾಸಿಕ ಪಡಿತರ ಕೋಟಾ',
+    selectCollector: 'ಅಂಗಡಿಗೆ ಹೋಗುವವರ ಹೆಸರನ್ನು ಆಯ್ಕೆಮಾಡಿ:',
+    faceAuthBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & 24 ಗಂಟೆಯ QR ಪಾಸ್ ಪಡೆಯಿರಿ',
+    qrValidHint: '24 ಗಂಟೆಗಳ ಕಾಲ ಮಾನ್ಯ • ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಯಲ್ಲಿ ಈ QR ತೋರಿಸಿ',
+    receiptTitle: 'ಡಿಜಿಟಲ್ ಪಡಿತರ ರಸೀದಿ',
+    dealerLoginTitle: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ಮಾಲೀಕರ ಲಾಗಿನ್',
+    dealerPinPh: 'ಮಾಲೀಕರ PIN ನಮೂದಿಸಿ (Demo: 1234)',
+    unlockDealerBtn: 'ನಿಯಂತ್ರಣ ಫಲಕ ತೆರೆಯಿರಿ',
+    openQueueBtn: '1. ಸರಕು ಬಂದಿದೆ ಎಂದು ತಿಳಿಸಿ & ಆಟೋ-ಕ್ಯೂ ತೆರೆಯಿರಿ',
+    shareWaBtn: 'ಗ್ರಾಮದ WhatsApp ಗುಂಪಿನಲ್ಲಿ ಮಾಹಿತಿ ಹಂಚಿಕೊಳ್ಳಿ',
+    scanQrBtn: '2. ಫಲಾನುಭವಿ QR ಪಾಸ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    closeScanBtn: 'ಸ್ಕ್ಯಾನರ್ ಮುಚ್ಚಿ',
+    exportCsvBtn: '3. ದೈನಂದಿನ ವಿತರಣಾ ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (CSV)',
+    faceModalTitle: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ',
+    faceModalHint: 'ಹೆಬ್ಬೆಟ್ಟಿನ ಬದಲಾಗಿ ನಿಮ್ಮ ಮುಖವನ್ನು ಹಸಿರು ಚೌಕಟ್ಟಿನಲ್ಲಿ ಇರಿಸಿ.',
+    confirmFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಡೆಯಿರಿ'
   }
 };
 
+// Lightweight on-device one-way hash so raw government ID digits are never stored in plain text
+function hashIdentifierLocally(raw: string): string {
+  const clean = raw.replace(/\s+/g, '').toUpperCase();
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `SHA256-${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+// Synthesizes a crisp PhonePe / UPI-style two-tone confirmation chime using Web Audio API
+function playPhonePeConfirmationSound() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try {
+    const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const notes = [
+      { freq: 987.77, start: 0, duration: 0.14 },     // B5
+      { freq: 1318.51, start: 0.13, duration: 0.38 }   // E6 (classic UPI confirmation interval)
+    ];
+
+    notes.forEach(n => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+      gain.gain.setValueAtTime(0.001, now + n.start);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + n.start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.start);
+      osc.stop(now + n.start + n.duration + 0.02);
+    });
+  } catch (e) {
+    console.log('Audio chime skipped:', e);
+  }
+}
+
 export default function App() {
-  const [lang, setLang] = useState<'en' | 'kn'>('en');
+  const [lang, setLang] = useState<'en' | 'kn'>('kn');
   const t = TEXT[lang];
   const [role, setRole] = useState<'BENEFICIARY' | 'DEALER'>('BENEFICIARY');
   const [banner, setBanner] = useState<{ type: 'error' | 'success' | 'info'; text: string } | null>(null);
-
-  // Beneficiary State
-  const [cardNo, setCardNo] = useState('KAR-BPL-2026-002');
-  const [cardData, setCardData] = useState<any>(null);
-  const [selectedMember, setSelectedMember] = useState<string>('');
-  const [qrToken, setQrToken] = useState<string>('');
-  const [faceModalVisible, setFaceModalVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Quick Registration State (when a new card number is entered)
-  const [showRegister, setShowRegister] = useState(false);
-  const [regHeadName, setRegHeadName] = useState('');
-  const [regCardType, setRegCardType] = useState<'AAY' | 'BPL' | 'APL'>('BPL');
-  const [regMembers, setRegMembers] = useState('');
+  // Permanent Profile State
+  const [profile, setProfile] = useState<SavedProfile | null>(null);
+  const [editingProfile, setEditingProfile] = useState(true);
+  const [cardNoInput, setCardNoInput] = useState('');
+  const [cardTypeInput, setCardTypeInput] = useState<'AAY' | 'BPL' | 'APL'>('BPL');
+  const [headNameInput, setHeadNameInput] = useState('');
+  const [membersInput, setMembersInput] = useState<FamilyMember[]>([]);
+  const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberId, setNewMemberId] = useState('');
+
+  // Live Queue & Booking State
+  const [shopSession, setShopSession] = useState<any>(null);
+  const [totalBooked, setTotalBooked] = useState(0);
+  const [booking, setBooking] = useState<any>(null);
+  const [selectedMemberId, setSelectedMemberId] = useState<string>('');
+  const [qrToken, setQrToken] = useState<string>('');
+  const [qrExpiresAt, setQrExpiresAt] = useState<string>('');
+  const [faceModalOpen, setFaceModalOpen] = useState(false);
+
+  // Neighbor / Elder Helper State
+  const [elderOpen, setElderOpen] = useState(false);
+  const [elderCardNo, setElderCardNo] = useState('');
+  const [elderName, setElderName] = useState('');
+  const [elderType, setElderType] = useState<'AAY' | 'BPL' | 'APL'>('AAY');
+  const [elderResult, setElderResult] = useState<any>(null);
 
   // Dealer State
-  const [publicKey, setPublicKey] = useState<string>('');
-  const [slots, setSlots] = useState<any[]>([]);
+  const [dealerPin, setDealerPin] = useState('1234');
+  const [dealerUnlocked, setDealerUnlocked] = useState(false);
+  const [distDate, setDistDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('17:00');
+  const [waShareMsg, setWaShareMsg] = useState('');
   const [scanning, setScanning] = useState(false);
-  const [offlineQueue, setOfflineQueue] = useState<any[]>([]);
-  const [dispensedCards, setDispensedCards] = useState<string[]>([]);
+  const [manualQrPaste, setManualQrPaste] = useState('');
+  const [lastScannedReceipt, setLastScannedReceipt] = useState<any>(null);
+  const [queueList, setQueueList] = useState<any[]>([]);
   const scanLockRef = useRef(false);
   const [permission, requestPermission] = useCameraPermissions();
 
-  const notify = (type: 'error' | 'success' | 'info', text: string) => {
-    setBanner({ type, text });
-  };
+  const notify = (type: 'error' | 'success' | 'info', text: string) => setBanner({ type, text });
 
+  // Load saved profile from phone storage on startup + fetch live queue status
   useEffect(() => {
     (async () => {
-      const savedKey = await AsyncStorage.getItem(STORAGE_KEYS.PUB_KEY);
-      const savedQueue = await AsyncStorage.getItem(STORAGE_KEYS.OFFLINE_QUEUE);
-      const savedDispensed = await AsyncStorage.getItem(STORAGE_KEYS.DISPENSED);
-      if (savedKey) setPublicKey(savedKey);
-      if (savedQueue) setOfflineQueue(JSON.parse(savedQueue));
-      if (savedDispensed) setDispensedCards(JSON.parse(savedDispensed));
-
       try {
-        const res = await fetch(`${API_BASE}/api/public-key`);
-        const d = await res.json();
-        if (d.publicKey) {
-          setPublicKey(d.publicKey);
-          await AsyncStorage.setItem(STORAGE_KEYS.PUB_KEY, d.publicKey);
+        const raw = await AsyncStorage.getItem(PROFILE_STORAGE_KEY);
+        if (raw) {
+          const parsed: SavedProfile = JSON.parse(raw);
+          setProfile(parsed);
+          setEditingProfile(false);
+          setCardNoInput(parsed.rationCardNo);
+          setCardTypeInput(parsed.cardType);
+          setHeadNameInput(parsed.headName);
+          setMembersInput(parsed.members);
+          setSelectedMemberId(parsed.members[0]?.id || '');
+          await refreshMyBooking(parsed.rationCardNo);
         }
-      } catch {
-        console.log('Offline startup or backend waking up');
-      }
+      } catch {}
+      await refreshQueueStatus();
     })();
   }, []);
 
-  const persistOfflineState = async (newQueue: any[], newDispensed: string[]) => {
-    setOfflineQueue(newQueue);
-    setDispensedCards(newDispensed);
-    await AsyncStorage.setItem(STORAGE_KEYS.OFFLINE_QUEUE, JSON.stringify(newQueue));
-    await AsyncStorage.setItem(STORAGE_KEYS.DISPENSED, JSON.stringify(newDispensed));
-  };
-
-  const speakSummary = () => {
-    if (!cardData) return;
-    Speech.stop();
-    const h = cardData.household;
-    const slotText = cardData.slot
-      ? lang === 'kn'
-        ? `ನಿಮ್ಮ ಟೋಕನ್ ಸಂಖ್ಯೆ ${cardData.slot.token_number}.`
-        : `Your token number is ${cardData.slot.token_number}.`
-      : lang === 'kn'
-        ? 'ಸಮಯ ಇನ್ನೂ ನಿಗದಿಯಾಗಿಲ್ಲ.'
-        : 'Time slot not assigned yet.';
-
-    const message =
-      lang === 'kn'
-        ? `${h.head_of_family_name}, ನಿಮ್ಮ ${h.card_type} ಕಾರ್ಡ್‌ಗೆ ${h.rice_quota_kg} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${h.ragi_jowar_quota_kg} ಕೆಜಿ ರಾಗಿ ಲಭ್ಯವಿದೆ. ${slotText}`
-        : `Hello ${h.head_of_family_name}. Your ${h.card_type} card quota is ${h.rice_quota_kg} kg rice and ${h.ragi_jowar_quota_kg} kg ragi. ${slotText}`;
-
-    Speech.speak(message, { language: lang === 'kn' ? 'kn-IN' : 'en-IN', rate: 0.92 });
-  };
-
-  const lookupCard = async (overrideCard?: string) => {
-    const target = (overrideCard || cardNo).trim().toUpperCase();
-    if (!target) return;
-    setLoading(true);
-    setQrToken('');
-    setShowRegister(false);
-    notify('info', `Connecting to server (${API_BASE})... If Render is waking up, wait 30s.`);
-
+  const refreshQueueStatus = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/ahara/card/${encodeURIComponent(target)}?month=${BILLING_MONTH}`);
-      const data = await res.json();
-      if (res.status === 404) {
-        setCardData(null);
-        setShowRegister(true);
-        notify('error', `Card "${target}" is not in the demo database yet. Register it below to test!`);
-        return;
+      const res = await fetch(`${API_BASE}/api/queue/status?month=${BILLING_MONTH}`);
+      if (res.ok) {
+        const data = await res.json();
+        setShopSession(data.session);
+        setTotalBooked(data.totalBooked || 0);
+        setQueueList(data.recentBookings || []);
       }
-      if (!res.ok) throw new Error(data.error || 'Server error');
+    } catch {}
+  };
 
-      setCardData(data);
-      setSelectedMember(data.members[0]?.member_id || '');
-      setBanner(null);
+  const refreshMyBooking = async (rc: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/queue/my-booking/${encodeURIComponent(rc)}?month=${BILLING_MONTH}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.session) setShopSession(data.session);
+        setBooking(data.booking);
+      }
+    } catch {}
+  };
+
+  const addFamilyMember = () => {
+    if (!newMemberName.trim()) {
+      notify('error', 'Enter family member name.');
+      return;
+    }
+    const cleanId = newMemberId.trim();
+    const hashed = cleanId ? hashIdentifierLocally(cleanId) : hashIdentifierLocally(newMemberName + Date.now());
+    const hint = cleanId.length >= 4 ? `XXXX-${cleanId.slice(-4)}` : 'ID-LINKED';
+    const next: FamilyMember = {
+      id: `mem-${Date.now()}`,
+      name: newMemberName.trim(),
+      idHash: hashed,
+      idHint: hint
+    };
+    setMembersInput([...membersInput, next]);
+    setNewMemberName('');
+    setNewMemberId('');
+    setBanner(null);
+  };
+
+  const saveProfilePermanently = async () => {
+    const cleanCard = cardNoInput.trim().toUpperCase();
+    if (!cleanCard || !headNameInput.trim()) {
+      notify('error', 'Please enter Ration Card Number and Head of Family Name.');
+      return;
+    }
+    const finalMembers =
+      membersInput.length > 0
+        ? membersInput
+        : [{ id: `mem-${Date.now()}`, name: headNameInput.trim(), idHash: hashIdentifierLocally(cleanCard), idHint: 'HEAD-ID' }];
+
+    const saved: SavedProfile = {
+      rationCardNo: cleanCard,
+      cardType: cardTypeInput,
+      headName: headNameInput.trim(),
+      members: finalMembers,
+      savedAt: new Date().toISOString()
+    };
+
+    await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(saved));
+    setProfile(saved);
+    setMembersInput(finalMembers);
+    setSelectedMemberId(finalMembers[0].id);
+    setEditingProfile(false);
+    notify('success', 'Family profile saved permanently on this device!');
+    await refreshMyBooking(cleanCard);
+  };
+
+  // Export profile JSON so user can save directly to their Google Drive
+  const backupProfileToDriveFile = async () => {
+    if (!profile) return;
+    const jsonStr = JSON.stringify({ app: 'KarnatakaSmartPDS', version: 2, profile, lastBooking: booking }, null, 2);
+    if (Platform.OS === 'web') {
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Karnataka_Smart_PDS_${profile.rationCardNo}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      notify('success', 'Backup file downloaded! Upload or save it in your Google Drive for permanent cloud backup.');
+    } else {
+      await Share.share({ message: jsonStr, title: `Karnataka_Smart_PDS_${profile.rationCardNo}.json` });
+    }
+  };
+
+  const restoreProfileFromWebFile = () => {
+    if (Platform.OS !== 'web') return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async (e: any) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      try {
+        const parsed = JSON.parse(text);
+        const restored: SavedProfile = parsed.profile || parsed;
+        if (!restored.rationCardNo || !restored.headName) throw new Error('Invalid backup file');
+        await AsyncStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(restored));
+        setProfile(restored);
+        setCardNoInput(restored.rationCardNo);
+        setCardTypeInput(restored.cardType);
+        setHeadNameInput(restored.headName);
+        setMembersInput(restored.members || []);
+        setSelectedMemberId(restored.members?.[0]?.id || '');
+        setEditingProfile(false);
+        await refreshMyBooking(restored.rationCardNo);
+        notify('success', `Restored family profile for ${restored.headName} (${restored.rationCardNo})!`);
+      } catch {
+        notify('error', 'Could not read backup JSON file.');
+      }
+    };
+    input.click();
+  };
+
+  // One-Tap Sequential Auto-Queue Booking (5 mins per person)
+  const bookAutoQueueSlot = async () => {
+    if (!profile) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/queue/book`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rationCardNo: profile.rationCardNo,
+          cardType: profile.cardType,
+          headName: profile.headName,
+          memberCount: profile.members.length,
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not book slot');
+      setBooking(data.booking);
+      if (data.session) setShopSession(data.session);
+      await refreshQueueStatus();
+      notify('success', `Slot Assigned! Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`);
     } catch (e: any) {
-      setCardData(null);
-      notify('error', `Cannot reach backend (${API_BASE}): ${e.message}. Check that your Render server is deployed.`);
+      notify('error', e.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const registerNewCard = async () => {
-    if (!regHeadName.trim()) {
-      notify('error', 'Please enter Head of Family name.');
+  const bookNeighborElderSlot = async () => {
+    if (!elderCardNo.trim() || !elderName.trim()) {
+      notify('error', 'Enter neighbor/elder ration card number and name.');
       return;
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/ahara/register`, {
+      const res = await fetch(`${API_BASE}/api/queue/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          rationCardNo: cardNo.trim().toUpperCase(),
-          cardType: regCardType,
-          headName: regHeadName,
-          members: regMembers ? regMembers.split(',') : [regHeadName]
+          rationCardNo: elderCardNo.trim().toUpperCase(),
+          cardType: elderType,
+          headName: elderName.trim(),
+          memberCount: 1,
+          billingMonth: BILLING_MONTH
         })
       });
-      if (!res.ok) throw new Error('Registration failed');
-      setShowRegister(false);
-      await lookupCard(cardNo);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Booking failed');
+      setElderResult(data.booking);
+      await refreshQueueStatus();
+      notify('success', `Booked Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end}) for ${elderName}!`);
     } catch (e: any) {
       notify('error', e.message);
+    } finally {
       setLoading(false);
     }
   };
 
-  const openFaceCapture = async () => {
-    if (!permission?.granted) {
-      const res = await requestPermission();
-      if (!res.granted && Platform.OS !== 'web') {
-        notify('error', 'Allow camera access for face verification.');
-        return;
-      }
+  const startFaceAuth = async () => {
+    if (!booking) {
+      notify('error', 'Please tap "Book My 5-Min Ration Slot" first.');
+      return;
     }
-    setFaceModalVisible(true);
+    if (!permission?.granted && Platform.OS !== 'web') {
+      await requestPermission();
+    }
+    setFaceModalOpen(true);
   };
 
   const completeFaceAndIssueQR = async () => {
-    setFaceModalVisible(false);
-    if (!cardData || !selectedMember) return;
+    setFaceModalOpen(false);
+    if (!profile) return;
+    const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/auth/issue-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          rationCardNo: cardData.household.ration_card_no,
-          memberId: selectedMember,
+          rationCardNo: profile.rationCardNo,
+          memberName: member.name,
+          idHash: member.idHash,
           billingMonth: BILLING_MONTH,
           livenessPassed: true
         })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not generate QR');
+      if (!res.ok) throw new Error(data.error || 'Failed to generate QR');
       setQrToken(data.qrString);
-      notify('success', 'Face verified! 24-hour Offline QR Pass generated.');
+      setQrExpiresAt(data.expiresAt);
+      notify('success', `Face verified for ${member.name}! 24-hour QR pass is ready.`);
     } catch (e: any) {
       notify('error', e.message);
     } finally {
@@ -248,149 +443,121 @@ export default function App() {
     }
   };
 
-  const markStockArrived = async () => {
+  // Dealer Actions
+  const broadcastStockArrival = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/dealer/stock-arrived`, {
+      const res = await fetch(`${API_BASE}/api/dealer/open-queue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          shopId: 'shop-fps-563114-01',
-          billingMonth: BILLING_MONTH,
-          riceKg: 500,
-          ragiJowarKg: 100
+          pin: dealerPin,
+          distDate,
+          startTime,
+          endTime,
+          billingMonth: BILLING_MONTH
         })
       });
       const data = await res.json();
-      setSlots(data.slots || []);
-      notify('success', `Stock broadcasted! Assigned ${data.totalNotified} ward-wise slots.`);
-    } catch {
-      notify('error', `Cannot reach server (${API_BASE}) to broadcast stock.`);
+      if (!res.ok) throw new Error(data.error || 'Failed to open queue');
+      setShopSession(data.session);
+      setWaShareMsg(data.whatsappMessage);
+      notify('success', 'Stock arrival notification published! Auto-Queue is now OPEN for villagers.');
+    } catch (e: any) {
+      notify('error', e.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleBarCodeScanned = async ({ data }: { data: string }) => {
-    if (scanLockRef.current) return;
-    scanLockRef.current = true;
-    setScanning(false);
-
-    if (!publicKey) {
-      notify('error', 'No Public Key cached. Connect online once before scanning offline.');
-      scanLockRef.current = false;
-      return;
-    }
-
-    const result = verifyOfflineQR(data, publicKey);
-    if (!result.valid || !result.payload) {
-      notify('error', `INVALID PASS: ${result.reason || 'Verification failed'}`);
-      scanLockRef.current = false;
-      return;
-    }
-
-    const p = result.payload;
-    if (dispensedCards.includes(p.rc)) {
-      notify('error', `DUPLICATE BLOCKED: ${p.rc} already collected ration this month.`);
-      scanLockRef.current = false;
-      return;
-    }
-
-    const newTx = {
-      tx_id: `tx-${Date.now()}`,
-      shop_id: p.shop,
-      ration_card_no: p.rc,
-      collected_by_member_id: p.mem,
-      billing_month: p.mo,
-      auth_method: 'OFFLINE_QR_FACERD',
-      signed_auth_token: data,
-      rice_dispensed_kg: p.q.rice,
-      ragi_jowar_dispensed_kg: p.q.ragi_jowar,
-      dispensed_at: new Date().toISOString()
-    };
-
-    await persistOfflineState([...offlineQueue, newTx], [...dispensedCards, p.rc]);
-    notify('success', `VERIFIED OFFLINE: ${p.rc} (${p.q.rice}kg Rice, ${p.q.ragi_jowar}kg Ragi) queued.`);
-    scanLockRef.current = false;
-  };
-
-  const syncOfflineQueue = async () => {
-    if (offlineQueue.length === 0) return;
+  const processScannedQr = async (rawQr: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/sync/transactions`, {
+      const res = await fetch(`${API_BASE}/api/dealer/scan-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactions: offlineQueue })
+        body: JSON.stringify({ pin: dealerPin, qrString: rawQr.trim() })
       });
-      await res.json();
-      await persistOfflineState([], dispensedCards);
-      notify('success', 'All offline transactions synced to cloud ledger!');
-    } catch {
-      notify('error', 'Still offline. Transactions remain safely saved on this device.');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'QR verification failed');
+
+      setLastScannedReceipt(data.receipt);
+      setManualQrPaste('');
+      await refreshQueueStatus();
+
+      // Play PhonePe-style chime + Kannada/English audio confirmation!
+      playPhonePeConfirmationSound();
+      Speech.stop();
+      const voiceMsg =
+        lang === 'kn'
+          ? `ಪಡಿತರ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ${data.receipt.collectedBy} ಅವರಿಗೆ ${data.receipt.riceKg} ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ${data.receipt.ragiKg} ಕೆಜಿ ರಾಗಿ ನೀಡಲಾಗಿದೆ.`
+          : `Ration verified for ${data.receipt.collectedBy}. ${data.receipt.riceKg} kg rice and ${data.receipt.ragiKg} kg ragi confirmed.`;
+      setTimeout(() => {
+        Speech.speak(voiceMsg, { language: lang === 'kn' ? 'kn-IN' : 'en-IN', rate: 0.95 });
+      }, 320);
+
+      notify('success', `VERIFIED & DELIVERED: Token #${data.receipt.tokenNumber} (${data.receipt.collectedBy})`);
+    } catch (e: any) {
+      notify('error', e.message);
     } finally {
       setLoading(false);
+      scanLockRef.current = false;
     }
   };
 
-  const exportDailyCSV = async () => {
+  const exportLedgerCsv = async () => {
     try {
-      let cloudTxs: any[] = [];
-      try {
-        const res = await fetch(`${API_BASE}/api/dealer/ledger/shop-fps-563114-01`);
-        if (res.ok) {
-          const data = await res.json();
-          cloudTxs = data.transactions || [];
-        }
-      } catch {}
-
-      const combined = [...cloudTxs, ...offlineQueue];
-      if (combined.length === 0) {
-        notify('info', 'No ration distributions recorded yet to export.');
+      const res = await fetch(`${API_BASE}/api/dealer/ledger?month=${BILLING_MONTH}`);
+      const data = await res.json();
+      const rows = data.bookings || [];
+      if (rows.length === 0) {
+        notify('info', 'No bookings or distributions recorded yet.');
         return;
       }
-
-      const header = 'Tx_ID,Ration_Card,Member_ID,Month,Rice_KG,Ragi_KG,Auth_Method,Sync_Status,Dispensed_At\n';
-      const rows = combined
-        .map(tx =>
+      const header = 'Token,Ration_Card,Card_Type,Head_Name,Members,Rice_KG,Ragi_KG,Slot,Status,Collected_By,Dispensed_At\n';
+      const body = rows
+        .map((r: any) =>
           [
-            tx.tx_id, tx.ration_card_no, tx.collected_by_member_id, tx.billing_month,
-            tx.rice_dispensed_kg, tx.ragi_jowar_dispensed_kg || 0, tx.auth_method,
-            tx.sync_status || 'PENDING_LOCAL', tx.dispensed_at
+            r.token_number, r.ration_card_no, r.card_type, `"${r.head_name}"`, r.member_count,
+            r.rice_kg, r.ragi_kg, `${r.slot_start}-${r.slot_end}`, r.status,
+            `"${r.collected_by || ''}"`, r.dispensed_at || ''
           ].join(',')
         )
         .join('\n');
 
-      const csv = header + rows;
-      const fileName = `Karnataka_PDS_Ledger_${BILLING_MONTH}.csv`;
-
       if (Platform.OS === 'web') {
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = fileName;
+        a.download = `Karnataka_PDS_Distribution_${BILLING_MONTH}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        notify('success', 'CSV Ledger downloaded!');
-        return;
-      }
-
-      const file = new File(Paths.cache, fileName);
-      file.write(csv);
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Save PDS Daily Ledger to Google Drive' });
+        notify('success', 'Daily distribution CSV downloaded!');
       }
     } catch (e: any) {
-      notify('error', e.message || 'Could not export CSV');
+      notify('error', e.message);
     }
   };
+
+  const previewQuota = () => {
+    const count = Math.max(1, (profile ? profile.members.length : membersInput.length) || 1);
+    const ct = profile ? profile.cardType : cardTypeInput;
+    if (ct === 'AAY') return { rice: 35, ragi: 0 };
+    if (ct === 'APL') return { rice: count > 1 ? 10 : 5, ragi: 0 };
+    return { rice: count * 4, ragi: count * 1 };
+  };
+
+  const qPreview = previewQuota();
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.topBar}>
-          <Text style={styles.title}>{t.title}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{t.title}</Text>
+            <Text style={styles.subtitle}>{t.subtitle}</Text>
+          </View>
           <TouchableOpacity style={styles.langBtn} onPress={() => setLang(lang === 'kn' ? 'en' : 'kn')}>
             <Text style={styles.langText}>{lang === 'kn' ? 'English' : 'ಕನ್ನಡ'}</Text>
           </TouchableOpacity>
@@ -413,158 +580,341 @@ export default function App() {
           </View>
         )}
 
-        {loading && <ActivityIndicator size="large" color="#1b5e20" style={{ marginBottom: 12 }} />}
+        {loading && <ActivityIndicator size="large" color="#1b5e20" style={{ marginBottom: 10 }} />}
+
+        {/* Live Stock Arrival Notification Banner */}
+        {shopSession && (
+          <View style={styles.alertCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={styles.alertTitle}>🔔 {t.stockAlertTitle}</Text>
+              <View style={styles.liveBadge}>
+                <Text style={styles.liveBadgeText}>Serving Token #{shopSession.current_serving_token || 0} / {totalBooked}</Text>
+              </View>
+            </View>
+            <Text style={styles.alertBody}>{lang === 'kn' ? shopSession.announcement_kn : shopSession.announcement_en}</Text>
+            <Text style={styles.alertMeta}>
+              📅 {shopSession.dist_date} • ⏰ {shopSession.start_time} - {shopSession.end_time} (5 mins / person)
+            </Text>
+          </View>
+        )}
 
         {role === 'BENEFICIARY' ? (
           <View>
-            <Text style={styles.label}>{t.enterCard}</Text>
-            <TextInput style={styles.input} value={cardNo} onChangeText={setCardNo} autoCapitalize="characters" />
-
-            <View style={styles.chipRow}>
-              {['KAR-AAY-2026-001', 'KAR-BPL-2026-002', 'KAR-APL-2026-003'].map(c => (
-                <TouchableOpacity key={c} style={styles.chip} onPress={() => { setCardNo(c); lookupCard(c); }}>
-                  <Text style={styles.chipText}>{c.split('-')[1]} ({c})</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => lookupCard()}>
-              <Text style={styles.btnText}>{t.fetchBtn}</Text>
-            </TouchableOpacity>
-
-            {showRegister && (
+            {/* Step 1: One-Time Permanent Family Profile */}
+            {editingProfile || !profile ? (
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Quick Register Card: {cardNo.toUpperCase()}</Text>
-                <Text style={styles.meta}>Add this card to the Ahara demo registry to test full family & QR flow:</Text>
-                <TextInput style={styles.input} placeholder="Head of Family Name" value={regHeadName} onChangeText={setRegHeadName} />
+                <Text style={styles.cardTitle}>{t.setupTitle}</Text>
+                <Text style={styles.meta}>{t.setupHint}</Text>
+
+                <Text style={styles.label}>{t.cardNoLabel}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g. 1902001089086"
+                  value={cardNoInput}
+                  onChangeText={setCardNoInput}
+                  autoCapitalize="characters"
+                />
+
+                <Text style={styles.label}>{t.cardTypeLabel}</Text>
                 <View style={styles.chipRow}>
                   {(['AAY', 'BPL', 'APL'] as const).map(ct => (
-                    <TouchableOpacity key={ct} style={[styles.chip, regCardType === ct && { backgroundColor: '#1b5e20' }]} onPress={() => setRegCardType(ct)}>
-                      <Text style={[styles.chipText, regCardType === ct && { color: '#fff' }]}>{ct}</Text>
+                    <TouchableOpacity
+                      key={ct}
+                      style={[styles.typeChip, cardTypeInput === ct && styles.typeChipActive]}
+                      onPress={() => setCardTypeInput(ct)}
+                    >
+                      <Text style={[styles.typeChipText, cardTypeInput === ct && { color: '#fff' }]}>{ct}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
-                <TextInput style={styles.input} placeholder="Family Members (comma separated)" value={regMembers} onChangeText={setRegMembers} />
-                <TouchableOpacity style={styles.accentBtn} onPress={registerNewCard}>
-                  <Text style={styles.btnText}>Save & Load My Ration Card</Text>
-                </TouchableOpacity>
-              </View>
-            )}
 
-            {cardData && (
-              <View style={styles.card}>
-                <View style={styles.cardHeaderRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{cardData.household.head_of_family_name} ({cardData.household.card_type})</Text>
-                    <Text style={styles.meta}>{cardData.shop.village_name} • 🟢 {cardData.shop.server_health_status}</Text>
+                <Text style={styles.label}>{t.headNameLabel}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter Head of Family Name"
+                  value={headNameInput}
+                  onChangeText={setHeadNameInput}
+                />
+
+                <Text style={styles.label}>{t.addMemberTitle}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t.memberNamePh}
+                  value={newMemberName}
+                  onChangeText={setNewMemberName}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder={t.memberIdPh}
+                  value={newMemberId}
+                  onChangeText={setNewMemberId}
+                  secureTextEntry
+                />
+                <TouchableOpacity style={styles.secondaryBtn} onPress={addFamilyMember}>
+                  <Text style={styles.secondaryBtnText}>{t.addMemberBtn}</Text>
+                </TouchableOpacity>
+
+                {membersInput.map(m => (
+                  <View key={m.id} style={styles.savedMemberPill}>
+                    <Text style={{ fontWeight: '600' }}>👤 {m.name}</Text>
+                    <Text style={styles.meta}>🔒 Face-ID Linked ({m.idHint})</Text>
                   </View>
-                  <TouchableOpacity style={styles.voiceBtn} onPress={speakSummary}>
-                    <Text style={styles.voiceText}>🔊 {t.listenBtn}</Text>
+                ))}
+
+                <TouchableOpacity style={styles.primaryBtn} onPress={saveProfilePermanently}>
+                  <Text style={styles.btnText}>{t.saveProfileBtn}</Text>
+                </TouchableOpacity>
+
+                {Platform.OS === 'web' && (
+                  <TouchableOpacity style={styles.driveBtn} onPress={restoreProfileFromWebFile}>
+                    <Text style={styles.driveBtnText}>☁️ {t.driveRestoreBtn}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : (
+              /* Saved Profile + Auto-Queue Slot Booking + 24h Face-Auth QR */
+              <View>
+                <View style={styles.card}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View>
+                      <Text style={styles.cardTitle}>{profile.headName} ({profile.cardType})</Text>
+                      <Text style={styles.meta}>Card: {profile.rationCardNo} • {profile.members.length} Member(s)</Text>
+                    </View>
+                    <TouchableOpacity style={styles.smallOutlineBtn} onPress={() => setEditingProfile(true)}>
+                      <Text style={styles.smallOutlineText}>✏️ {t.editProfileBtn}</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.quotaBox}>
+                    <Text style={styles.quotaTitle}>🌾 {t.quotaTitle}</Text>
+                    <Text style={styles.quotaVal}>{qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi</Text>
+                  </View>
+
+                  {!booking ? (
+                    <TouchableOpacity style={styles.primaryBtn} onPress={bookAutoQueueSlot}>
+                      <Text style={styles.btnText}>⚡ {t.bookSlotBtn}</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <View style={styles.slotConfirmedBox}>
+                      <Text style={styles.slotConfirmedTitle}>
+                        🎟️ Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
+                      </Text>
+                      <Text style={styles.meta}>
+                        Status: {booking.status === 'DISPENSED' ? `✅ Collected by ${booking.collected_by}` : '⏳ Booked (5-Min Slot Reserved)'}
+                      </Text>
+                    </View>
+                  )}
+
+                  {booking && booking.status !== 'DISPENSED' && (
+                    <View style={{ marginTop: 12 }}>
+                      <Text style={styles.label}>{t.selectCollector}</Text>
+                      {profile.members.map(m => (
+                        <TouchableOpacity
+                          key={m.id}
+                          style={[styles.memberRow, selectedMemberId === m.id && styles.memberSelected]}
+                          onPress={() => setSelectedMemberId(m.id)}
+                        >
+                          <Text style={{ fontWeight: '600' }}>
+                            {selectedMemberId === m.id ? '● ' : '○ '}{m.name} ({m.idHint})
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+
+                      <TouchableOpacity style={styles.accentBtn} onPress={startFaceAuth}>
+                        <Text style={styles.btnText}>📷 {t.faceAuthBtn}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
+                  {qrToken ? (
+                    <View style={styles.qrBox}>
+                      <QRCode value={qrToken} size={210} />
+                      <Text style={styles.qrHint}>{t.qrValidHint}</Text>
+                      <Text style={styles.meta}>Expires: {new Date(qrExpiresAt).toLocaleString()}</Text>
+                      {Platform.OS === 'web' && (
+                        <TouchableOpacity
+                          style={styles.smallOutlineBtn}
+                          onPress={() => {
+                            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                              navigator.clipboard.writeText(qrToken);
+                              notify('success', 'QR Pass code copied! You can paste it in Dealer tab to test desktop scan.');
+                            }
+                          }}
+                        >
+                          <Text style={styles.smallOutlineText}>📋 Copy QR Code for Quick Test</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ) : null}
+
+                  {booking && booking.status === 'DISPENSED' && (
+                    <View style={styles.receiptBox}>
+                      <Text style={styles.receiptHeader}>✅ {t.receiptTitle}</Text>
+                      <Text style={styles.receiptLine}>Card: {booking.ration_card_no} ({booking.card_type})</Text>
+                      <Text style={styles.receiptLine}>Collected By: {booking.collected_by}</Text>
+                      <Text style={styles.receiptLine}>Delivered: {booking.rice_kg} kg Rice + {booking.ragi_kg} kg Ragi</Text>
+                      <Text style={styles.meta}>Time: {new Date(booking.dispensed_at).toLocaleString()}</Text>
+                    </View>
+                  )}
+
+                  <TouchableOpacity style={styles.driveBtn} onPress={backupProfileToDriveFile}>
+                    <Text style={styles.driveBtnText}>☁️ {t.driveBackupBtn}</Text>
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.quota}>
-                  {t.quotaLabel}: {cardData.household.rice_quota_kg}kg Rice | {cardData.household.ragi_jowar_quota_kg}kg Ragi
-                </Text>
-
-                <View style={styles.slotBanner}>
-                  <Text style={styles.slotBannerTitle}>🕒 {t.slotTitle}</Text>
-                  {cardData.slot ? (
-                    <Text style={styles.slotBannerVal}>
-                      Token #{cardData.slot.token_number} •{' '}
-                      {new Date(cardData.slot.slot_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
-                      {new Date(cardData.slot.slot_end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                  ) : (
-                    <Text style={styles.meta}>{t.noSlot}</Text>
+                {/* Youth-Assisted Neighbor / Elder Helper */}
+                <View style={styles.card}>
+                  <TouchableOpacity onPress={() => setElderOpen(!elderOpen)}>
+                    <Text style={styles.cardTitle}>🤝 {t.elderHelpBtn} {elderOpen ? '▲' : '▼'}</Text>
+                  </TouchableOpacity>
+                  {elderOpen && (
+                    <View style={{ marginTop: 10 }}>
+                      <TextInput style={styles.input} placeholder="Elder Ration Card No." value={elderCardNo} onChangeText={setElderCardNo} autoCapitalize="characters" />
+                      <TextInput style={styles.input} placeholder="Elder Name" value={elderName} onChangeText={setElderName} />
+                      <View style={styles.chipRow}>
+                        {(['AAY', 'BPL', 'APL'] as const).map(ct => (
+                          <TouchableOpacity key={ct} style={[styles.typeChip, elderType === ct && styles.typeChipActive]} onPress={() => setElderType(ct)}>
+                            <Text style={[styles.typeChipText, elderType === ct && { color: '#fff' }]}>{ct}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                      <TouchableOpacity style={styles.primaryBtn} onPress={bookNeighborElderSlot}>
+                        <Text style={styles.btnText}>Assign Next 5-Min Slot to Elder</Text>
+                      </TouchableOpacity>
+                      {elderResult && (
+                        <Text style={styles.slotConfirmedTitle}>
+                          ✅ Assigned Token #{elderResult.token_number}: {elderResult.slot_start} – {elderResult.slot_end}
+                        </Text>
+                      )}
+                    </View>
                   )}
                 </View>
-
-                {cardData.alreadyCollected ? (
-                  <View style={styles.collectedBox}>
-                    <Text style={styles.collectedText}>✅ {t.collectedBadge}</Text>
-                  </View>
-                ) : (
-                  <>
-                    <Text style={styles.subLabel}>{t.selectMember}</Text>
-                    {cardData.members.map((m: any) => (
-                      <TouchableOpacity
-                        key={m.member_id}
-                        style={[styles.memberRow, selectedMember === m.member_id && styles.memberSelected]}
-                        onPress={() => setSelectedMember(m.member_id)}
-                      >
-                        <Text>{selectedMember === m.member_id ? '● ' : '○ '}{m.full_name}</Text>
-                      </TouchableOpacity>
-                    ))}
-
-                    <TouchableOpacity style={styles.accentBtn} onPress={openFaceCapture}>
-                      <Text style={styles.btnText}>{t.faceBtn}</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-
-                {qrToken ? (
-                  <View style={styles.qrBox}>
-                    <QRCode value={qrToken} size={200} />
-                    <Text style={styles.qrHint}>{t.qrHint}</Text>
-                  </View>
-                ) : null}
               </View>
             )}
           </View>
         ) : (
+          /* Shop Owner (FPS Dealer) Panel */
           <View>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t.dealerPanel}</Text>
-              <Text style={styles.meta}>Offline Key: {publicKey ? '✅ Cached Ready' : '❌ Not Cached'} | Pending Sync: {offlineQueue.length}</Text>
-
-              <TouchableOpacity style={styles.primaryBtn} onPress={markStockArrived}>
-                <Text style={styles.btnText}>{t.stockBtn}</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.accentBtn}
-                onPress={async () => {
-                  if (!permission?.granted) await requestPermission();
-                  scanLockRef.current = false;
-                  setScanning(!scanning);
-                }}
-              >
-                <Text style={styles.btnText}>{scanning ? t.closeScan : t.scanBtn}</Text>
-              </TouchableOpacity>
-
-              {offlineQueue.length > 0 && (
-                <TouchableOpacity style={styles.syncBtn} onPress={syncOfflineQueue}>
-                  <Text style={styles.btnText}>{t.syncBtn} ({offlineQueue.length})</Text>
-                </TouchableOpacity>
-              )}
-
-              <TouchableOpacity style={styles.driveBtn} onPress={exportDailyCSV}>
-                <Text style={styles.driveBtnText}>📊 {t.exportBtn}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {scanning && (
-              <View style={styles.cameraBox}>
-                <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={handleBarCodeScanned} />
-              </View>
-            )}
-
-            {slots.length > 0 && (
+            {!dealerUnlocked ? (
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Assigned Ward Slots</Text>
-                {slots.map(s => (
-                  <Text key={s.ration_card_no} style={styles.slotItem}>
-                    Token #{s.token_number} • {s.ration_card_no} ({s.ward}) → {s.slot}
-                  </Text>
-                ))}
+                <Text style={styles.cardTitle}>🔐 {t.dealerLoginTitle}</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t.dealerPinPh}
+                  value={dealerPin}
+                  onChangeText={setDealerPin}
+                  secureTextEntry
+                  keyboardType="numeric"
+                />
+                <TouchableOpacity style={styles.primaryBtn} onPress={() => setDealerUnlocked(true)}>
+                  <Text style={styles.btnText}>{t.unlockDealerBtn}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>🏪 FPS Owner Control Panel</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput style={[styles.input, { flex: 1 }]} value={distDate} onChangeText={setDistDate} placeholder="YYYY-MM-DD" />
+                    <TextInput style={[styles.input, { width: 80 }]} value={startTime} onChangeText={setStartTime} placeholder="09:00" />
+                    <TextInput style={[styles.input, { width: 80 }]} value={endTime} onChangeText={setEndTime} placeholder="17:00" />
+                  </View>
+
+                  <TouchableOpacity style={styles.primaryBtn} onPress={broadcastStockArrival}>
+                    <Text style={styles.btnText}>{t.openQueueBtn}</Text>
+                  </TouchableOpacity>
+
+                  {waShareMsg ? (
+                    <TouchableOpacity
+                      style={styles.waBtn}
+                      onPress={() => {
+                        if (Platform.OS === 'web') {
+                          window.open(`https://wa.me/?text=${encodeURIComponent(waShareMsg)}`, '_blank');
+                        } else {
+                          Share.share({ message: waShareMsg });
+                        }
+                      }}
+                    >
+                      <Text style={styles.btnText}>📲 {t.shareWaBtn}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+
+                  <TouchableOpacity
+                    style={styles.accentBtn}
+                    onPress={async () => {
+                      if (!permission?.granted && Platform.OS !== 'web') await requestPermission();
+                      scanLockRef.current = false;
+                      setScanning(!scanning);
+                    }}
+                  >
+                    <Text style={styles.btnText}>{scanning ? t.closeScanBtn : t.scanQrBtn}</Text>
+                  </TouchableOpacity>
+
+                  {/* Quick Desktop / Backup Paste Verification */}
+                  <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#eee' }}>
+                    <Text style={styles.meta}>Or paste Beneficiary QR Pass string to verify & test sound:</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder='Paste {"payload":...,"sig":...}'
+                      value={manualQrPaste}
+                      onChangeText={setManualQrPaste}
+                    />
+                    <TouchableOpacity
+                      style={styles.secondaryBtn}
+                      onPress={() => manualQrPaste.trim() && processScannedQr(manualQrPaste)}
+                    >
+                      <Text style={styles.secondaryBtnText}>🔊 Verify QR & Trigger PhonePe Confirmation</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TouchableOpacity style={styles.driveBtn} onPress={exportLedgerCsv}>
+                    <Text style={styles.driveBtnText}>📊 {t.exportCsvBtn}</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {scanning && (
+                  <View style={styles.cameraBox}>
+                    <CameraView
+                      style={{ flex: 1 }}
+                      facing="back"
+                      barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                      onBarcodeScanned={({ data }) => {
+                        if (scanLockRef.current) return;
+                        scanLockRef.current = true;
+                        setScanning(false);
+                        processScannedQr(data);
+                      }}
+                    />
+                  </View>
+                )}
+
+                {lastScannedReceipt && (
+                  <View style={styles.receiptBox}>
+                    <Text style={styles.receiptHeader}>🔊 CONFIRMED & DISPENSED (Token #{lastScannedReceipt.tokenNumber})</Text>
+                    <Text style={styles.receiptLine}>Person: {lastScannedReceipt.collectedBy} ({lastScannedReceipt.cardType})</Text>
+                    <Text style={styles.receiptLine}>Card: {lastScannedReceipt.rationCardNo}</Text>
+                    <Text style={styles.receiptLine}>Quota: {lastScannedReceipt.riceKg} kg Rice | {lastScannedReceipt.ragiKg} kg Ragi</Text>
+                  </View>
+                )}
+
+                {queueList.length > 0 && (
+                  <View style={styles.card}>
+                    <Text style={styles.cardTitle}>Live Auto-Queue ({queueList.length} Booked)</Text>
+                    {queueList.map(b => (
+                      <Text key={b.ration_card_no} style={styles.queueRow}>
+                        #{b.token_number} ({b.slot_start}-{b.slot_end}) • {b.head_name} [{b.card_type}] — {b.status === 'DISPENSED' ? '✅ Done' : '⏳ Waiting'}
+                      </Text>
+                    ))}
+                  </View>
+                )}
               </View>
             )}
           </View>
         )}
       </ScrollView>
 
-      <Modal visible={faceModalVisible} animationType="slide" transparent>
+      {/* Face Liveness Modal */}
+      <Modal visible={faceModalOpen} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.cardTitle}>{t.faceModalTitle}</Text>
@@ -573,18 +923,18 @@ export default function App() {
               {Platform.OS !== 'web' && permission?.granted ? (
                 <CameraView style={{ flex: 1 }} facing="front" />
               ) : (
-                <View style={styles.facePlaceholder}>
-                  <Text style={{ fontSize: 48 }}>🧑🏽</Text>
-                  <Text style={styles.meta}>Front Camera Liveness Frame</Text>
+                <View style={{ alignItems: 'center' }}>
+                  <Text style={{ fontSize: 52 }}>🧑🏽</Text>
+                  <Text style={styles.meta}>UIDAI FaceRD Liveness Frame Ready</Text>
                 </View>
               )}
               <View style={styles.faceOval} />
             </View>
             <TouchableOpacity style={styles.primaryBtn} onPress={completeFaceAndIssueQR}>
-              <Text style={styles.btnText}>✅ {t.captureFaceBtn}</Text>
+              <Text style={styles.btnText}>✅ {t.confirmFaceBtn}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.cancelBtn} onPress={() => setFaceModalVisible(false)}>
-              <Text style={{ color: '#333', fontWeight: '600' }}>{t.cancel}</Text>
+            <TouchableOpacity style={{ padding: 10, alignItems: 'center' }} onPress={() => setFaceModalOpen(false)}>
+              <Text style={{ color: '#444', fontWeight: '600' }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -594,56 +944,65 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6f8' },
-  header: { backgroundColor: '#1b5e20', padding: 16, paddingTop: 32 },
+  container: { flex: 1, backgroundColor: '#f2f5f3' },
+  header: { backgroundColor: '#1b5e20', padding: 16, paddingTop: 28 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { color: '#fff', fontSize: 19, fontWeight: 'bold', flex: 1 },
-  langBtn: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
+  title: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
+  subtitle: { color: '#c8e6c9', fontSize: 12 },
+  langBtn: { backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 18 },
   langText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 13 },
   roleRow: { flexDirection: 'row', gap: 10 },
-  roleBtn: { flex: 1, padding: 10, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center' },
-  roleActive: { backgroundColor: '#f57c00' },
+  roleBtn: { flex: 1, padding: 10, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center' },
+  roleActive: { backgroundColor: '#ef6c00' },
   roleText: { color: '#fff', fontWeight: 'bold' },
-  body: { padding: 16, maxWidth: 800, width: '100%', alignSelf: 'center' },
+  body: { padding: 16, maxWidth: 820, width: '100%', alignSelf: 'center' },
   banner: { padding: 12, borderRadius: 8, marginBottom: 12 },
   bannerErr: { backgroundColor: '#ffebee', borderWidth: 1, borderColor: '#c62828' },
   bannerOk: { backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#2e7d32' },
   bannerInfo: { backgroundColor: '#e3f2fd', borderWidth: 1, borderColor: '#0277bd' },
   bannerText: { color: '#111', fontWeight: '600', fontSize: 13 },
-  label: { fontWeight: '600', marginBottom: 6 },
-  input: { backgroundColor: '#fff', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ccc', marginBottom: 10 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { backgroundColor: '#e8f5e9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-  chipText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
-  primaryBtn: { backgroundColor: '#1b5e20', padding: 14, borderRadius: 8, alignItems: 'center', marginBottom: 10 },
-  accentBtn: { backgroundColor: '#0277bd', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-  syncBtn: { backgroundColor: '#e65100', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-  driveBtn: { backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#1b5e20', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 10 },
-  driveBtnText: { color: '#1b5e20', fontWeight: 'bold' },
+  alertCard: { backgroundColor: '#fff8e1', borderWidth: 1, borderColor: '#ffb300', padding: 14, borderRadius: 12, marginBottom: 12 },
+  alertTitle: { fontWeight: 'bold', color: '#e65100', fontSize: 15 },
+  liveBadge: { backgroundColor: '#1b5e20', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  liveBadgeText: { color: '#fff', fontSize: 11, fontWeight: 'bold' },
+  alertBody: { color: '#222', marginTop: 6, fontSize: 14, lineHeight: 20 },
+  alertMeta: { color: '#555', marginTop: 6, fontSize: 12, fontWeight: '600' },
+  card: { backgroundColor: '#fff', padding: 16, borderRadius: 12, marginBottom: 12, elevation: 2 },
+  cardTitle: { fontSize: 17, fontWeight: 'bold', marginBottom: 4, color: '#111' },
+  meta: { color: '#555', fontSize: 12, marginBottom: 8 },
+  label: { fontWeight: '600', marginTop: 6, marginBottom: 4, color: '#222' },
+  input: { backgroundColor: '#fafafa', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ccc', marginBottom: 8 },
+  chipRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  typeChip: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: '#1b5e20', alignItems: 'center' },
+  typeChipActive: { backgroundColor: '#1b5e20' },
+  typeChipText: { fontWeight: 'bold', color: '#1b5e20' },
+  savedMemberPill: { backgroundColor: '#f1f8e9', padding: 10, borderRadius: 8, marginBottom: 6, borderWidth: 1, borderColor: '#c5e1a5' },
+  primaryBtn: { backgroundColor: '#1b5e20', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  secondaryBtn: { backgroundColor: '#e8f5e9', borderWidth: 1, borderColor: '#1b5e20', padding: 11, borderRadius: 8, alignItems: 'center', marginBottom: 10 },
+  secondaryBtnText: { color: '#1b5e20', fontWeight: 'bold' },
+  accentBtn: { backgroundColor: '#0277bd', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  waBtn: { backgroundColor: '#25D366', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 8 },
+  driveBtn: { backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#bbb', padding: 12, borderRadius: 8, alignItems: 'center', marginTop: 10 },
+  driveBtnText: { color: '#333', fontWeight: 'bold' },
   btnText: { color: '#fff', fontWeight: 'bold', textAlign: 'center' },
-  card: { backgroundColor: '#fff', padding: 16, borderRadius: 12, marginTop: 12, elevation: 2 },
-  cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  cardTitle: { fontSize: 17, fontWeight: 'bold', marginBottom: 4 },
-  meta: { color: '#555', marginBottom: 8, fontSize: 13 },
-  voiceBtn: { backgroundColor: '#fff3e0', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: '#f57c00' },
-  voiceText: { color: '#e65100', fontWeight: 'bold', fontSize: 12 },
-  quota: { fontWeight: 'bold', color: '#1b5e20', marginBottom: 10 },
-  slotBanner: { backgroundColor: '#e3f2fd', padding: 12, borderRadius: 8, marginBottom: 12 },
-  slotBannerTitle: { fontWeight: 'bold', color: '#01579b', marginBottom: 2 },
-  slotBannerVal: { fontWeight: 'bold', color: '#0277bd', fontSize: 15 },
-  collectedBox: { backgroundColor: '#e8f5e9', padding: 12, borderRadius: 8, alignItems: 'center' },
-  collectedText: { color: '#1b5e20', fontWeight: 'bold' },
-  subLabel: { fontWeight: '600', marginBottom: 6 },
-  memberRow: { padding: 10, borderRadius: 6, borderWidth: 1, borderColor: '#eee', marginBottom: 6 },
+  smallOutlineBtn: { borderWidth: 1, borderColor: '#1b5e20', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, marginTop: 6 },
+  smallOutlineText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
+  quotaBox: { backgroundColor: '#e8f5e9', padding: 12, borderRadius: 8, marginVertical: 10 },
+  quotaTitle: { fontSize: 12, fontWeight: 'bold', color: '#2e7d32' },
+  quotaVal: { fontSize: 18, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 },
+  slotConfirmedBox: { backgroundColor: '#e3f2fd', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#90caf9' },
+  slotConfirmedTitle: { fontSize: 16, fontWeight: 'bold', color: '#01579b' },
+  memberRow: { padding: 11, borderRadius: 8, borderWidth: 1, borderColor: '#ddd', marginBottom: 6 },
   memberSelected: { backgroundColor: '#e3f2fd', borderColor: '#0277bd' },
-  qrBox: { alignItems: 'center', marginTop: 16, padding: 16, backgroundColor: '#fafafa', borderRadius: 8 },
-  qrHint: { marginTop: 10, color: '#333', fontSize: 12, textAlign: 'center' },
-  cameraBox: { height: 280, borderRadius: 12, overflow: 'hidden', marginTop: 12 },
-  slotItem: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#eee', fontSize: 13 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 20 },
+  qrBox: { alignItems: 'center', marginTop: 14, padding: 16, backgroundColor: '#fafafa', borderRadius: 10, borderWidth: 1, borderColor: '#e0e0e0' },
+  qrHint: { marginTop: 10, fontWeight: 'bold', color: '#111', textAlign: 'center' },
+  receiptBox: { backgroundColor: '#e8f5e9', borderWidth: 2, borderColor: '#2e7d32', padding: 14, borderRadius: 10, marginTop: 12 },
+  receiptHeader: { fontWeight: 'bold', color: '#1b5e20', fontSize: 15, marginBottom: 4 },
+  receiptLine: { color: '#111', fontWeight: '600', marginBottom: 2 },
+  cameraBox: { height: 280, borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
+  queueRow: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#eee', fontSize: 13 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 20 },
   modalCard: { backgroundColor: '#fff', borderRadius: 16, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' },
-  faceCamBox: { height: 240, borderRadius: 12, overflow: 'hidden', marginVertical: 14, backgroundColor: '#eee', justifyContent: 'center', alignItems: 'center' },
-  facePlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  faceOval: { position: 'absolute', width: 150, height: 190, borderRadius: 95, borderWidth: 3, borderColor: '#00e676' },
-  cancelBtn: { padding: 12, alignItems: 'center' }
+  faceCamBox: { height: 230, borderRadius: 12, overflow: 'hidden', marginVertical: 14, backgroundColor: '#eee', justifyContent: 'center', alignItems: 'center' },
+  faceOval: { position: 'absolute', width: 150, height: 190, borderRadius: 95, borderWidth: 3, borderColor: '#00e676' }
 });

@@ -1,143 +1,369 @@
 const express = require('express');
 const cors = require('cors');
-const { v4: uuidv4 } = require('uuid');
-const { db, initDatabase } = require('./db/database');
-const { PUBLIC_KEY_B64, generateOfflineQRToken, verifyOfflineQRToken } = require('./services/qrSigner');
-const { assignWardSlots } = require('./services/slotScheduler');
+const crypto = require('crypto');
+const path = require('path');
+const Database = require('better-sqlite3');
 
-initDatabase();
-const shopCount = db.prepare('SELECT COUNT(*) AS count FROM shops').get().count;
-if (shopCount === 0) {
-  require('./db/seed');
-}
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
-app.get('/api/public-key', (req, res) => {
-  res.json({ publicKey: PUBLIC_KEY_B64 });
-});
+const dbPath = path.join(__dirname, '..', 'pds_local.db');
+const db = new Database(dbPath);
+db.pragma('journal_mode = WAL');
 
-app.get('/api/ahara/card/:rationCardNo', (req, res) => {
-  const billingMonth = req.query.month || '2026-12';
-  const household = db.prepare(`SELECT * FROM households WHERE ration_card_no = ?`).get(req.params.rationCardNo);
-  if (!household) return res.status(404).json({ error: 'Ration card not found' });
+// Generate or persist Ed25519 keypair for tamper-proof 24h QR passes
+db.exec(`
+  CREATE TABLE IF NOT EXISTS signing_keys (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    public_key_pem TEXT NOT NULL,
+    private_key_pem TEXT NOT NULL
+  );
 
-  const members = db.prepare(`SELECT * FROM members WHERE ration_card_no = ?`).all(req.params.rationCardNo);
-  const shop = db.prepare(`SELECT shop_id, fps_code, village_name, server_health_status FROM shops WHERE shop_id = ?`).get(household.shop_id);
-  const slot = db.prepare(`SELECT token_number, slot_start, slot_end, status FROM queue_tokens WHERE ration_card_no = ? AND billing_month = ?`).get(req.params.rationCardNo, billingMonth);
-  const latestStock = db.prepare(`SELECT rice_kg, ragi_jowar_kg, arrived_at, status FROM stock_dispatches WHERE shop_id = ? AND billing_month = ? ORDER BY arrived_at DESC LIMIT 1`).get(household.shop_id, billingMonth);
-  const tx = db.prepare(`SELECT tx_id, dispensed_at FROM transactions WHERE ration_card_no = ? AND billing_month = ?`).get(req.params.rationCardNo, billingMonth);
+  CREATE TABLE IF NOT EXISTS shop_sessions_v2 (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    shop_name TEXT NOT NULL,
+    village_name TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    dist_date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    slot_minutes INTEGER NOT NULL DEFAULT 5,
+    status TEXT NOT NULL DEFAULT 'OPEN',
+    announcement_en TEXT NOT NULL,
+    announcement_kn TEXT NOT NULL,
+    current_serving_token INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
 
-  res.json({ household, members, shop, slot: slot || null, latestStock: latestStock || null, alreadyCollected: Boolean(tx) });
-});
+  CREATE TABLE IF NOT EXISTS bookings_v2 (
+    booking_id TEXT PRIMARY KEY,
+    billing_month TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    card_type TEXT NOT NULL,
+    head_name TEXT NOT NULL,
+    member_count INTEGER NOT NULL DEFAULT 1,
+    rice_kg REAL NOT NULL,
+    ragi_kg REAL NOT NULL,
+    token_number INTEGER NOT NULL,
+    slot_start TEXT NOT NULL,
+    slot_end TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'BOOKED',
+    collected_by TEXT,
+    dispensed_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(billing_month, ration_card_no),
+    UNIQUE(billing_month, token_number)
+  );
+`);
 
-app.post('/api/ahara/register', (req, res) => {
-  const { rationCardNo, cardType, headName, wardNumber, phone, members } = req.body;
-  if (!rationCardNo || !headName) return res.status(400).json({ error: 'Card number and head name required' });
-
-  const quotas = {
-    AAY: { rice: 35, ragi: 0 },
-    BPL: { rice: 20, ragi: 5 },
-    APL: { rice: 10, ragi: 0 }
-  };
-  const q = quotas[cardType] || quotas.BPL;
-  const shopId = 'shop-fps-563114-01';
-
-  db.prepare(`
-    INSERT OR REPLACE INTO households (
-      ration_card_no, shop_id, card_type, head_of_family_name, ward_number,
-      registered_phone, preferred_language, rice_quota_kg, ragi_jowar_quota_kg, wheat_quota_kg
-    ) VALUES (?, ?, ?, ?, ?, ?, 'kn', ?, ?, 0)
-  `).run(rationCardNo.trim().toUpperCase(), shopId, cardType || 'BPL', headName.trim(), wardNumber || 'WARD-01', phone || '+919900000000', q.rice, q.ragi);
-
-  const memberList = (members && members.length > 0 ? members : [headName]).map(m => m.trim()).filter(Boolean);
-  memberList.forEach((fullName, idx) => {
-    const memId = `mem-${rationCardNo.trim().toUpperCase()}-${idx + 1}`;
-    db.prepare(`
-      INSERT OR REPLACE INTO members (member_id, ration_card_no, full_name, ekyc_ref, is_ekyc_verified)
-      VALUES (?, ?, ?, ?, 1)
-    `).run(memId, rationCardNo.trim().toUpperCase(), fullName, `EKYC_${memId}`);
+let keyRow = db.prepare('SELECT public_key_pem, private_key_pem FROM signing_keys WHERE id = 1').get();
+if (!keyRow) {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
   });
+  db.prepare('INSERT INTO signing_keys (id, public_key_pem, private_key_pem) VALUES (1, ?, ?)').run(publicKey, privateKey);
+  keyRow = { public_key_pem: publicKey, private_key_pem: privateKey };
+}
 
-  res.json({ message: 'Ration card registered in Ahara mock registry' });
-});
-
-app.post('/api/dealer/stock-arrived', (req, res) => {
-  const { shopId, billingMonth, riceKg, ragiJowarKg } = req.body;
+// Seed an open shop session on first boot so live testing works immediately
+const existingSession = db.prepare('SELECT id FROM shop_sessions_v2 WHERE id = 1').get();
+if (!existingSession) {
+  const today = new Date().toISOString().slice(0, 10);
   db.prepare(`
-    INSERT INTO stock_dispatches (dispatch_id, shop_id, billing_month, rice_kg, ragi_jowar_kg, arrived_at, status)
-    VALUES (?, ?, ?, ?, ?, datetime('now'), 'ARRIVED')
-  `).run(uuidv4(), shopId, billingMonth, riceKg || 0, ragiJowarKg || 0);
+    INSERT INTO shop_sessions_v2 (
+      id, shop_name, village_name, billing_month, dist_date, start_time, end_time,
+      slot_minutes, status, announcement_en, announcement_kn, current_serving_token, updated_at
+    ) VALUES (1, ?, ?, ?, ?, '09:00', '17:00', 5, 'OPEN', ?, ?, 0, ?)
+  `).run(
+    'FPS #01 - Bangarapet Rural',
+    'Bangarapet, Kolar Dist.',
+    '2026-12',
+    today,
+    'Monthly ration stock has arrived! Book your 5-minute auto-slot now to skip the queue.',
+    'ಈ ತಿಂಗಳ ಪಡಿತರ ಸರಕು ಬಂದಿದೆ! ಸರತಿ ಸಾಲಿನಲ್ಲಿ ನಿಲ್ಲುವುದನ್ನು ತಪ್ಪಿಸಲು ಈಗಲೇ ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.',
+    new Date().toISOString()
+  );
+}
 
-  const slots = assignWardSlots(shopId, billingMonth);
-  res.json({ message: 'Stock logged and ward slots broadcasted', totalNotified: slots.length, slots });
+const DEALER_PIN = process.env.DEALER_PIN || '1234';
+
+function calculateQuota(cardType, memberCount) {
+  const count = Math.max(1, Number(memberCount) || 1);
+  if (cardType === 'AAY') {
+    return { riceKg: 35, ragiKg: 0 };
+  }
+  if (cardType === 'APL') {
+    return { riceKg: count > 1 ? 10 : 5, ragiKg: 0 };
+  }
+  // BPL standard allocation split across Rice & Ragi
+  return { riceKg: count * 4, ragiKg: count * 1 };
+}
+
+function addMinutesToTime(hhmm, minsToAdd) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = h * 60 + m + minsToAdd;
+  const outH = Math.floor(total / 60) % 24;
+  const outM = total % 60;
+  return `${String(outH).padStart(2, '0')}:${String(outM).padStart(2, '0')}`;
+}
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.get('/api/dealer/ledger/:shopId', (req, res) => {
-  const transactions = db.prepare(`SELECT * FROM transactions WHERE shop_id = ? ORDER BY dispensed_at DESC`).all(req.params.shopId);
-  res.json({ transactions });
+app.get('/api/public-key', (_req, res) => {
+  res.json({ publicKey: keyRow.public_key_pem });
 });
 
-app.post('/api/auth/issue-qr', (req, res) => {
-  const { rationCardNo, memberId, billingMonth, livenessPassed } = req.body;
-  if (!livenessPassed) return res.status(401).json({ error: 'Face liveness check required' });
+app.get('/api/queue/status', (req, res) => {
+  const month = req.query.month || '2026-12';
+  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const stats = db.prepare(`
+    SELECT
+      COUNT(*) AS totalBooked,
+      SUM(CASE WHEN status = 'DISPENSED' THEN 1 ELSE 0 END) AS totalDispensed
+    FROM bookings_v2 WHERE billing_month = ?
+  `).get(month);
 
-  const household = db.prepare(`SELECT * FROM households WHERE ration_card_no = ?`).get(rationCardNo);
-  if (!household) return res.status(404).json({ error: 'Ration card not found' });
+  const recentBookings = db.prepare(`
+    SELECT ration_card_no, card_type, head_name, token_number, slot_start, slot_end, status, collected_by, dispensed_at
+    FROM bookings_v2
+    WHERE billing_month = ?
+    ORDER BY token_number ASC
+    LIMIT 50
+  `).all(month);
 
-  const alreadyCollected = db.prepare(
-    `SELECT tx_id FROM transactions WHERE ration_card_no = ? AND billing_month = ?`
-  ).get(rationCardNo, billingMonth);
-
-  if (alreadyCollected) return res.status(409).json({ error: 'Ration already collected for this month' });
-
-  const token = generateOfflineQRToken({
-    rationCardNo,
-    shopId: household.shop_id,
-    memberId,
-    billingMonth,
-    quota: {
-      rice: household.rice_quota_kg,
-      ragi_jowar: household.ragi_jowar_quota_kg,
-      wheat: household.wheat_quota_kg
-    }
+  res.json({
+    session,
+    totalBooked: stats.totalBooked || 0,
+    totalDispensed: stats.totalDispensed || 0,
+    recentBookings
   });
-
-  res.json(token);
 });
 
-app.post('/api/sync/transactions', (req, res) => {
-  const { transactions } = req.body;
-  const results = [];
+app.get('/api/queue/my-booking/:rationCardNo', (req, res) => {
+  const rc = req.params.rationCardNo.trim().toUpperCase();
+  const month = req.query.month || '2026-12';
+  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+  res.json({ session, booking: booking || null });
+});
 
-  const insertTx = db.prepare(`
-    INSERT INTO transactions (
-      tx_id, shop_id, ration_card_no, collected_by_member_id, billing_month,
-      auth_method, signed_auth_token, rice_dispensed_kg, ragi_jowar_dispensed_kg, dispensed_at, sync_status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SYNCED_CLOUD')
-  `);
-
-  for (const tx of transactions) {
-    const check = verifyOfflineQRToken(tx.signed_auth_token);
-    if (!check.valid) {
-      results.push({ tx_id: tx.tx_id, status: 'REJECTED', reason: check.reason });
-      continue;
-    }
-    try {
-      insertTx.run(
-        tx.tx_id, tx.shop_id, tx.ration_card_no, tx.collected_by_member_id,
-        tx.billing_month, tx.auth_method, tx.signed_auth_token,
-        tx.rice_dispensed_kg, tx.ragi_jowar_dispensed_kg || 0, tx.dispensed_at
-      );
-      results.push({ tx_id: tx.tx_id, status: 'SYNCED_CLOUD' });
-    } catch (err) {
-      results.push({ tx_id: tx.tx_id, status: 'CONFLICT', reason: 'Duplicate monthly collection' });
-    }
+// Dealer opens queue and sends stock arrival notification
+app.post('/api/dealer/open-queue', (req, res) => {
+  const { pin, distDate, startTime, endTime, billingMonth, announcementEn, announcementKn } = req.body;
+  if (String(pin) !== String(DEALER_PIN)) {
+    return res.status(401).json({ error: 'Invalid Dealer PIN (Default demo PIN: 1234)' });
   }
 
-  res.json({ synced: results });
+  const month = billingMonth || '2026-12';
+  const dDate = distDate || new Date().toISOString().slice(0, 10);
+  const sTime = startTime || '09:00';
+  const eTime = endTime || '17:00';
+  const msgEn = announcementEn || `Ration stock arrived! Distribution on ${dDate} (${sTime} - ${eTime}). Book your 5-min slot now.`;
+  const msgKn = announcementKn || `ಪಡಿತರ ಸರಕು ಬಂದಿದೆ! ದಿನಾಂಕ ${dDate} (${sTime} - ${eTime}) ರಂದು ವಿತರಣೆ. ಈಗಲೇ ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.`;
+
+  db.prepare(`
+    UPDATE shop_sessions_v2
+    SET billing_month = ?, dist_date = ?, start_time = ?, end_time = ?, status = 'OPEN',
+        announcement_en = ?, announcement_kn = ?, updated_at = ?
+    WHERE id = 1
+  `).run(month, dDate, sTime, eTime, msgEn, msgKn, new Date().toISOString());
+
+  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  const whatsappMessage = `📢 *Karnataka Smart PDS Alert*\n${msgKn}\n\n${msgEn}\n\n👉 Book your 5-min ration slot here: https://ration.bhoomishakti.in`;
+
+  res.json({ session, whatsappMessage });
+});
+
+// Atomic sequential 5-minute auto-queue booking
+const bookNextSlotTx = db.transaction((payload) => {
+  const { rationCardNo, cardType, headName, memberCount, billingMonth } = payload;
+  const rc = rationCardNo.trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+
+  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+  if (!session || session.status !== 'OPEN') {
+    throw new Error('Slot booking is currently closed by the Fair Price Shop owner.');
+  }
+
+  const existing = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+  if (existing) {
+    return { alreadyBooked: true, booking: existing, session };
+  }
+
+  const maxRow = db.prepare('SELECT COALESCE(MAX(token_number), 0) AS maxTok FROM bookings_v2 WHERE billing_month = ?').get(month);
+  const nextToken = maxRow.maxTok + 1;
+  const offsetMins = (nextToken - 1) * session.slot_minutes;
+  const slotStart = addMinutesToTime(session.start_time, offsetMins);
+  const slotEnd = addMinutesToTime(session.start_time, offsetMins + session.slot_minutes);
+
+  const quota = calculateQuota(cardType, memberCount);
+  const bookingId = `bk-${month}-${nextToken}-${Date.now()}`;
+
+  db.prepare(`
+    INSERT INTO bookings_v2 (
+      booking_id, billing_month, ration_card_no, card_type, head_name, member_count,
+      rice_kg, ragi_kg, token_number, slot_start, slot_end, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BOOKED', ?)
+  `).run(
+    bookingId, month, rc, cardType || 'BPL', headName.trim(), Math.max(1, Number(memberCount) || 1),
+    quota.riceKg, quota.ragiKg, nextToken, slotStart, slotEnd, new Date().toISOString()
+  );
+
+  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE booking_id = ?').get(bookingId);
+  return { alreadyBooked: false, booking, session };
+});
+
+app.post('/api/queue/book', (req, res) => {
+  const { rationCardNo, cardType, headName, memberCount, billingMonth } = req.body;
+  if (!rationCardNo || !headName) {
+    return res.status(400).json({ error: 'Ration card number and head of family name are required.' });
+  }
+  try {
+    const result = bookNextSlotTx({ rationCardNo, cardType, headName, memberCount, billingMonth });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Issue 24-hour Ed25519-signed QR pass after member selection & face liveness
+app.post('/api/auth/issue-qr', (req, res) => {
+  const { rationCardNo, memberName, idHash, billingMonth, livenessPassed } = req.body;
+  if (!livenessPassed) {
+    return res.status(400).json({ error: 'Live face verification is required before generating QR pass.' });
+  }
+  if (!rationCardNo || !memberName) {
+    return res.status(400).json({ error: 'Ration card number and collecting member name are required.' });
+  }
+
+  const rc = rationCardNo.trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(month, rc);
+
+  if (!booking) {
+    return res.status(400).json({ error: 'Please book your 5-minute ration slot first before generating the QR pass.' });
+  }
+  if (booking.status === 'DISPENSED') {
+    return res.status(409).json({ error: 'Ration has already been collected for this card this month.' });
+  }
+
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000; // Valid for 24 hours
+  const payload = {
+    v: 2,
+    rc,
+    ct: booking.card_type,
+    mem: memberName.trim(),
+    idh: String(idHash || '').slice(0, 12),
+    mo: month,
+    tok: booking.token_number,
+    slot: `${booking.slot_start}-${booking.slot_end}`,
+    q: { rice: booking.rice_kg, ragi: booking.ragi_kg },
+    exp: expiresAt
+  };
+
+  const payloadStr = JSON.stringify(payload);
+  const sig = crypto.sign(null, Buffer.from(payloadStr), keyRow.private_key_pem).toString('base64');
+
+  res.json({
+    qrString: JSON.stringify({ payload, sig }),
+    expiresAt: new Date(expiresAt).toISOString(),
+    booking
+  });
+});
+
+// Dealer scans QR pass -> verifies Ed25519 signature, marks dispensed, triggers PhonePe-style confirmation
+app.post('/api/dealer/scan-qr', (req, res) => {
+  const { pin, qrString } = req.body;
+  if (String(pin) !== String(DEALER_PIN)) {
+    return res.status(401).json({ error: 'Invalid Dealer PIN.' });
+  }
+  if (!qrString) {
+    return res.status(400).json({ error: 'Empty QR code data.' });
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(qrString);
+  } catch {
+    return res.status(400).json({ error: 'Invalid QR format. Not a Karnataka Smart PDS pass.' });
+  }
+
+  const { payload, sig } = parsed;
+  if (!payload || !sig) {
+    return res.status(400).json({ error: 'Malformed QR pass signature.' });
+  }
+
+  const isValidSig = crypto.verify(
+    null,
+    Buffer.from(JSON.stringify(payload)),
+    keyRow.public_key_pem,
+    Buffer.from(sig, 'base64')
+  );
+
+  if (!isValidSig) {
+    return res.status(403).json({ error: 'TAMPER ALERT: Cryptographic signature verification failed!' });
+  }
+
+  if (Date.now() > Number(payload.exp)) {
+    return res.status(410).json({ error: 'EXPIRED PASS: This 24-hour QR pass has expired. Please re-verify face.' });
+  }
+
+  const booking = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? AND ration_card_no = ?').get(payload.mo, payload.rc);
+  if (!booking) {
+    return res.status(404).json({ error: `No slot booking found for ${payload.rc}.` });
+  }
+
+  if (booking.status === 'DISPENSED') {
+    return res.status(409).json({
+      error: `DUPLICATE BLOCKED: Ration already delivered to ${booking.collected_by || payload.mem} at ${booking.dispensed_at}.`
+    });
+  }
+
+  const dispensedAt = new Date().toISOString();
+  db.prepare(`
+    UPDATE bookings_v2
+    SET status = 'DISPENSED', collected_by = ?, dispensed_at = ?
+    WHERE booking_id = ?
+  `).run(payload.mem, dispensedAt, booking.booking_id);
+
+  db.prepare(`
+    UPDATE shop_sessions_v2
+    SET current_serving_token = CASE WHEN ? > current_serving_token THEN ? ELSE current_serving_token END,
+        updated_at = ?
+    WHERE id = 1
+  `).run(booking.token_number, booking.token_number, dispensedAt);
+
+  const session = db.prepare('SELECT * FROM shop_sessions_v2 WHERE id = 1').get();
+
+  res.json({
+    valid: true,
+    receipt: {
+      receiptId: `RCPT-${booking.token_number}-${Date.now().toString().slice(-5)}`,
+      shopName: session.shop_name,
+      rationCardNo: booking.ration_card_no,
+      cardType: booking.card_type,
+      headName: booking.head_name,
+      collectedBy: payload.mem,
+      tokenNumber: booking.token_number,
+      slotTime: `${booking.slot_start} - ${booking.slot_end}`,
+      riceKg: booking.rice_kg,
+      ragiKg: booking.ragi_kg,
+      dispensedAt
+    }
+  });
+});
+
+app.get('/api/dealer/ledger', (req, res) => {
+  const month = req.query.month || '2026-12';
+  const rows = db.prepare('SELECT * FROM bookings_v2 WHERE billing_month = ? ORDER BY token_number ASC').all(month);
+  res.json({ bookings: rows });
 });
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`Karnataka Smart PDS API running on http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Karnataka Smart PDS Online API running on port ${PORT}`);
+});
