@@ -77,6 +77,16 @@ interface ShopSummary {
   commodity_mode?: 'RICE_AND_RAGI' | 'RICE_ONLY';
   shift_verified_by?: string | null;
   shift_verified_at?: string | null;
+  shift_geo_status?: string | null;
+  shift_distance_m?: number | null;
+  shop_lat?: number | null;
+  shop_lng?: number | null;
+  stock_verified_by_godown?: number;
+  last_challan_id?: string | null;
+  rice_stock_total_kg?: number;
+  rice_stock_remaining_kg?: number;
+  ragi_stock_total_kg?: number;
+  ragi_stock_remaining_kg?: number;
 }
 
 interface PassbookEntry {
@@ -212,7 +222,39 @@ const TEXT = {
     guidedDemoBtn: 'Guided Demo',
     demoCardTitle: '60-Second Interactive Guided Demo',
     loadSampleBtn: 'Load Sample Household',
-    resetDemoBtn: 'Reset Demo'
+    resetDemoBtn: 'Reset Demo',
+    // Phase 5 Closed-Loop Innovations
+    godownVerifiedBadge: 'Godown-Verified Stock',
+    gpsVerifiedBadge: 'Shop Physically Open (GPS Verified)',
+    getDirectionsBtn: 'Get Directions',
+    onorcSwitchBtn: 'ONORC: Switch to Nearest Open Shop',
+    onorcActiveTag: 'ONORC Portability Shop',
+    onorcReturnHome: 'Return to Home Shop',
+    monthEndReminder: 'Month-End Reminder: Less than 3 days left to collect your remaining monthly ration quota.',
+    splitTripToggle: 'Partial / Split-Trip Collection (Carry Lighter Bags)',
+    riceTodayLabel: 'Rice to Collect Today (kg)',
+    ragiTodayLabel: 'Ragi to Collect Today (kg)',
+    remainingQuotaLabel: 'Remaining Balance',
+    ledgerHashLabel: 'Ledger Hash (SHA-256 Proof)',
+    grievanceNotePh: 'Optional 1-line note (e.g., 1 kg less weighed or Rs 20 demanded)',
+    grievanceTicketTitle: 'Tracked Grievance Ticket',
+    acceptChallanTitle: 'Accept Godown Dispatch Challan QR',
+    acceptChallanBtn: 'Verify & Accept Godown Stock',
+    displayModeBtn: 'Launch Shopfront Display Mode',
+    exitDisplayBtn: 'Exit Display Mode',
+    nowServingBig: 'NOW SERVING TOKEN',
+    captureGpsBtn: 'Capture Current Shop GPS',
+    ownerGrievanceTitle: 'Citizen Grievances (Right-to-Respond)',
+    submitReplyBtn: 'Submit Response',
+    closingCertBtn: 'Month-End Carry-Forward Certificate',
+    downloadCertBtn: 'Download Signed Audit Certificate',
+    dispatchChallanTitle: 'Dispatch Godown Stock (Generate Challan QR)',
+    generateChallanBtn: 'Generate Signed Challan QR',
+    verifyLedgerBtn: 'Verify Ledger Integrity (SHA-256 Chain)',
+    reallocationTitle: 'Taluk Stock Re-allocation Suggestions',
+    grievanceQueueTitle: 'Actionable Grievance Ticket Queue',
+    markResolvedBtn: 'Mark Resolved',
+    portabilityGuestBadge: 'PORTABILITY / GUEST CARD'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -325,7 +367,39 @@ const TEXT = {
     guidedDemoBtn: '60 ಸೆಕೆಂಡ್ ಡೆಮೊ',
     demoCardTitle: '60-ಸೆಕೆಂಡ್ ಮಾರ್ಗದರ್ಶಿ ಡೆಮೊ',
     loadSampleBtn: 'ಮಾದರಿ ಕುಟುಂಬ ಲೋಡ್ ಮಾಡಿ',
-    resetDemoBtn: 'ಡೆಮೊ ಮರುಹೊಂದಿಸಿ'
+    resetDemoBtn: 'ಡೆಮೊ ಮರುಹೊಂದಿಸಿ',
+    // Phase 5 Closed-Loop Innovations
+    godownVerifiedBadge: 'ಗೋದಾಮು ದೃಢೀಕೃತ ದಾಸ್ತಾನು',
+    gpsVerifiedBadge: 'ಅಂಗಡಿ ಭೌತಿಕವಾಗಿ ತೆರೆದಿದೆ (GPS ದೃಢೀಕೃತ)',
+    getDirectionsBtn: 'ದಾರಿ ನೋಡಿ',
+    onorcSwitchBtn: 'ONORC: ಹತ್ತಿರದ ತೆರೆದ ಅಂಗಡಿಗೆ ಬದಲಿಸಿ',
+    onorcActiveTag: 'ONORC ಪೋರ್ಟಬಿಲಿಟಿ ಅಂಗಡಿ',
+    onorcReturnHome: 'ಮೂಲ ಅಂಗಡಿಗೆ ಹಿಂತಿರುಗಿ',
+    monthEndReminder: 'ತಿಂಗಳ ಅಂತ್ಯದ ಸೂಚನೆ: ನಿಮ್ಮ ಉಳಿದ ಮಾಸಿಕ ಪಡಿತರ ಪಡೆಯಲು 3 ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಸಮಯವಿದೆ.',
+    splitTripToggle: 'ಭಾಗಶಃ / ಎರಡು ಬಾರಿ ಪಡಿತರ ಸಂಗ್ರಹಣೆ (ಹಗುರ ಚೀಲ)',
+    riceTodayLabel: 'ಇಂದು ಪಡೆಯುವ ಅಕ್ಕಿ (ಕೆಜಿ)',
+    ragiTodayLabel: 'ಇಂದು ಪಡೆಯುವ ರಾಗಿ (ಕೆಜಿ)',
+    remainingQuotaLabel: 'ಉಳಿದ ಬಾಕಿ ಕೋಟಾ',
+    ledgerHashLabel: 'ಲೆಡ್ಜರ್ ಹ್ಯಾಶ್ (SHA-256 ಪುರಾವೆ)',
+    grievanceNotePh: 'ಐಚ್ಛಿಕ 1-ಸಾಲಿನ ಟಿಪ್ಪಣಿ (ಉದಾ: 1 ಕೆಜಿ ಕಡಿಮೆ ತೂಕ)',
+    grievanceTicketTitle: 'ದೂರು ಟಿಕೆಟ್ ಸ್ಥಿತಿ',
+    acceptChallanTitle: 'ಗೋದಾಮು ರವಾನೆ ಚಲನ್ QR ಸ್ವೀಕರಿಸಿ',
+    acceptChallanBtn: 'ದೃಢೀಕರಿಸಿ & ಗೋದಾಮು ಸರಕು ಸ್ವೀಕರಿಸಿ',
+    displayModeBtn: 'ಅಂಗಡಿ ಮುಂಭಾಗದ ಡಿಸ್ಪ್ಲೇ ಮೋಡ್ ತೆರೆಯಿರಿ',
+    exitDisplayBtn: 'ಡಿಸ್ಪ್ಲೇ ಮೋಡ್ ಮುಚ್ಚಿ',
+    nowServingBig: 'ಪ್ರಸ್ತುತ ಸೇವೆಯ ಟೋಕನ್',
+    captureGpsBtn: 'ಪ್ರಸ್ತುತ ಅಂಗಡಿ GPS ಉಳಿಸಿ',
+    ownerGrievanceTitle: 'ನಾಗರಿಕರ ದೂರುಗಳು (ಪ್ರತಿಕ್ರಿಯೆ ಹಕ್ಕು)',
+    submitReplyBtn: 'ಪ್ರತಿಕ್ರಿಯೆ ಸಲ್ಲಿಸಿ',
+    closingCertBtn: 'ತಿಂಗಳ ಅಂತ್ಯದ ಕ್ಯಾರಿ-ಫಾರ್ವರ್ಡ್ ಪ್ರಮಾಣಪತ್ರ',
+    downloadCertBtn: 'ಸಹಿ ಮಾಡಿದ ಆಡಿಟ್ ಪ್ರಮಾಣಪತ್ರ ಡೌನ್‌ಲೋಡ್',
+    dispatchChallanTitle: 'ಗೋದಾಮು ಸರಕು ರವಾನೆ (ಚಲನ್ QR ರಚಿಸಿ)',
+    generateChallanBtn: 'ಸಹಿ ಮಾಡಿದ ಚಲನ್ QR ರಚಿಸಿ',
+    verifyLedgerBtn: 'ಲೆಡ್ಜರ್ ಸಮಗ್ರತೆ ಪರಿಶೀಲಿಸಿ (SHA-256)',
+    reallocationTitle: 'ತಾಲೂಕು ದಾಸ್ತಾನು ಮರು-ಹಂಚಿಕೆ ಸಲಹೆಗಳು',
+    grievanceQueueTitle: 'ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕಾದ ದೂರು ಟಿಕೆಟ್‌ಗಳು',
+    markResolvedBtn: 'ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ',
+    portabilityGuestBadge: 'ಪೋರ್ಟಬಿಲಿಟಿ / ಅತಿಥಿ ಕಾರ್ಡ್'
   }
 };
 
@@ -542,6 +616,40 @@ export default function App() {
   const [demoActive, setDemoActive] = useState(false);
   const preDemoProfileRef = useRef<SavedProfile | null>(null);
 
+  // Phase 5: Closed-Loop Innovations State
+  const [portabilityShopId, setPortabilityShopId] = useState<string | null>(null);
+  const [portabilityPickerOpen, setPortabilityPickerOpen] = useState(false);
+  const [splitTripEnabled, setSplitTripEnabled] = useState(false);
+  const [tripRiceKg, setTripRiceKg] = useState(0);
+  const [tripRagiKg, setTripRagiKg] = useState(0);
+  const [feedbackNote, setFeedbackNote] = useState('');
+  const [myGrievance, setMyGrievance] = useState<any>(null);
+
+  // Phase 5 Owner State: Geo, Challan Acceptance, Display Mode, Grievances & Closing Certificate
+  const [ownerShopLat, setOwnerShopLat] = useState('');
+  const [ownerShopLng, setOwnerShopLng] = useState('');
+  const [challanAcceptOpen, setChallanAcceptOpen] = useState(false);
+  const [challanQrPaste, setChallanQrPaste] = useState('');
+  const [challanRecvRice, setChallanRecvRice] = useState('');
+  const [challanRecvRagi, setChallanRecvRagi] = useState('');
+  const [challanShortageNote, setChallanShortageNote] = useState('');
+  const [displayModeOpen, setDisplayModeOpen] = useState(false);
+  const [ownerGrievances, setOwnerGrievances] = useState<any[]>([]);
+  const [ownerReplyMap, setOwnerReplyMap] = useState<Record<string, string>>({});
+  const [closingCertModalOpen, setClosingCertModalOpen] = useState(false);
+  const [closingCertData, setClosingCertData] = useState<any>(null);
+
+  // Phase 5 Inspector State: Challan Generation, Hash-Chain Verification & Grievance Resolution
+  const [challanGenOpen, setChallanGenOpen] = useState(false);
+  const [challanShopId, setChallanShopId] = useState(DEFAULT_SHOP_ID);
+  const [challanLorryNo, setChallanLorryNo] = useState('KA-07-A-4821');
+  const [challanMode, setChallanMode] = useState<'RICE_AND_RAGI' | 'RICE_ONLY'>('RICE_AND_RAGI');
+  const [challanRiceInput, setChallanRiceInput] = useState('500');
+  const [challanRagiInput, setChallanRagiInput] = useState('150');
+  const [generatedChallan, setGeneratedChallan] = useState<any>(null);
+  const [ledgerVerifyResult, setLedgerVerifyResult] = useState<any>(null);
+  const [inspectorResolveMap, setInspectorResolveMap] = useState<Record<string, string>>({});
+
   // Citizen Permanent Profile
   const [profile, setProfile] = useState<SavedProfile | null>(null);
   const [editingProfile, setEditingProfile] = useState(true);
@@ -625,8 +733,42 @@ export default function App() {
   const inspectorPinRef = useRef('9999');
   const [permission, requestPermission] = useCameraPermissions();
 
-  const activeCitizenShopId = profile?.shopId || shopIdInput || DEFAULT_SHOP_ID;
+  const activeCitizenShopId = portabilityShopId || profile?.shopId || shopIdInput || DEFAULT_SHOP_ID;
   const activePortalShopId = page === 'OWNER' ? ownerShopId : activeCitizenShopId;
+
+  const isWithinLastThreeDaysOfMonth = () => {
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return lastDay - now.getDate() < 3;
+  };
+
+  const getBrowserGeoCoords = (): Promise<{ lat: number; lng: number } | null> => {
+    return new Promise(resolve => {
+      if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.geolocation) {
+        resolve(null);
+        return;
+      }
+      let settled = false;
+      const done = (val: { lat: number; lng: number } | null) => {
+        if (!settled) {
+          settled = true;
+          resolve(val);
+        }
+      };
+      const timer = setTimeout(() => done(null), 4000);
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          clearTimeout(timer);
+          done({ lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) });
+        },
+        () => {
+          clearTimeout(timer);
+          done(null);
+        },
+        { enableHighAccuracy: true, timeout: 3800, maximumAge: 60000 }
+      );
+    });
+  };
 
   useEffect(() => {
     profileRcRef.current = profile?.rationCardNo || null;
@@ -823,11 +965,104 @@ export default function App() {
         if (data.session) setShopSession(data.session);
         setBooking(data.booking);
         setMyFeedback(data.myFeedback || null);
+        setMyGrievance(data.myGrievance || null);
+        if (data.booking) {
+          const remRice = Math.max(0, Number(data.booking.rice_kg || 0) - Number(data.booking.rice_dispensed_so_far || 0));
+          const remRagi = Math.max(0, Number(data.booking.ragi_kg || 0) - Number(data.booking.ragi_dispensed_so_far || 0));
+          setTripRiceKg(prev => (prev > 0 && prev <= remRice ? prev : remRice));
+          setTripRagiKg(prev => (prev >= 0 && prev <= remRagi ? prev : remRagi));
+        }
         if (data.booking && data.booking.status === 'DISPENSED') {
           recordDispensedToPassbook(data.booking, data.session);
         }
       }
     } catch {}
+  };
+
+  // Phase 5 Inspector Actions: Create Challan QR, Verify SHA-256 Ledger Chain, Resolve Grievance
+  const createGodownChallan = async () => {
+    if (!challanLorryNo.trim()) {
+      notify('error', 'Enter Dispatch Lorry Number.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/create-challan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inspectorPin: inspectorPin.trim(),
+          shopId: challanShopId,
+          billingMonth: BILLING_MONTH,
+          lorryNumber: challanLorryNo.trim().toUpperCase(),
+          commodityMode: challanMode,
+          riceKg: Number(challanRiceInput) || 500,
+          ragiKg: challanMode === 'RICE_ONLY' ? 0 : Number(challanRagiInput) || 150
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not generate Godown Challan');
+      setGeneratedChallan(data);
+      await fetchInspectorOverview(inspectorPin, true);
+      notify('success', `Signed Godown Challan ${data.challan.challan_id} generated for ${challanShopId}.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyLedgerIntegrity = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/verify-ledger`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inspectorPin: inspectorPin.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Ledger verification failed');
+      setLedgerVerifyResult(data);
+      notify(
+        data.intact ? 'success' : 'error',
+        data.intact
+          ? `SHA-256 Hash-Chain Intact: ${data.totalEntries} transaction(s) verified.`
+          : `TAMPER ALERT: Hash chain broken at sequence #${data.brokenAtSeq}!`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resolveInspectorGrievance = async (ticketId: string) => {
+    const resolutionNote = (inspectorResolveMap[ticketId] || '').trim();
+    if (!resolutionNote) {
+      notify('error', 'Enter an Inspector resolution note before resolving.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/grievances/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inspectorPin: inspectorPin.trim(),
+          ticketId,
+          resolutionNote
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to resolve ticket');
+      setInspectorResolveMap(prev => ({ ...prev, [ticketId]: '' }));
+      await fetchInspectorOverview(inspectorPin, true);
+      notify('success', `Grievance ticket ${ticketId} marked RESOLVED.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const fetchInspectorOverview = async (pinToUse: string, silent = false) => {
@@ -866,11 +1101,13 @@ export default function App() {
         return;
       }
       const header =
-        'FPS_Code,Shop_Name,Village,Taluk,Token,Ration_Card,Card_Type,Head_Name,Members,Rice_KG,Ragi_KG,Slot,Status,Dealer_Verified,Proxy_Used,Collected_By,Dispensed_At\n';
+        'FPS_Code,Home_FPS_Code,Portability,Shop_Name,Village,Taluk,Token,Ration_Card,Card_Type,Head_Name,Members,Rice_KG,Ragi_KG,Rice_Dispensed,Ragi_Dispensed,Split_Trips,Slot,Status,Dealer_Verified,Proxy_Used,Collected_By,Last_Tx_Hash,Dispensed_At\n';
       const body = rows
         .map((r: any) =>
           [
             r.shop_id,
+            r.home_shop_id || r.shop_id,
+            r.is_portability ? 'YES' : 'NO',
             `"${r.shop_name || ''}"`,
             `"${r.village_name || ''}"`,
             `"${r.taluk_name || ''}"`,
@@ -881,11 +1118,15 @@ export default function App() {
             r.member_count,
             r.rice_kg,
             r.ragi_kg,
+            r.rice_dispensed_so_far || 0,
+            r.ragi_dispensed_so_far || 0,
+            r.split_trips_count || 0,
             `${r.slot_start}-${r.slot_end}`,
             r.status,
             r.dealer_verified ? 'YES' : 'NO',
             r.is_proxy ? 'YES' : 'NO',
             `"${r.collected_by || ''}"`,
+            r.last_tx_hash || '',
             r.dispensed_at || ''
           ].join(',')
         )
@@ -1440,16 +1681,18 @@ export default function App() {
     input.click();
   };
 
-  const bookAutoQueueSlot = async (): Promise<any | null> => {
+  const bookAutoQueueSlot = async (targetShopOverride?: string): Promise<any | null> => {
     if (!profile) return null;
     setLoading(true);
     try {
-      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
+      const homeShop = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
+      const sid = targetShopOverride || activeCitizenShopId;
       const res = await fetch(`${API_BASE}/api/queue/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           shopId: sid,
+          homeShopId: homeShop,
           rationCardNo: profile.rationCardNo,
           cardType: profile.cardType,
           headName: profile.headName,
@@ -1462,14 +1705,42 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || 'Booking failed');
       setBooking(data.booking);
       if (data.session) setShopSession(data.session);
+      const remRice = Math.max(0, Number(data.booking.rice_kg || 0) - Number(data.booking.rice_dispensed_so_far || 0));
+      const remRagi = Math.max(0, Number(data.booking.ragi_kg || 0) - Number(data.booking.ragi_dispensed_so_far || 0));
+      setTripRiceKg(remRice);
+      setTripRagiKg(remRagi);
       await refreshQueueStatus(sid);
-      notify('success', `Slot confirmed: Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`);
+      notify(
+        'success',
+        data.booking.is_portability
+          ? `ONORC Portability Slot confirmed at ${sid}: Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`
+          : `Slot confirmed: Token #${data.booking.token_number} (${data.booking.slot_start} - ${data.booking.slot_end})`
+      );
       return data.booking;
     } catch (e: any) {
       notify('error', e.message);
       return null;
     } finally {
       setLoading(false);
+    }
+  };
+
+  const switchPortabilityShop = async (targetShopId: string) => {
+    const homeShop = profile?.shopId || shopIdInput || DEFAULT_SHOP_ID;
+    setPortabilityPickerOpen(false);
+    if (targetShopId === homeShop) {
+      setPortabilityShopId(null);
+      setQrToken('');
+      await refreshQueueStatus(homeShop);
+      if (profile?.rationCardNo) await refreshMyBooking(profile.rationCardNo, homeShop);
+      notify('info', `Switched back to your Home Fair Price Shop (${homeShop}).`);
+      return;
+    }
+    setPortabilityShopId(targetShopId);
+    setQrToken('');
+    await refreshQueueStatus(targetShopId);
+    if (profile?.rationCardNo) {
+      await bookAutoQueueSlot(targetShopId);
     }
   };
 
@@ -1509,7 +1780,7 @@ export default function App() {
     if (!profile) return;
     setSubmittingFeedback(true);
     try {
-      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
+      const sid = activeCitizenShopId;
       const res = await fetch(`${API_BASE}/api/feedback/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1517,14 +1788,22 @@ export default function App() {
           shopId: sid,
           rationCardNo: profile.rationCardNo,
           billingMonth: BILLING_MONTH,
-          ratingType
+          ratingType,
+          note: ratingType !== 'EXACT_WEIGHT' ? feedbackNote.trim() || undefined : undefined
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not submit verification');
       setMyFeedback(data.feedback);
+      if (data.ticket) setMyGrievance(data.ticket);
+      setFeedbackNote('');
       if (data.transparencySummary) setTransparencySummary(data.transparencySummary);
-      notify('success', t.auditRecorded);
+      notify(
+        'success',
+        data.ticket
+          ? `Audit recorded & Grievance Ticket ${data.ticket.ticket_id} opened (48h SLA).`
+          : t.auditRecorded
+      );
     } catch (e: any) {
       notify('error', e.message);
     } finally {
@@ -1579,7 +1858,7 @@ export default function App() {
     const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
     setLoading(true);
     try {
-      const sid = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
+      const sid = activeCitizenShopId;
       const res = await fetch(`${API_BASE}/api/auth/issue-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1592,6 +1871,8 @@ export default function App() {
           isProxy: isProxyMode,
           proxyName: isProxyMode ? proxyNameInput.trim() : undefined,
           proxyPhoto: isProxyMode ? proxyPhotoInput : undefined,
+          requestedRiceKg: splitTripEnabled ? tripRiceKg : undefined,
+          requestedRagiKg: splitTripEnabled ? tripRagiKg : undefined,
           billingMonth: BILLING_MONTH,
           livenessPassed: true
         })
@@ -1601,11 +1882,14 @@ export default function App() {
       setQrToken(data.qrString);
       setQrExpiresAt(data.expiresAt);
       if (data.booking) setBooking(data.booking);
+      const tripLabel = data.isPartial
+        ? ` (Partial Trip: ${data.tripQuota?.rice || 0} kg Rice, ${data.tripQuota?.ragi || 0} kg Ragi)`
+        : '';
       notify(
         'success',
         isProxyMode
-          ? `Face verified for ${member.name}. Authorized Proxy QR pass issued for ${proxyNameInput.trim()}.`
-          : `Face verified for ${member.name}. 24-hour QR pass generated.`
+          ? `Face verified for ${member.name}. Authorized Proxy QR pass issued for ${proxyNameInput.trim()}${tripLabel}.`
+          : `Face verified for ${member.name}. 24-hour QR pass generated${tripLabel}.`
       );
     } catch (e: any) {
       notify('error', e.message);
@@ -1821,7 +2105,23 @@ export default function App() {
     }
   };
 
-  // Owner Actions
+  // Owner Actions (Phase 5: Geo-Fenced Biometric Unlock, Challan Acceptance, Grievances, Closing Cert)
+  const fetchOwnerGrievances = async (shopOverride?: string, pinOverride?: string) => {
+    const sid = shopOverride || ownerShopId;
+    const pinVal = (pinOverride || ownerPin).trim();
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/grievances`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shopId: sid, pin: pinVal, biometricVerified: true, billingMonth: BILLING_MONTH })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOwnerGrievances(data.grievances || []);
+      }
+    } catch {}
+  };
+
   const unlockOwnerPortal = async () => {
     if (!ownerPin.trim()) {
       notify('error', 'Enter your Owner Security PIN.');
@@ -1836,10 +2136,19 @@ export default function App() {
         return;
       }
 
+      // Non-blocking 4-second GPS lookup for Geo-Fenced Shift Proof
+      const coords = await getBrowserGeoCoords();
+
       const res = await fetch(`${API_BASE}/api/owner/authenticate-shift`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopId: ownerShopId, pin: ownerPin.trim(), biometricVerified: true })
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          lat: coords?.lat,
+          lng: coords?.lng
+        })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
@@ -1851,14 +2160,34 @@ export default function App() {
       if (data.session) {
         setShopSession(data.session);
         if (data.session.shop_name) setShopNameInput(data.session.shop_name);
+        if (data.session.shop_lat != null) setOwnerShopLat(String(data.session.shop_lat));
+        if (data.session.shop_lng != null) setOwnerShopLng(String(data.session.shop_lng));
       }
       await refreshQueueStatus(ownerShopId);
-      notify('success', `Owner Shift Unlocked (${bio.method}). Counter is authorized for distribution.`);
+      await fetchOwnerGrievances(ownerShopId, ownerPin.trim());
+      const geoMsg =
+        data.geoStatus === 'ON_SITE'
+          ? `GPS On-Site (${data.distanceMeters}m)`
+          : data.geoStatus === 'OFF_SITE'
+            ? `GPS Off-Site (${data.distanceMeters}m away)`
+            : 'GPS Unverified';
+      notify('success', `Owner Shift Unlocked (${bio.method} • ${geoMsg}). Counter is authorized.`);
     } catch (e: any) {
       notify('error', e.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const captureCurrentShopGps = async () => {
+    const coords = await getBrowserGeoCoords();
+    if (!coords) {
+      notify('info', 'Could not read device GPS. Allow location permission or enter coordinates manually.');
+      return;
+    }
+    setOwnerShopLat(String(coords.lat));
+    setOwnerShopLng(String(coords.lng));
+    notify('success', `Captured Shop GPS (${coords.lat}, ${coords.lng}). Save settings to apply.`);
   };
 
   const saveOwnerSecuritySettings = async () => {
@@ -1889,7 +2218,9 @@ export default function App() {
           currentPin: curPin,
           newPin: nextPin || undefined,
           shopName: shopNameInput.trim() || undefined,
-          fpsCode: fpsCodeInput.trim() || undefined
+          fpsCode: fpsCodeInput.trim() || undefined,
+          shopLat: ownerShopLat.trim() || undefined,
+          shopLng: ownerShopLng.trim() || undefined
         })
       });
       const data = await res.json();
@@ -1903,12 +2234,123 @@ export default function App() {
       setSettingsConfirmPin('');
       await fetchShopsList();
       await refreshQueueStatus(ownerShopId);
-      notify('success', nextPin ? 'Shop details and new Security PIN saved.' : 'Shop details updated successfully.');
+      notify('success', nextPin ? 'Shop details, GPS, and new Security PIN saved.' : 'Shop details and GPS updated.');
     } catch (e: any) {
       notify('error', e.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const acceptGodownChallan = async () => {
+    if (!challanQrPaste.trim()) {
+      notify('error', 'Paste the signed Godown Dispatch Challan QR payload.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/accept-challan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          challanQrString: challanQrPaste.trim(),
+          receivedRiceKg: challanRecvRice.trim() || undefined,
+          receivedRagiKg: challanRecvRagi.trim() || undefined,
+          shortageNote: challanShortageNote.trim() || undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Challan verification failed');
+      if (data.session) setShopSession(data.session);
+      setChallanQrPaste('');
+      setChallanRecvRice('');
+      setChallanRecvRagi('');
+      setChallanShortageNote('');
+      setChallanAcceptOpen(false);
+      await fetchShopsList();
+      await refreshQueueStatus(ownerShopId);
+      notify(
+        data.flaggedShortage ? 'info' : 'success',
+        data.flaggedShortage
+          ? `Challan ${data.challan.challan_id} accepted with SHORT-DELIVERY flag logged for Inspector review.`
+          : `Godown Challan ${data.challan.challan_id} verified & accepted. Stock updated automatically.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const respondToGrievance = async (ticketId: string) => {
+    const reply = (ownerReplyMap[ticketId] || '').trim();
+    if (!reply) {
+      notify('error', 'Enter your explanation / response before submitting.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/grievances/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          ticketId,
+          dealerResponse: reply
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to submit response');
+      setOwnerReplyMap(prev => ({ ...prev, [ticketId]: '' }));
+      await fetchOwnerGrievances();
+      notify('success', `Dealer response recorded on Ticket ${ticketId}.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateClosingCertificate = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/closing-certificate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not generate closing certificate');
+      setClosingCertData(data);
+      setClosingCertModalOpen(true);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const downloadClosingCertificate = () => {
+    if (!closingCertData || Platform.OS !== 'web') return;
+    const jsonStr = JSON.stringify(closingCertData, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Closing_Certificate_${ownerShopId}_${BILLING_MONTH}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('success', `Downloaded signed Carry-Forward Certificate (${closingCertData.certificate.certificateId}).`);
   };
 
   const broadcastStockArrival = async () => {
@@ -1993,7 +2435,10 @@ export default function App() {
             throw new Error(`Wrong Fair Price Shop: QR pass is for ${parsed.payload.shop}, not ${ownerShopId}.`);
           }
           if (Date.now() > Number(parsed.payload.exp)) throw new Error('24-hour QR pass expired.');
-          if (offlineDispensed.includes(`${ownerShopId}:${parsed.payload.rc}`)) {
+          const dedupToken = parsed.payload.nonce
+            ? `${ownerShopId}:nonce:${parsed.payload.nonce}`
+            : `${ownerShopId}:${parsed.payload.rc}`;
+          if (offlineDispensed.includes(dedupToken)) {
             throw new Error('Duplicate offline scan blocked.');
           }
 
@@ -2008,6 +2453,8 @@ export default function App() {
             beneficiaryName: parsed.payload.mem,
             collectedBy: isProxyOffline && proxyNameOffline ? `${parsed.payload.mem} (Proxy: ${proxyNameOffline})` : parsed.payload.mem,
             isProxy: isProxyOffline,
+            isPortability: Boolean(parsed.payload.port || cachedEntry?.is_portability),
+            isPartial: Boolean(parsed.payload.part),
             proxyName: proxyNameOffline,
             photo: beneficiaryPhotoOffline,
             beneficiaryPhoto: beneficiaryPhotoOffline,
@@ -2020,7 +2467,7 @@ export default function App() {
           };
 
           const nextScans = [...offlineScans, { qrString: trimmed, dispensedAt: new Date().toISOString() }];
-          const nextDisp = [...offlineDispensed, `${ownerShopId}:${parsed.payload.rc}`];
+          const nextDisp = [...offlineDispensed, dedupToken];
           setOfflineScans(nextScans);
           setOfflineDispensed(nextDisp);
           await AsyncStorage.setItem(KEYS.OFFLINE_SCANS, JSON.stringify(nextScans));
@@ -2074,13 +2521,27 @@ export default function App() {
         notify('info', 'No distribution records available to export.');
         return;
       }
-      const header = 'Token,Ration_Card,Card_Type,Head_Name,Members,Rice_KG,Ragi_KG,Slot,Status,Collected_By,Dispensed_At\n';
+      const header =
+        'Token,Ration_Card,Card_Type,Portability,Head_Name,Members,Rice_KG,Ragi_KG,Rice_Dispensed,Ragi_Dispensed,Split_Trips,Slot,Status,Collected_By,Last_Tx_Hash,Dispensed_At\n';
       const body = rows
         .map((r: any) =>
           [
-            r.token_number, r.ration_card_no, r.card_type, `"${r.head_name}"`, r.member_count,
-            r.rice_kg, r.ragi_kg, `${r.slot_start}-${r.slot_end}`, r.status,
-            `"${r.collected_by || ''}"`, r.dispensed_at || ''
+            r.token_number,
+            r.ration_card_no,
+            r.card_type,
+            r.is_portability ? 'YES' : 'NO',
+            `"${r.head_name}"`,
+            r.member_count,
+            r.rice_kg,
+            r.ragi_kg,
+            r.rice_dispensed_so_far || 0,
+            r.ragi_dispensed_so_far || 0,
+            r.split_trips_count || 0,
+            `${r.slot_start}-${r.slot_end}`,
+            r.status,
+            `"${r.collected_by || ''}"`,
+            r.last_tx_hash || '',
+            r.dispensed_at || ''
           ].join(',')
         )
         .join('\n');
@@ -2122,6 +2583,18 @@ export default function App() {
   const activeAllotment = booking
     ? { rice: Number(booking.rice_kg || 0), ragi: Number(booking.ragi_kg || 0) }
     : qPreview;
+  const remainingRiceBalance = booking
+    ? Math.max(0, Number(booking.rice_kg || 0) - Number(booking.rice_dispensed_so_far || 0))
+    : qPreview.rice;
+  const remainingRagiBalance = booking
+    ? Math.max(0, Number(booking.ragi_kg || 0) - Number(booking.ragi_dispensed_so_far || 0))
+    : qPreview.ragi;
+  const todayTripQuota = splitTripEnabled
+    ? {
+        rice: Math.min(remainingRiceBalance, Math.max(0, tripRiceKg)),
+        ragi: Math.min(remainingRagiBalance, Math.max(0, tripRagiKg))
+      }
+    : { rice: remainingRiceBalance, ragi: remainingRagiBalance };
 
   const getStockColor = (remaining: number, total: number) => {
     if (total <= 0) return '#64748b';
@@ -2452,7 +2925,7 @@ export default function App() {
 
               <Text style={styles.alertBody}>{lang === 'kn' ? shopSession.announcement_kn : shopSession.announcement_en}</Text>
 
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6, alignItems: 'center' }}>
                 {shopSession.shop_name ? <Text style={styles.alertMeta}>{shopSession.shop_name}</Text> : null}
                 <Text style={styles.alertMeta}>Date: {shopSession.dist_date} ({shopSession.start_time} - {shopSession.end_time})</Text>
                 <Text style={styles.alertMeta}>
@@ -2462,6 +2935,47 @@ export default function App() {
                   <Ionicons name="radio-outline" size={13} color="#1b5e20" />
                   <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>{t.liveAutoRefresh}</Text>
                 </View>
+              </View>
+
+              {/* Phase 5: Godown-Verified Stock, Geo-Verified Shop & Get Directions Pills */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, alignItems: 'center' }}>
+                {Number(shopSession.stock_verified_by_godown || 0) === 1 && (
+                  <View style={styles.trustPillGreen}>
+                    <Ionicons name="checkmark-done-circle" size={13} color="#1b5e20" />
+                    <Text style={styles.trustPillGreenText}>
+                      {t.godownVerifiedBadge}
+                      {shopSession.last_challan_id ? ` (${shopSession.last_challan_id})` : ''}
+                    </Text>
+                  </View>
+                )}
+                {shopSession.shift_geo_status === 'ON_SITE' && (
+                  <View style={styles.trustPillGreen}>
+                    <Ionicons name="location" size={13} color="#1b5e20" />
+                    <Text style={styles.trustPillGreenText}>{t.gpsVerifiedBadge}</Text>
+                  </View>
+                )}
+                {shopSession.shift_geo_status === 'OFF_SITE' && page === 'OWNER' && (
+                  <View style={styles.anomalyBadge}>
+                    <Ionicons name="warning" size={13} color="#b71c1c" />
+                    <Text style={styles.anomalyBadgeText}>
+                      Off-Site Flagged ({shopSession.shift_distance_m ?? '?'}m)
+                    </Text>
+                  </View>
+                )}
+                {shopSession.shop_lat != null && shopSession.shop_lng != null && (
+                  <TouchableOpacity
+                    style={styles.directionsPill}
+                    onPress={() => {
+                      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${shopSession.shop_lat},${shopSession.shop_lng}`;
+                      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                        window.open(mapUrl, '_blank');
+                      }
+                    }}
+                  >
+                    <Ionicons name="navigate-outline" size={13} color="#01579b" />
+                    <Text style={styles.directionsPillText}>{t.getDirectionsBtn}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
 
               {/* Color-Coded Live Stock Meter */}
@@ -2760,6 +3274,11 @@ export default function App() {
                         <Text style={[styles.quotaVal, { color: activeTheme.primary }]}>
                           {qPreview.rice} kg Rice  |  {qPreview.ragi} kg Ragi
                         </Text>
+                        {booking && booking.status === 'PARTIAL' && (
+                          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#b45309', marginTop: 2 }}>
+                            {t.remainingQuotaLabel}: {remainingRiceBalance} kg Rice | {remainingRagiBalance} kg Ragi
+                          </Text>
+                        )}
                       </View>
                       <TouchableOpacity
                         style={[styles.downloadCardBtn, { backgroundColor: activeTheme.primary }]}
@@ -2771,10 +3290,46 @@ export default function App() {
                     </View>
                   </View>
 
-                  {/* Slot Booking + Face Auth + QR Pass Card */}
+                  {/* Last-3-Days Month-End Uncollected Quota Reminder */}
+                  {isWithinLastThreeDaysOfMonth() && (!booking || booking.status !== 'DISPENSED') && (
+                    <View style={styles.monthEndBanner}>
+                      <Ionicons name="alarm-outline" size={18} color="#b45309" />
+                      <Text style={styles.monthEndBannerText}>{t.monthEndReminder}</Text>
+                    </View>
+                  )}
+
+                  {/* Slot Booking + ONORC Portability + Split-Trip + Face Auth + QR Pass Card */}
                   <View style={styles.card}>
+                    {/* ONORC Cross-Shop Portability Controls */}
+                    {portabilityShopId && portabilityShopId !== (profile.shopId || DEFAULT_SHOP_ID) ? (
+                      <View style={styles.portabilityActiveBar}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                          <Ionicons name="swap-horizontal" size={16} color="#01579b" />
+                          <Text style={styles.portabilityActiveText}>
+                            {t.onorcActiveTag}: {portabilityShopId}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          style={styles.smallOutlineBtn}
+                          onPress={() => switchPortabilityShop(profile.shopId || DEFAULT_SHOP_ID)}
+                        >
+                          <Text style={styles.smallOutlineText}>{t.onorcReturnHome}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : null}
+
+                    {(!booking || booking.status === 'BOOKED') && (
+                      <TouchableOpacity
+                        style={styles.onorcBtn}
+                        onPress={() => setPortabilityPickerOpen(true)}
+                      >
+                        <Ionicons name="swap-horizontal-outline" size={16} color="#01579b" />
+                        <Text style={styles.onorcBtnText}>{t.onorcSwitchBtn}</Text>
+                      </TouchableOpacity>
+                    )}
+
                     {!booking ? (
-                      <TouchableOpacity style={styles.primaryBtn} onPress={bookAutoQueueSlot}>
+                      <TouchableOpacity style={styles.primaryBtn} onPress={() => bookAutoQueueSlot()}>
                         <Ionicons name="calendar-outline" size={18} color="#fff" />
                         <Text style={styles.btnText}>{t.bookSlotBtn}</Text>
                       </TouchableOpacity>
@@ -2795,9 +3350,19 @@ export default function App() {
                                 Token #{booking.token_number} • {booking.slot_start} – {booking.slot_end}
                               </Text>
                             </View>
+                            {booking.is_portability === 1 && (
+                              <View style={styles.portabilityTag}>
+                                <Text style={styles.portabilityTagText}>ONORC</Text>
+                              </View>
+                            )}
                           </View>
                           <Text style={[styles.meta, { marginTop: 4, marginBottom: 4 }]}>
-                            Status: {booking.status === 'DISPENSED' ? `Collected by ${booking.collected_by}` : 'Booked (5-Minute Slot Reserved)'}
+                            Status:{' '}
+                            {booking.status === 'DISPENSED'
+                              ? `Collected by ${booking.collected_by}`
+                              : booking.status === 'PARTIAL'
+                                ? `Partial Collected (${booking.rice_dispensed_so_far || 0} kg Rice, ${booking.ragi_dispensed_so_far || 0} kg Ragi) • Remaining: ${remainingRiceBalance} kg Rice, ${remainingRagiBalance} kg Ragi`
+                                : 'Booked (5-Minute Slot Reserved)'}
                           </Text>
 
                           {booking.status !== 'DISPENSED' && (
@@ -2815,19 +3380,21 @@ export default function App() {
                                 </Text>
                               </View>
 
-                              {/* 1-Tap Push Back My Slot */}
-                              <TouchableOpacity
-                                style={[styles.pushBackBtn, reschedulesLeft === 0 && styles.btnDisabled]}
-                                disabled={reschedulesLeft === 0}
-                                onPress={rescheduleMySlot}
-                              >
-                                <Ionicons name="arrow-forward-circle-outline" size={16} color="#01579b" />
-                                <Text style={styles.pushBackBtnText}>
-                                  {reschedulesLeft > 0
-                                    ? `${t.pushBackBtn} (${reschedulesLeft} left)`
-                                    : t.pushBackLimitReached}
-                                </Text>
-                              </TouchableOpacity>
+                              {/* 1-Tap Push Back My Slot (Available while still BOOKED) */}
+                              {booking.status === 'BOOKED' && (
+                                <TouchableOpacity
+                                  style={[styles.pushBackBtn, reschedulesLeft === 0 && styles.btnDisabled]}
+                                  disabled={reschedulesLeft === 0}
+                                  onPress={rescheduleMySlot}
+                                >
+                                  <Ionicons name="arrow-forward-circle-outline" size={16} color="#01579b" />
+                                  <Text style={styles.pushBackBtnText}>
+                                    {reschedulesLeft > 0
+                                      ? `${t.pushBackBtn} (${reschedulesLeft} left)`
+                                      : t.pushBackLimitReached}
+                                  </Text>
+                                </TouchableOpacity>
+                              )}
                             </>
                           )}
                         </View>
@@ -2928,6 +3495,81 @@ export default function App() {
                           </View>
                         )}
 
+                        {/* Partial / Split-Trip Collection Toggle (Carry Lighter Bags) */}
+                        <TouchableOpacity
+                          style={[styles.proxyToggleRow, splitTripEnabled && styles.splitToggleActive]}
+                          onPress={() => {
+                            const next = !splitTripEnabled;
+                            setSplitTripEnabled(next);
+                            if (next) {
+                              setTripRiceKg(remainingRiceBalance);
+                              setTripRagiKg(remainingRagiBalance);
+                            }
+                          }}
+                        >
+                          <Ionicons
+                            name={splitTripEnabled ? 'checkbox' : 'square-outline'}
+                            size={20}
+                            color={splitTripEnabled ? '#1b5e20' : '#475569'}
+                          />
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.proxyToggleText, splitTripEnabled && { color: '#1b5e20' }]}>
+                              {t.splitTripToggle}
+                            </Text>
+                          </View>
+                          <MaterialCommunityIcons name="scale-balance" size={18} color={splitTripEnabled ? '#1b5e20' : '#64748b'} />
+                        </TouchableOpacity>
+
+                        {splitTripEnabled && (
+                          <View style={styles.splitBox}>
+                            <View style={styles.stepperRow}>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.stepperLabel}>{t.riceTodayLabel}</Text>
+                                <Text style={styles.meta}>Max remaining: {remainingRiceBalance} kg</Text>
+                              </View>
+                              <View style={styles.stepperControls}>
+                                <TouchableOpacity
+                                  style={styles.stepperBtn}
+                                  onPress={() => setTripRiceKg(v => Math.max(0, v - 1))}
+                                >
+                                  <Ionicons name="remove" size={18} color="#1b5e20" />
+                                </TouchableOpacity>
+                                <Text style={styles.stepperVal}>{Math.min(remainingRiceBalance, tripRiceKg)} kg</Text>
+                                <TouchableOpacity
+                                  style={styles.stepperBtn}
+                                  onPress={() => setTripRiceKg(v => Math.min(remainingRiceBalance, v + 1))}
+                                >
+                                  <Ionicons name="add" size={18} color="#1b5e20" />
+                                </TouchableOpacity>
+                              </View>
+                            </View>
+
+                            {remainingRagiBalance > 0 && (
+                              <View style={[styles.stepperRow, { marginTop: 8 }]}>
+                                <View style={{ flex: 1 }}>
+                                  <Text style={styles.stepperLabel}>{t.ragiTodayLabel}</Text>
+                                  <Text style={styles.meta}>Max remaining: {remainingRagiBalance} kg</Text>
+                                </View>
+                                <View style={styles.stepperControls}>
+                                  <TouchableOpacity
+                                    style={styles.stepperBtn}
+                                    onPress={() => setTripRagiKg(v => Math.max(0, v - 1))}
+                                  >
+                                    <Ionicons name="remove" size={18} color="#1b5e20" />
+                                  </TouchableOpacity>
+                                  <Text style={styles.stepperVal}>{Math.min(remainingRagiBalance, tripRagiKg)} kg</Text>
+                                  <TouchableOpacity
+                                    style={styles.stepperBtn}
+                                    onPress={() => setTripRagiKg(v => Math.min(remainingRagiBalance, v + 1))}
+                                  >
+                                    <Ionicons name="add" size={18} color="#1b5e20" />
+                                  </TouchableOpacity>
+                                </View>
+                              </View>
+                            )}
+                          </View>
+                        )}
+
                         <TouchableOpacity style={styles.accentBtn} onPress={openFaceLivenessModal}>
                           <Ionicons name="scan-outline" size={18} color="#fff" />
                           <Text style={styles.btnText}>{t.faceAuthBtn}</Text>
@@ -2957,23 +3599,35 @@ export default function App() {
                       </View>
                     ) : null}
 
-                    {booking && booking.status === 'DISPENSED' && (
+                    {booking && (booking.status === 'DISPENSED' || booking.status === 'PARTIAL') && (
                       <View style={styles.receiptBox}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                           <Ionicons name="checkmark-done-circle" size={20} color="#1b5e20" />
-                          <Text style={styles.receiptHeader}>{t.receiptTitle}</Text>
+                          <Text style={styles.receiptHeader}>
+                            {t.receiptTitle} {booking.status === 'PARTIAL' ? '(PARTIAL TRIP)' : ''}
+                          </Text>
                         </View>
                         <Text style={styles.receiptLine}>Card: {booking.ration_card_no} ({booking.card_type})</Text>
                         <Text style={styles.receiptLine}>Collected By: {booking.collected_by}</Text>
                         <Text style={styles.receiptLine}>
-                          Delivered: {booking.rice_kg} kg Rice
-                          {Number(booking.ragi_kg || 0) > 0
-                            ? ` + ${booking.ragi_kg} kg Ragi`
+                          Delivered: {booking.rice_dispensed_so_far || booking.rice_kg} kg Rice
+                          {Number(booking.ragi_dispensed_so_far || booking.ragi_kg || 0) > 0
+                            ? ` + ${booking.ragi_dispensed_so_far || booking.ragi_kg} kg Ragi`
                             : ` | 0 kg Ragi (${t.ragiNotAllotted})`}
                         </Text>
-                        <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
+                        {booking.last_tx_hash ? (
+                          <View style={styles.hashProofPill}>
+                            <Ionicons name="link-outline" size={13} color="#1b5e20" />
+                            <Text style={styles.hashProofText}>
+                              {t.ledgerHashLabel}: {String(booking.last_tx_hash).slice(0, 12)}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {booking.dispensed_at ? (
+                          <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
+                        ) : null}
 
-                        {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only) */}
+                        {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only — ZERO Quality Options) */}
                         <View style={styles.auditSection}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                             <MaterialCommunityIcons name="scale-balance" size={16} color="#1b5e20" />
@@ -2986,7 +3640,13 @@ export default function App() {
                             </View>
                           ) : (
                             <>
-                              <Text style={[styles.meta, { marginBottom: 8 }]}>{t.auditHint}</Text>
+                              <Text style={[styles.meta, { marginBottom: 6 }]}>{t.auditHint}</Text>
+                              <TextInput
+                                style={styles.input}
+                                placeholder={t.grievanceNotePh}
+                                value={feedbackNote}
+                                onChangeText={setFeedbackNote}
+                              />
                               <View style={styles.auditBtnStack}>
                                 <TouchableOpacity
                                   style={[styles.auditBtn, styles.auditBtnOk]}
@@ -3016,6 +3676,42 @@ export default function App() {
                                 </TouchableOpacity>
                               </View>
                             </>
+                          )}
+
+                          {/* Tracked Grievance Ticket Status Card */}
+                          {myGrievance && (
+                            <View style={styles.grievanceTrackCard}>
+                              <View style={styles.rowBetween}>
+                                <Text style={styles.grievanceTrackTitle}>
+                                  {t.grievanceTicketTitle}: {myGrievance.ticket_id}
+                                </Text>
+                                <View
+                                  style={[
+                                    styles.grievanceStatusPill,
+                                    myGrievance.status === 'RESOLVED'
+                                      ? { backgroundColor: '#dcfce7' }
+                                      : myGrievance.status === 'DEALER_RESPONDED'
+                                        ? { backgroundColor: '#dbeafe' }
+                                        : { backgroundColor: '#fef3c7' }
+                                  ]}
+                                >
+                                  <Text style={styles.grievanceStatusText}>{myGrievance.status}</Text>
+                                </View>
+                              </View>
+                              {myGrievance.citizen_note ? (
+                                <Text style={styles.meta}>Your Note: {myGrievance.citizen_note}</Text>
+                              ) : null}
+                              {myGrievance.dealer_response ? (
+                                <Text style={styles.grievanceReplyLine}>
+                                  Dealer Response: {myGrievance.dealer_response}
+                                </Text>
+                              ) : null}
+                              {myGrievance.inspector_resolution ? (
+                                <Text style={[styles.grievanceReplyLine, { color: '#1b5e20' }]}>
+                                  Inspector Resolution: {myGrievance.inspector_resolution}
+                                </Text>
+                              ) : null}
+                            </View>
                           )}
                         </View>
                       </View>
@@ -3224,7 +3920,112 @@ export default function App() {
                         <Text style={styles.smallOutlineText}>Lock</Text>
                       </TouchableOpacity>
                     </View>
-                    <Text style={styles.meta}>Auth Method: {ownerBioMethod} • Offline Cache: {cachedPubKeyRaw ? 'Ready' : 'Pending'}</Text>
+                    <Text style={styles.meta}>
+                      Auth Method: {ownerBioMethod} • Offline Cache: {cachedPubKeyRaw ? 'Ready' : 'Pending'}
+                    </Text>
+
+                    {/* GPS Shift Compliance Badge & Shopfront Counter Display Mode Button */}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10, alignItems: 'center' }}>
+                      <View
+                        style={[
+                          styles.geoStatusPill,
+                          shopSession?.shift_geo_status === 'ON_SITE'
+                            ? styles.geoOnSite
+                            : shopSession?.shift_geo_status === 'OFF_SITE'
+                              ? styles.geoOffSite
+                              : styles.geoUnverified
+                        ]}
+                      >
+                        <Ionicons
+                          name={shopSession?.shift_geo_status === 'ON_SITE' ? 'location' : 'location-outline'}
+                          size={14}
+                          color={
+                            shopSession?.shift_geo_status === 'ON_SITE'
+                              ? '#1b5e20'
+                              : shopSession?.shift_geo_status === 'OFF_SITE'
+                                ? '#b71c1c'
+                                : '#475569'
+                          }
+                        />
+                        <Text
+                          style={[
+                            styles.geoStatusText,
+                            {
+                              color:
+                                shopSession?.shift_geo_status === 'ON_SITE'
+                                  ? '#1b5e20'
+                                  : shopSession?.shift_geo_status === 'OFF_SITE'
+                                    ? '#b71c1c'
+                                    : '#475569'
+                            }
+                          ]}
+                        >
+                          {shopSession?.shift_geo_status === 'ON_SITE'
+                            ? `On-Site Verified (${shopSession?.shift_distance_m ?? 0}m)`
+                            : shopSession?.shift_geo_status === 'OFF_SITE'
+                              ? `Off-Site Flagged (${shopSession?.shift_distance_m ?? '?'}m)`
+                              : 'GPS Unverified'}
+                        </Text>
+                      </View>
+
+                      <TouchableOpacity style={styles.displayLaunchBtn} onPress={() => setDisplayModeOpen(true)}>
+                        <Ionicons name="tv-outline" size={15} color="#fff" />
+                        <Text style={styles.photoBtnText}>{t.displayModeBtn}</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Collapsible Godown Dispatch Challan QR Acceptance */}
+                    <View style={styles.challanAcceptBox}>
+                      <TouchableOpacity
+                        style={styles.rowBetween}
+                        onPress={() => setChallanAcceptOpen(!challanAcceptOpen)}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                          <MaterialCommunityIcons name="truck-check-outline" size={18} color="#1b5e20" />
+                          <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
+                            {t.acceptChallanTitle}
+                          </Text>
+                        </View>
+                        <Ionicons name={challanAcceptOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#1b5e20" />
+                      </TouchableOpacity>
+
+                      {challanAcceptOpen && (
+                        <View style={{ marginTop: 8 }}>
+                          <TextInput
+                            style={styles.input}
+                            placeholder="Paste signed Godown Challan QR JSON string"
+                            value={challanQrPaste}
+                            onChangeText={setChallanQrPaste}
+                          />
+                          <View style={{ flexDirection: 'row', gap: 8 }}>
+                            <TextInput
+                              style={[styles.input, { flex: 1 }]}
+                              placeholder="Actual Rice Received kg (optional)"
+                              value={challanRecvRice}
+                              onChangeText={setChallanRecvRice}
+                              keyboardType="numeric"
+                            />
+                            <TextInput
+                              style={[styles.input, { flex: 1 }]}
+                              placeholder="Actual Ragi Received kg (optional)"
+                              value={challanRecvRagi}
+                              onChangeText={setChallanRecvRagi}
+                              keyboardType="numeric"
+                            />
+                          </View>
+                          <TextInput
+                            style={styles.input}
+                            placeholder="Short-delivery note if actual < dispatched (optional)"
+                            value={challanShortageNote}
+                            onChangeText={setChallanShortageNote}
+                          />
+                          <TouchableOpacity style={styles.primaryBtn} onPress={acceptGodownChallan}>
+                            <Ionicons name="checkmark-done-outline" size={18} color="#fff" />
+                            <Text style={styles.btnText}>{t.acceptChallanBtn}</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
+                    </View>
 
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                       <TextInput style={[styles.input, { flex: 1 }]} value={distDate} onChangeText={setDistDate} placeholder="YYYY-MM-DD" />
@@ -3339,6 +4140,11 @@ export default function App() {
                       <Ionicons name="document-text-outline" size={18} color="#333" />
                       <Text style={styles.driveBtnText}>{t.exportCsvBtn}</Text>
                     </TouchableOpacity>
+
+                    <TouchableOpacity style={styles.secondaryBtn} onPress={generateClosingCertificate}>
+                      <Ionicons name="ribbon-outline" size={18} color="#1b5e20" />
+                      <Text style={styles.secondaryBtnText}>{t.closingCertBtn}</Text>
+                    </TouchableOpacity>
                   </View>
 
                   {/* Collapsible Shop & Security Settings Card */}
@@ -3406,6 +4212,26 @@ export default function App() {
                             />
                           </View>
                         )}
+
+                        <Text style={styles.label}>Shop GPS Coordinates (For 150m Shift Geo-Fence & Directions)</Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TextInput
+                            style={[styles.input, { flex: 1 }]}
+                            placeholder="Latitude (e.g. 12.9912)"
+                            value={ownerShopLat}
+                            onChangeText={setOwnerShopLat}
+                          />
+                          <TextInput
+                            style={[styles.input, { flex: 1 }]}
+                            placeholder="Longitude (e.g. 78.1785)"
+                            value={ownerShopLng}
+                            onChangeText={setOwnerShopLng}
+                          />
+                        </View>
+                        <TouchableOpacity style={styles.secondaryBtn} onPress={captureCurrentShopGps}>
+                          <Ionicons name="locate-outline" size={16} color="#1b5e20" />
+                          <Text style={styles.secondaryBtnText}>{t.captureGpsBtn}</Text>
+                        </TouchableOpacity>
 
                         <TouchableOpacity style={styles.primaryBtn} onPress={saveOwnerSecuritySettings}>
                           <Ionicons name="shield-checkmark-outline" size={18} color="#fff" />
@@ -3520,12 +4346,70 @@ export default function App() {
                               <Text style={{ fontWeight: '600', fontSize: 13 }}>
                                 #{b.token_number} ({b.slot_start}-{b.slot_end}) • {b.head_name}
                               </Text>
-                              <Text style={{ color: '#555', fontSize: 11 }}>{b.ration_card_no} [{b.card_type}]</Text>
+                              <Text style={{ color: '#555', fontSize: 11 }}>
+                                {b.ration_card_no} [{b.card_type}] {b.is_portability ? '• ONORC' : ''}
+                              </Text>
                             </View>
                           </View>
-                          <Text style={{ color: b.status === 'DISPENSED' ? '#1b5e20' : '#e65100', fontWeight: 'bold', fontSize: 12 }}>
-                            {b.status === 'DISPENSED' ? 'Delivered' : 'Scheduled'}
+                          <Text
+                            style={{
+                              color: b.status === 'DISPENSED' ? '#1b5e20' : b.status === 'PARTIAL' ? '#0277bd' : '#e65100',
+                              fontWeight: 'bold',
+                              fontSize: 12
+                            }}
+                          >
+                            {b.status === 'DISPENSED' ? 'Delivered' : b.status === 'PARTIAL' ? 'Partial' : 'Scheduled'}
                           </Text>
+                        </View>
+                      ))
+                    )}
+                  </View>
+
+                  {/* Owner Right-to-Respond Citizen Grievance Inbox */}
+                  <View style={styles.card}>
+                    <View style={styles.rowBetween}>
+                      <View style={styles.cardHeaderRow}>
+                        <Ionicons name="chatbox-ellipses-outline" size={20} color="#b45309" />
+                        <Text style={styles.cardTitle}>{t.ownerGrievanceTitle}</Text>
+                      </View>
+                      <TouchableOpacity style={styles.smallOutlineBtn} onPress={() => fetchOwnerGrievances()}>
+                        <Ionicons name="refresh-outline" size={14} color="#1b5e20" />
+                        <Text style={styles.smallOutlineText}>Refresh</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {ownerGrievances.length === 0 ? (
+                      <Text style={styles.meta}>No grievance tickets logged for {ownerShopId} this month.</Text>
+                    ) : (
+                      ownerGrievances.map(g => (
+                        <View key={g.ticket_id} style={styles.grievanceInboxCard}>
+                          <View style={styles.rowBetween}>
+                            <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                              {g.ticket_id} • {g.issue_type}
+                            </Text>
+                            <View style={[styles.grievanceStatusPill, { backgroundColor: g.status === 'RESOLVED' ? '#dcfce7' : '#fef3c7' }]}>
+                              <Text style={styles.grievanceStatusText}>{g.status}</Text>
+                            </View>
+                          </View>
+                          <Text style={styles.meta}>Card: {g.ration_card_no}</Text>
+                          {g.citizen_note ? <Text style={{ fontSize: 12, color: '#334155', marginBottom: 6 }}>Citizen Note: {g.citizen_note}</Text> : null}
+                          {g.dealer_response ? (
+                            <Text style={styles.grievanceReplyLine}>Your Response: {g.dealer_response}</Text>
+                          ) : null}
+                          {g.status !== 'RESOLVED' && (
+                            <View style={{ marginTop: 6 }}>
+                              <TextInput
+                                style={styles.input}
+                                placeholder="Enter explanation / weighment proof response"
+                                value={ownerReplyMap[g.ticket_id] || ''}
+                                onChangeText={val => setOwnerReplyMap(prev => ({ ...prev, [g.ticket_id]: val }))}
+                              />
+                              <TouchableOpacity style={styles.secondaryBtn} onPress={() => respondToGrievance(g.ticket_id)}>
+                                <Ionicons name="send-outline" size={15} color="#1b5e20" />
+                                <Text style={styles.secondaryBtnText}>{t.submitReplyBtn}</Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
                         </View>
                       ))
                     )}
@@ -3576,6 +4460,10 @@ export default function App() {
                       </View>
                     </View>
                     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      <TouchableOpacity style={[styles.photoBtn, { backgroundColor: '#1e40af' }]} onPress={verifyLedgerIntegrity}>
+                        <Ionicons name="link-outline" size={16} color="#fff" />
+                        <Text style={styles.photoBtnText}>{t.verifyLedgerBtn}</Text>
+                      </TouchableOpacity>
                       <TouchableOpacity style={styles.photoBtn} onPress={exportTalukAuditCsv}>
                         <Ionicons name="download-outline" size={16} color="#fff" />
                         <Text style={styles.photoBtnText}>{t.exportTalukCsvBtn}</Text>
@@ -3589,6 +4477,163 @@ export default function App() {
                       </TouchableOpacity>
                     </View>
                   </View>
+
+                  {/* Hash-Chain Integrity Verification Banner */}
+                  {ledgerVerifyResult && (
+                    <View
+                      style={[
+                        styles.ledgerVerifyBanner,
+                        ledgerVerifyResult.intact ? styles.ledgerIntact : styles.ledgerBroken
+                      ]}
+                    >
+                      <Ionicons
+                        name={ledgerVerifyResult.intact ? 'shield-checkmark' : 'alert-circle'}
+                        size={20}
+                        color={ledgerVerifyResult.intact ? '#1b5e20' : '#b71c1c'}
+                      />
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 12,
+                          fontWeight: 'bold',
+                          color: ledgerVerifyResult.intact ? '#1b5e20' : '#b71c1c'
+                        }}
+                      >
+                        {ledgerVerifyResult.intact
+                          ? `Ledger Intact: ${ledgerVerifyResult.totalEntries} Transactions Verified | Head Hash: ${String(ledgerVerifyResult.latestHash || '').slice(0, 14)}...`
+                          : `TAMPER DETECTED at Ledger Sequence #${ledgerVerifyResult.brokenAtSeq}!`}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Taluk Stock Re-allocation Suggestions Banner */}
+                {Array.isArray(inspectorOverview.reallocationSuggestions) &&
+                  inspectorOverview.reallocationSuggestions.length > 0 && (
+                    <View style={styles.reallocationBanner}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                        <Ionicons name="swap-horizontal" size={18} color="#92400e" />
+                        <Text style={{ fontWeight: 'bold', color: '#92400e', fontSize: 14 }}>{t.reallocationTitle}</Text>
+                      </View>
+                      {inspectorOverview.reallocationSuggestions.map((sug: any, idx: number) => (
+                        <Text key={idx} style={{ fontSize: 12, color: '#78350f', marginBottom: 4 }}>
+                          • Transfer {sug.suggestedRiceKg} kg Rice from {sug.fromShopId} to {sug.toShopId}: {sug.reason}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+
+                {/* Collapsible Godown-to-Shop Dispatch Challan QR Generator */}
+                <View style={styles.card}>
+                  <TouchableOpacity style={styles.rowBetween} onPress={() => setChallanGenOpen(!challanGenOpen)}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                      <MaterialCommunityIcons name="truck-delivery-outline" size={22} color="#1e40af" />
+                      <Text style={styles.cardTitle}>{t.dispatchChallanTitle}</Text>
+                    </View>
+                    <Ionicons name={challanGenOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                  </TouchableOpacity>
+
+                  {challanGenOpen && (
+                    <View style={{ marginTop: 10 }}>
+                      <Text style={styles.label}>Target Fair Price Shop</Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                        {shopsList.map(s => (
+                          <TouchableOpacity
+                            key={s.shop_id}
+                            style={[
+                              styles.smallOutlineBtn,
+                              challanShopId === s.shop_id && { backgroundColor: '#1e40af', borderColor: '#1e40af' }
+                            ]}
+                            onPress={() => setChallanShopId(s.shop_id)}
+                          >
+                            <Text style={[styles.smallOutlineText, challanShopId === s.shop_id && { color: '#fff' }]}>
+                              {s.shop_id}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Lorry Number (e.g. KA-07-A-4821)"
+                        value={challanLorryNo}
+                        onChangeText={setChallanLorryNo}
+                        autoCapitalize="characters"
+                      />
+
+                      <View style={styles.chipRow}>
+                        <TouchableOpacity
+                          style={[styles.typeChip, challanMode === 'RICE_AND_RAGI' && styles.typeChipActive]}
+                          onPress={() => setChallanMode('RICE_AND_RAGI')}
+                        >
+                          <Text style={[styles.typeChipText, challanMode === 'RICE_AND_RAGI' && { color: '#fff' }]}>
+                            {t.riceAndRagiLabel}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.typeChip, challanMode === 'RICE_ONLY' && styles.typeChipActive]}
+                          onPress={() => setChallanMode('RICE_ONLY')}
+                        >
+                          <Text style={[styles.typeChipText, challanMode === 'RICE_ONLY' && { color: '#fff' }]}>
+                            {t.riceOnlyLabel}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TextInput
+                          style={[styles.input, { flex: 1 }]}
+                          placeholder="Rice Dispatch kg"
+                          value={challanRiceInput}
+                          onChangeText={setChallanRiceInput}
+                          keyboardType="numeric"
+                        />
+                        {challanMode === 'RICE_AND_RAGI' && (
+                          <TextInput
+                            style={[styles.input, { flex: 1 }]}
+                            placeholder="Ragi Dispatch kg"
+                            value={challanRagiInput}
+                            onChangeText={setChallanRagiInput}
+                            keyboardType="numeric"
+                          />
+                        )}
+                      </View>
+
+                      <TouchableOpacity
+                        style={[styles.primaryBtn, { backgroundColor: '#1e40af' }]}
+                        onPress={createGodownChallan}
+                      >
+                        <Ionicons name="qr-code-outline" size={18} color="#fff" />
+                        <Text style={styles.btnText}>{t.generateChallanBtn}</Text>
+                      </TouchableOpacity>
+
+                      {generatedChallan?.challanQrString && (
+                        <View style={styles.qrBox}>
+                          <QRCode value={generatedChallan.challanQrString} size={170} />
+                          <Text style={styles.qrHint}>
+                            Challan {generatedChallan.challan.challan_id} • {generatedChallan.challan.shop_id} ({generatedChallan.challan.lorry_number})
+                          </Text>
+                          <Text style={styles.meta}>
+                            Dispatched: {generatedChallan.challan.rice_kg} kg Rice | {generatedChallan.challan.ragi_kg} kg Ragi
+                          </Text>
+                          {Platform.OS === 'web' && (
+                            <TouchableOpacity
+                              style={styles.smallOutlineBtn}
+                              onPress={() => {
+                                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                  navigator.clipboard.writeText(generatedChallan.challanQrString);
+                                  notify('success', 'Signed Godown Challan QR copied to clipboard.');
+                                }
+                              }}
+                            >
+                              <Ionicons name="copy-outline" size={14} color="#1b5e20" />
+                              <Text style={styles.smallOutlineText}>Copy Challan QR</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      )}
+                    </View>
+                  )}
                 </View>
 
                 {/* Top 4 Taluk KPI Summary Cards */}
@@ -3681,13 +4726,46 @@ export default function App() {
                           </View>
                         </View>
 
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 8 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8, alignItems: 'center' }}>
                           <Text style={styles.alertMeta}>
                             Biometric Shift: {s.shift_verified_at ? `Verified (${new Date(s.shift_verified_at).toLocaleTimeString()})` : 'Not Verified Yet'}
                           </Text>
                           <Text style={styles.alertMeta}>
                             Served: {s.dispensedCount} / {s.bookedCount} Booked
                           </Text>
+                          <Text style={styles.alertMeta}>
+                            ONORC Guests: {s.portabilityCount || 0}
+                          </Text>
+                          <View
+                            style={[
+                              styles.geoStatusPill,
+                              s.shift_geo_status === 'ON_SITE'
+                                ? styles.geoOnSite
+                                : s.shift_geo_status === 'OFF_SITE'
+                                  ? styles.geoOffSite
+                                  : styles.geoUnverified
+                            ]}
+                          >
+                            <Text style={{ fontSize: 10, fontWeight: 'bold', color: s.shift_geo_status === 'ON_SITE' ? '#1b5e20' : s.shift_geo_status === 'OFF_SITE' ? '#b71c1c' : '#475569' }}>
+                              GPS: {s.shift_geo_status || 'UNVERIFIED'}
+                            </Text>
+                          </View>
+                          {Number(s.stock_verified_by_godown || 0) === 1 && (
+                            <View style={styles.trustPillGreen}>
+                              <Ionicons name="checkmark-done" size={12} color="#1b5e20" />
+                              <Text style={styles.trustPillGreenText}>Godown Verified</Text>
+                            </View>
+                          )}
+                          <View
+                            style={[
+                              styles.trustPillGreen,
+                              !s.reconciled && { backgroundColor: '#fee2e2', borderColor: '#f87171' }
+                            ]}
+                          >
+                            <Text style={[styles.trustPillGreenText, !s.reconciled && { color: '#b71c1c' }]}>
+                              Closing Balance: {s.reconciled ? 'Reconciled' : 'Mismatch'} ({s.recordedRemainingRice} kg)
+                            </Text>
+                          </View>
                         </View>
 
                         <View style={styles.stockRow}>
@@ -3737,6 +4815,78 @@ export default function App() {
                       </View>
                     );
                   })}
+                </View>
+
+                {/* Actionable Grievance Ticket Queue */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <Ionicons name="alert-circle-outline" size={22} color="#b71c1c" />
+                    <Text style={styles.cardTitle}>
+                      {t.grievanceQueueTitle} ({inspectorOverview.grievances?.length || 0})
+                    </Text>
+                  </View>
+
+                  {!inspectorOverview.grievances || inspectorOverview.grievances.length === 0 ? (
+                    <Text style={styles.meta}>No open weight or fair-pricing grievance tickets across Taluk shops.</Text>
+                  ) : (
+                    inspectorOverview.grievances.map((g: any) => (
+                      <View key={g.ticket_id} style={styles.grievanceInboxCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                          <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                            {g.ticket_id} • {g.shop_name || g.shop_id} • {g.issue_type}
+                          </Text>
+                          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                            {g.status !== 'RESOLVED' && (
+                              <View style={styles.slaPill}>
+                                <Ionicons name="time-outline" size={12} color="#b45309" />
+                                <Text style={{ fontSize: 10, fontWeight: 'bold', color: '#b45309' }}>
+                                  SLA: {g.slaHoursRemaining}h left
+                                </Text>
+                              </View>
+                            )}
+                            <View
+                              style={[
+                                styles.grievanceStatusPill,
+                                { backgroundColor: g.status === 'RESOLVED' ? '#dcfce7' : g.status === 'DEALER_RESPONDED' ? '#dbeafe' : '#fef3c7' }
+                              ]}
+                            >
+                              <Text style={styles.grievanceStatusText}>{g.status}</Text>
+                            </View>
+                          </View>
+                        </View>
+                        <Text style={styles.meta}>Ration Card: {g.ration_card_no} • Shop: {g.shop_id}</Text>
+                        {g.citizen_note ? <Text style={{ fontSize: 12, color: '#334155', marginBottom: 4 }}>Citizen Note: {g.citizen_note}</Text> : null}
+                        {g.dealer_response ? (
+                          <Text style={styles.grievanceReplyLine}>Dealer Response: {g.dealer_response}</Text>
+                        ) : (
+                          <Text style={styles.meta}>Dealer Response: Pending</Text>
+                        )}
+                        {g.inspector_resolution ? (
+                          <Text style={[styles.grievanceReplyLine, { color: '#1b5e20' }]}>
+                            Inspector Resolution: {g.inspector_resolution}
+                          </Text>
+                        ) : null}
+
+                        {g.status !== 'RESOLVED' && (
+                          <View style={{ marginTop: 6 }}>
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Enter Inspector inspection finding & resolution note"
+                              value={inspectorResolveMap[g.ticket_id] || ''}
+                              onChangeText={val => setInspectorResolveMap(prev => ({ ...prev, [g.ticket_id]: val }))}
+                            />
+                            <TouchableOpacity
+                              style={[styles.primaryBtn, { backgroundColor: '#1e40af' }]}
+                              onPress={() => resolveInspectorGrievance(g.ticket_id)}
+                            >
+                              <Ionicons name="checkmark-done-outline" size={16} color="#fff" />
+                              <Text style={styles.btnText}>{t.markResolvedBtn}</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </View>
+                    ))
+                  )}
                 </View>
               </View>
             )}
@@ -3852,17 +5002,32 @@ export default function App() {
               </Text>
               <View style={styles.allotmentTileRow}>
                 <View style={styles.allotmentTile}>
-                  <Text style={styles.allotmentTileLabel}>Rice</Text>
-                  <Text style={styles.allotmentTileVal}>{activeAllotment.rice} kg</Text>
-                </View>
-                <View style={[styles.allotmentTile, activeAllotment.ragi === 0 && styles.allotmentTileMuted]}>
-                  <Text style={[styles.allotmentTileLabel, activeAllotment.ragi === 0 && { color: '#64748b' }]}>Ragi</Text>
-                  <Text style={[styles.allotmentTileVal, activeAllotment.ragi === 0 && { color: '#475569' }]}>
-                    {activeAllotment.ragi} kg
-                  </Text>
-                  {activeAllotment.ragi === 0 && (
-                    <Text style={styles.allotmentTileNote}>{t.ragiNotAllotted}</Text>
+                  <Text style={styles.allotmentTileLabel}>Rice (This Trip)</Text>
+                  <Text style={styles.allotmentTileVal}>{todayTripQuota.rice} kg</Text>
+                  {splitTripEnabled && todayTripQuota.rice < remainingRiceBalance && (
+                    <Text style={styles.allotmentTileNote}>
+                      Remaining after trip: {remainingRiceBalance - todayTripQuota.rice} kg
+                    </Text>
                   )}
+                </View>
+                <View style={[styles.allotmentTile, todayTripQuota.ragi === 0 && styles.allotmentTileMuted]}>
+                  <Text style={[styles.allotmentTileLabel, todayTripQuota.ragi === 0 && { color: '#64748b' }]}>
+                    Ragi (This Trip)
+                  </Text>
+                  <Text style={[styles.allotmentTileVal, todayTripQuota.ragi === 0 && { color: '#475569' }]}>
+                    {todayTripQuota.ragi} kg
+                  </Text>
+                  {todayTripQuota.ragi === 0 ? (
+                    <Text style={styles.allotmentTileNote}>
+                      {remainingRagiBalance > 0
+                        ? `Remaining for next trip: ${remainingRagiBalance} kg`
+                        : t.ragiNotAllotted}
+                    </Text>
+                  ) : splitTripEnabled && todayTripQuota.ragi < remainingRagiBalance ? (
+                    <Text style={styles.allotmentTileNote}>
+                      Remaining after trip: {remainingRagiBalance - todayTripQuota.ragi} kg
+                    </Text>
+                  ) : null}
                 </View>
               </View>
             </View>
@@ -3971,12 +5136,28 @@ export default function App() {
               </View>
 
               <View style={styles.verifyModalBody}>
-                {lastScannedReceipt.isProxy && (
-                  <View style={styles.proxyVerifiedBanner}>
-                    <Ionicons name="people" size={16} color="#92400e" />
-                    <Text style={styles.proxyVerifiedBannerText}>{t.proxyBadgeTitle}</Text>
-                  </View>
-                )}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 6 }}>
+                  {lastScannedReceipt.isProxy && (
+                    <View style={styles.proxyVerifiedBanner}>
+                      <Ionicons name="people" size={15} color="#92400e" />
+                      <Text style={styles.proxyVerifiedBannerText}>{t.proxyBadgeTitle}</Text>
+                    </View>
+                  )}
+                  {lastScannedReceipt.isPortability && (
+                    <View style={styles.portabilityVerifyBanner}>
+                      <Ionicons name="swap-horizontal" size={15} color="#01579b" />
+                      <Text style={styles.portabilityVerifyText}>{t.portabilityGuestBadge}</Text>
+                    </View>
+                  )}
+                  {lastScannedReceipt.isPartial && (
+                    <View style={styles.partialVerifyBanner}>
+                      <MaterialCommunityIcons name="scale-balance" size={15} color="#1e40af" />
+                      <Text style={styles.partialVerifyText}>
+                        PARTIAL TRIP (Remaining: {lastScannedReceipt.remainingRiceKg ?? 0} kg Rice, {lastScannedReceipt.remainingRagiKg ?? 0} kg Ragi)
+                      </Text>
+                    </View>
+                  )}
+                </View>
 
                 <Text style={styles.verifyHintText}>{t.verifyModalHint}</Text>
 
@@ -4063,11 +5244,169 @@ export default function App() {
                   </View>
                 </View>
 
+                {lastScannedReceipt.txHashShort || lastScannedReceipt.txHash ? (
+                  <View style={[styles.hashProofPill, { marginBottom: 8 }]}>
+                    <Ionicons name="link-outline" size={14} color="#1b5e20" />
+                    <Text style={styles.hashProofText}>
+                      SHA-256 Proof: {lastScannedReceipt.txHashShort || String(lastScannedReceipt.txHash).slice(0, 12)}
+                    </Text>
+                  </View>
+                ) : null}
+
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => setScanVerifyModalOpen(false)}>
                   <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
                   <Text style={styles.btnText}>{t.confirmHandoverBtn}</Text>
                 </TouchableOpacity>
               </View>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      {/* ONORC Cross-Shop Portability Picker Modal */}
+      <Modal
+        visible={portabilityPickerOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setPortabilityPickerOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.cardTitle}>{t.onorcSwitchBtn}</Text>
+              <TouchableOpacity onPress={() => setPortabilityPickerOpen(false)}>
+                <Ionicons name="close" size={22} color="#475569" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.meta}>
+              Pick any open Fair Price Shop to book a portability slot (your home shop remains {profile?.shopId || DEFAULT_SHOP_ID}).
+            </Text>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {shopsList.map(s => {
+                const isHome = s.shop_id === (profile?.shopId || DEFAULT_SHOP_ID);
+                const isCurrent = s.shop_id === activeCitizenShopId;
+                return (
+                  <TouchableOpacity
+                    key={s.shop_id}
+                    style={[styles.shopOptionRow, isCurrent && styles.shopOptionRowSelected]}
+                    onPress={() => switchPortabilityShop(s.shop_id)}
+                  >
+                    <Ionicons name={isHome ? 'home-outline' : 'storefront-outline'} size={18} color="#1b5e20" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                        {s.shop_name} {isHome ? '(Home Shop)' : ''}
+                      </Text>
+                      <Text style={{ color: '#475569', fontSize: 11 }}>
+                        {s.shop_id} • Rice: {Math.round(Number(s.rice_stock_remaining_kg ?? 500))} kg • {s.status || 'OPEN'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color="#1b5e20" />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Full-Screen Shopfront Counter Display Mode (Owner Portal) */}
+      <Modal
+        visible={displayModeOpen}
+        animationType="fade"
+        onRequestClose={() => setDisplayModeOpen(false)}
+      >
+        <View style={styles.displayScreen}>
+          <View style={styles.displayTopBar}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.displayShopName}>
+                {shopSession?.shop_name || ownerShopId}
+              </Text>
+              <Text style={styles.displaySubText}>
+                {ownerShopId} • ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ / Karnataka Smart PDS
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.displayExitBtn} onPress={() => setDisplayModeOpen(false)}>
+              <Ionicons name="close-circle-outline" size={20} color="#fff" />
+              <Text style={styles.displayExitText}>{t.exitDisplayBtn}</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.displayCenter}>
+            <Text style={styles.displayNowLabel}>
+              {t.nowServingBig} / ಪ್ರಸ್ತುತ ಸೇವೆಯ ಟೋಕನ್
+            </Text>
+            <Text style={styles.displayGiantToken}>
+              #{shopSession?.current_serving_token || 0}
+            </Text>
+            <Text style={styles.displayNextText}>
+              Next Token / ಮುಂದಿನ ಟೋಕನ್: #{Math.min(totalBooked, (shopSession?.current_serving_token || 0) + 1)} (Total Booked: {totalBooked})
+            </Text>
+          </View>
+
+          <View style={styles.displayBottomRow}>
+            <View style={styles.displayStockTile}>
+              <Text style={styles.displayStockLabel}>REMAINING RICE / ಉಳಿದ ಅಕ್ಕಿ</Text>
+              <Text style={styles.displayStockVal}>
+                {Math.round(Number(shopSession?.rice_stock_remaining_kg ?? 0))} kg
+              </Text>
+            </View>
+            <View style={styles.displayStockTile}>
+              <Text style={styles.displayStockLabel}>REMAINING RAGI / ಉಳಿದ ರಾಗಿ</Text>
+              <Text style={styles.displayStockVal}>
+                {Math.round(Number(shopSession?.ragi_stock_remaining_kg ?? 0))} kg
+              </Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Signed Month-End Carry-Forward Closing Certificate Modal */}
+      <Modal
+        visible={closingCertModalOpen && !!closingCertData}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setClosingCertModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          {closingCertData && (
+            <View style={styles.modalCard}>
+              <View style={styles.rowBetween}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                  <Ionicons name="ribbon" size={22} color="#1b5e20" />
+                  <Text style={styles.cardTitle}>{t.closingCertBtn}</Text>
+                </View>
+                <TouchableOpacity onPress={() => setClosingCertModalOpen(false)}>
+                  <Ionicons name="close" size={22} color="#475569" />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.meta}>
+                {closingCertData.certificate.certificateId} • {closingCertData.certificate.shopName}
+              </Text>
+
+              <View style={styles.certSummaryBox}>
+                <Text style={styles.certRow}>
+                  Rice: {closingCertData.certificate.openingRiceKg} kg Opening − {closingCertData.certificate.dispensedRiceKg} kg Dispensed = {closingCertData.certificate.closingRiceKg} kg Closing
+                </Text>
+                <Text style={styles.certRow}>
+                  Ragi: {closingCertData.certificate.openingRagiKg} kg Opening − {closingCertData.certificate.dispensedRagiKg} kg Dispensed = {closingCertData.certificate.closingRagiKg} kg Closing
+                </Text>
+                <Text style={styles.certRow}>
+                  Transactions: {closingCertData.certificate.totalTransactions} (ONORC Portability: {closingCertData.certificate.portabilityTransactions})
+                </Text>
+                <Text style={styles.meta}>
+                  Chain Head Hash: {String(closingCertData.certificate.latestChainHash || '').slice(0, 18)}...
+                </Text>
+                <Text style={styles.meta}>
+                  Ed25519 Signature: {String(closingCertData.signature || '').slice(0, 22)}...
+                </Text>
+              </View>
+
+              {Platform.OS === 'web' && (
+                <TouchableOpacity style={styles.primaryBtn} onPress={downloadClosingCertificate}>
+                  <Ionicons name="download-outline" size={18} color="#fff" />
+                  <Text style={styles.btnText}>{t.downloadCertBtn}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -4331,5 +5670,68 @@ const styles = StyleSheet.create({
   inspectorShopName: { fontSize: 15, fontWeight: 'bold', color: '#0f172a' },
   anomalyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   anomalyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#fee2e2', borderWidth: 1, borderColor: '#f87171', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
-  anomalyBadgeText: { fontSize: 11, fontWeight: 'bold', color: '#b71c1c' }
+  anomalyBadgeText: { fontSize: 11, fontWeight: 'bold', color: '#b71c1c' },
+
+  // Phase 5 Closed-Loop Innovation Styles
+  trustPillGreen: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#dcfce7', borderWidth: 1, borderColor: '#86efac', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  trustPillGreenText: { fontSize: 11, fontWeight: 'bold', color: '#1b5e20' },
+  directionsPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#e0f2fe', borderWidth: 1, borderColor: '#7dd3fc', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12 },
+  directionsPillText: { fontSize: 11, fontWeight: 'bold', color: '#01579b' },
+  monthEndBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fef3c7', borderWidth: 1.5, borderColor: '#f59e0b', padding: 11, borderRadius: 10, marginBottom: 12 },
+  monthEndBannerText: { flex: 1, fontSize: 12, fontWeight: 'bold', color: '#92400e' },
+  portabilityActiveBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, backgroundColor: '#e0f2fe', borderWidth: 1, borderColor: '#7dd3fc', padding: 10, borderRadius: 8, marginBottom: 8 },
+  portabilityActiveText: { fontSize: 12, fontWeight: 'bold', color: '#01579b' },
+  onorcBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#f0f9ff', borderWidth: 1.5, borderColor: '#0284c7', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, marginBottom: 8 },
+  onorcBtnText: { fontSize: 12, fontWeight: 'bold', color: '#01579b' },
+  portabilityTag: { backgroundColor: '#0284c7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  portabilityTagText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
+  splitToggleActive: { backgroundColor: '#e8f5e9', borderColor: '#2e7d32' },
+  splitBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#a5d6a7', borderRadius: 10, padding: 12, marginBottom: 8 },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  stepperLabel: { fontSize: 13, fontWeight: 'bold', color: '#1b5e20' },
+  stepperControls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepperBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#1b5e20', alignItems: 'center', justifyContent: 'center' },
+  stepperVal: { fontSize: 15, fontWeight: 'bold', color: '#111', minWidth: 46, textAlign: 'center' },
+  hashProofPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fff', borderWidth: 1, borderColor: '#81c784', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, alignSelf: 'flex-start', marginVertical: 4 },
+  hashProofText: { fontSize: 11, fontWeight: 'bold', color: '#1b5e20' },
+  grievanceTrackCard: { marginTop: 10, backgroundColor: '#fff', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: '#cbd5e1' },
+  grievanceTrackTitle: { fontSize: 12, fontWeight: 'bold', color: '#1e293b' },
+  grievanceStatusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  grievanceStatusText: { fontSize: 10, fontWeight: 'bold', color: '#1e293b' },
+  grievanceReplyLine: { fontSize: 12, fontWeight: '600', color: '#01579b', marginTop: 4 },
+  grievanceInboxCard: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, padding: 12, marginTop: 8 },
+  slaPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fef3c7', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8 },
+  geoStatusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1 },
+  geoOnSite: { backgroundColor: '#dcfce7', borderColor: '#86efac' },
+  geoOffSite: { backgroundColor: '#fee2e2', borderColor: '#f87171' },
+  geoUnverified: { backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' },
+  geoStatusText: { fontSize: 11, fontWeight: 'bold' },
+  displayLaunchBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#0f172a', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
+  challanAcceptBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#a5d6a7', borderRadius: 10, padding: 11, marginBottom: 10 },
+  ledgerVerifyBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, marginTop: 10, borderWidth: 1.5 },
+  ledgerIntact: { backgroundColor: '#dcfce7', borderColor: '#2e7d32' },
+  ledgerBroken: { backgroundColor: '#fee2e2', borderColor: '#c62828' },
+  reallocationBanner: { backgroundColor: '#fef3c7', borderWidth: 1.5, borderColor: '#f59e0b', borderRadius: 12, padding: 14, marginBottom: 14 },
+  portabilityVerifyBanner: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#e0f2fe', borderWidth: 1.5, borderColor: '#0284c7', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 },
+  portabilityVerifyText: { color: '#01579b', fontWeight: 'bold', fontSize: 11 },
+  partialVerifyBanner: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#dbeafe', borderWidth: 1.5, borderColor: '#1e40af', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 },
+  partialVerifyText: { color: '#1e40af', fontWeight: 'bold', fontSize: 11 },
+  certSummaryBox: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 12, marginVertical: 10, gap: 6 },
+  certRow: { fontSize: 13, fontWeight: '600', color: '#0f172a' },
+
+  // Full-Screen Shopfront Counter Display Mode
+  displayScreen: { flex: 1, backgroundColor: '#062c14', padding: 24, justifyContent: 'space-between' },
+  displayTopBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.2)', paddingBottom: 16 },
+  displayShopName: { color: '#fff', fontSize: 28, fontWeight: 'bold' },
+  displaySubText: { color: '#a7f3d0', fontSize: 15, marginTop: 4 },
+  displayExitBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
+  displayExitText: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
+  displayCenter: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
+  displayNowLabel: { color: '#86efac', fontSize: 24, fontWeight: 'bold', letterSpacing: 1.5, textAlign: 'center' },
+  displayGiantToken: { color: '#ffffff', fontSize: 136, fontWeight: 'bold', lineHeight: 156, marginVertical: 8 },
+  displayNextText: { color: '#e2e8f0', fontSize: 22, fontWeight: '600', textAlign: 'center' },
+  displayBottomRow: { flexDirection: 'row', gap: 16 },
+  displayStockTile: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: '#34d399', borderRadius: 16, padding: 20, alignItems: 'center' },
+  displayStockLabel: { color: '#a7f3d0', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
+  displayStockVal: { color: '#ffffff', fontSize: 42, fontWeight: 'bold', marginTop: 6 }
 });
