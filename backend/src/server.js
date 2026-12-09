@@ -147,12 +147,80 @@ db.exec(`
     is_portability INTEGER NOT NULL DEFAULT 0,
     dispensed_at TEXT NOT NULL,
     prev_hash TEXT NOT NULL,
-    tx_hash TEXT NOT NULL
+    tx_hash TEXT NOT NULL,
+    witness_card_no TEXT,
+    witness_status TEXT DEFAULT 'PENDING',
+    witness_hash TEXT,
+    witnessed_at TEXT,
+    scale_detected_kg REAL,
+    scale_verified INTEGER NOT NULL DEFAULT 0,
+    scale_proof_photo TEXT
   );
 
   CREATE TABLE IF NOT EXISTS used_qr_nonces_v4 (
     nonce TEXT PRIMARY KEY,
     used_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS audio_tokens_v4 (
+    audio_code TEXT PRIMARY KEY,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    member_name TEXT NOT NULL,
+    rice_kg REAL NOT NULL,
+    ragi_kg REAL NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS hamlet_bundles_v4 (
+    bundle_id TEXT PRIMARY KEY,
+    join_code TEXT UNIQUE NOT NULL,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    hamlet_name TEXT NOT NULL,
+    carrier_name TEXT NOT NULL,
+    carrier_phone TEXT,
+    carrier_photo TEXT,
+    status TEXT NOT NULL DEFAULT 'COLLECTING',
+    master_qr TEXT,
+    created_at TEXT NOT NULL,
+    dispatched_at TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS hamlet_bundle_items_v4 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bundle_id TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    head_name TEXT NOT NULL,
+    head_photo TEXT,
+    rice_kg REAL NOT NULL,
+    ragi_kg REAL NOT NULL,
+    doorstep_pin TEXT NOT NULL,
+    delivery_status TEXT NOT NULL DEFAULT 'JOINED',
+    delivered_at TEXT,
+    UNIQUE(bundle_id, ration_card_no)
+  );
+
+  CREATE TABLE IF NOT EXISTS demand_preferences_v4 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    head_name TEXT NOT NULL,
+    card_type TEXT NOT NULL,
+    member_count INTEGER NOT NULL,
+    preference_type TEXT NOT NULL,
+    requested_rice_kg REAL NOT NULL,
+    requested_ragi_kg REAL NOT NULL,
+    redirect_kg REAL NOT NULL DEFAULT 0,
+    recipient_center TEXT,
+    certificate_id TEXT,
+    cert_hash TEXT,
+    updated_at TEXT NOT NULL,
+    UNIQUE(shop_id, billing_month, ration_card_no)
   );
 `);
 
@@ -168,6 +236,17 @@ try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN rice_dispensed_so_far REAL NOT
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN ragi_dispensed_so_far REAL NOT NULL DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN split_trips_count INTEGER NOT NULL DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN last_tx_hash TEXT'); } catch {}
+try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_detected_kg REAL'); } catch {}
+try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_verified INTEGER NOT NULL DEFAULT 0'); } catch {}
+try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_proof_photo TEXT'); } catch {}
+
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN witness_card_no TEXT'); } catch {}
+try { db.exec("ALTER TABLE ledger_chain_v4 ADD COLUMN witness_status TEXT DEFAULT 'PENDING'"); } catch {}
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN witness_hash TEXT'); } catch {}
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN witnessed_at TEXT'); } catch {}
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN scale_detected_kg REAL'); } catch {}
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN scale_verified INTEGER NOT NULL DEFAULT 0'); } catch {}
+try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN scale_proof_photo TEXT'); } catch {}
 
 try { db.exec('ALTER TABLE shops_v4 ADD COLUMN stock_verified_by_godown INTEGER NOT NULL DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE shops_v4 ADD COLUMN last_challan_id TEXT'); } catch {}
@@ -216,17 +295,64 @@ function computeLedgerTxHash(prevHash, shopId, month, rc, collectedBy, riceKg, r
   return crypto.createHash('sha256').update(material).digest('hex');
 }
 
-function appendToLedgerChain({ shopId, billingMonth, rationCardNo, collectedBy, riceKg, ragiKg, isPortability, dispensedAt }) {
+function generateDtmfAudioCode() {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const bodyNum = crypto.randomInt(10000000, 99999999);
+    const check = String(bodyNum % 97).padStart(2, '0');
+    const code = `${bodyNum}${check}`;
+    const exists = db.prepare('SELECT audio_code FROM audio_tokens_v4 WHERE audio_code = ?').get(code);
+    if (!exists) return code;
+  }
+  const fallbackBody = Date.now() % 90000000 + 10000000;
+  return `${fallbackBody}${String(fallbackBody % 97).padStart(2, '0')}`;
+}
+
+function isValidDtmfAudioCode(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length !== 10) return false;
+  const body = Number(digits.slice(0, 8));
+  const check = Number(digits.slice(8, 10));
+  return body % 97 === check;
+}
+
+function appendToLedgerChain({
+  shopId,
+  billingMonth,
+  rationCardNo,
+  collectedBy,
+  riceKg,
+  ragiKg,
+  isPortability,
+  dispensedAt,
+  scaleDetectedKg = null,
+  scaleVerified = 0,
+  scaleProofPhoto = null
+}) {
   const latest = db.prepare('SELECT tx_hash FROM ledger_chain_v4 ORDER BY seq_no DESC LIMIT 1').get();
   const prevHash = latest ? latest.tx_hash : GENESIS_HASH;
   const txHash = computeLedgerTxHash(prevHash, shopId, billingMonth, rationCardNo, collectedBy, riceKg, ragiKg, dispensedAt);
-  db.prepare(`
+  const info = db.prepare(`
     INSERT INTO ledger_chain_v4 (
       shop_id, billing_month, ration_card_no, collected_by, rice_kg, ragi_kg,
-      is_portability, dispensed_at, prev_hash, tx_hash
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(shopId, billingMonth, rationCardNo, collectedBy, Number(riceKg), Number(ragiKg), isPortability ? 1 : 0, dispensedAt, prevHash, txHash);
-  return { prevHash, txHash, txHashShort: txHash.slice(0, 12) };
+      is_portability, dispensed_at, prev_hash, tx_hash,
+      scale_detected_kg, scale_verified, scale_proof_photo
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    shopId,
+    billingMonth,
+    rationCardNo,
+    collectedBy,
+    Number(riceKg),
+    Number(ragiKg),
+    isPortability ? 1 : 0,
+    dispensedAt,
+    prevHash,
+    txHash,
+    scaleDetectedKg !== null && Number.isFinite(Number(scaleDetectedKg)) ? Number(scaleDetectedKg) : null,
+    scaleVerified ? 1 : 0,
+    sanitizePhoto(scaleProofPhoto)
+  );
+  return { seqNo: Number(info.lastInsertRowid), prevHash, txHash, txHashShort: txHash.slice(0, 12) };
 }
 
 // Persistent Ed25519 signing keypair
@@ -774,12 +900,31 @@ app.post('/api/inspector/overview', (req, res) => {
       surplusStockShops.push({ shopId: shop.shop_id, shopName: shop.shop_name, riceRem, ricePct: Math.round(riceRatio * 100) });
     }
 
+    const witnessStats = db.prepare(`
+      SELECT
+        COUNT(*) AS totalEntries,
+        SUM(CASE WHEN witness_status = 'CONFIRMED' THEN 1 ELSE 0 END) AS confirmedCount,
+        SUM(CASE WHEN witness_status = 'DISPUTED' THEN 1 ELSE 0 END) AS disputedCount
+      FROM ledger_chain_v4
+      WHERE shop_id = ? AND billing_month = ?
+    `).get(shop.shop_id, month);
+
+    const witnessConfirmedCount = witnessStats.confirmedCount || 0;
+    const witnessDisputedCount = witnessStats.disputedCount || 0;
+    const totalChainEntries = witnessStats.totalEntries || 0;
+    const witnessCoveragePercent = totalChainEntries > 0
+      ? Math.round(((witnessConfirmedCount + witnessDisputedCount) / totalChainEntries) * 100)
+      : 0;
+
     const anomalies = [];
     if (transparency.lessWeightCount > 0) {
       anomalies.push(`Weight Shortage Reports (${transparency.lessWeightCount})`);
     }
     if (transparency.extraMoneyCount > 0) {
       anomalies.push(`Extra Money Reports (${transparency.extraMoneyCount})`);
+    }
+    if (witnessDisputedCount > 0) {
+      anomalies.push(`Peer Witness Disputes (${witnessDisputedCount})`);
     }
     if (riceRatio < 0.15) {
       anomalies.push('Critical Low Rice Stock (<15%)');
@@ -806,6 +951,9 @@ app.post('/api/inspector/overview', (req, res) => {
       expectedClosingRice,
       recordedRemainingRice,
       reconciled,
+      witnessConfirmedCount,
+      witnessDisputedCount,
+      witnessCoveragePercent,
       transparency,
       anomalies
     };
@@ -851,6 +999,20 @@ app.post('/api/inspector/overview', (req, res) => {
     LIMIT 10
   `).all(month);
 
+  const hamletBundles = db.prepare(`
+    SELECT b.*, s.shop_name,
+      (SELECT COUNT(*) FROM hamlet_bundle_items_v4 i WHERE i.bundle_id = b.bundle_id) AS householdCount,
+      (SELECT COUNT(*) FROM hamlet_bundle_items_v4 i WHERE i.bundle_id = b.bundle_id AND i.delivery_status = 'IN_TRANSIT') AS inTransitCount,
+      (SELECT COUNT(*) FROM hamlet_bundle_items_v4 i WHERE i.bundle_id = b.bundle_id AND i.delivery_status = 'DOORSTEP_DELIVERED') AS deliveredCount,
+      (SELECT COALESCE(SUM(rice_kg), 0) FROM hamlet_bundle_items_v4 i WHERE i.bundle_id = b.bundle_id) AS totalRiceKg,
+      (SELECT COALESCE(SUM(ragi_kg), 0) FROM hamlet_bundle_items_v4 i WHERE i.bundle_id = b.bundle_id) AS totalRagiKg
+    FROM hamlet_bundles_v4 b
+    LEFT JOIN shops_v4 s ON s.shop_id = b.shop_id
+    WHERE b.billing_month = ?
+    ORDER BY b.created_at DESC
+    LIMIT 15
+  `).all(month);
+
   const overallTransparencyPercent = aggRatings > 0 ? Math.round((aggExact / aggRatings) * 100) : 100;
 
   res.json({
@@ -868,7 +1030,8 @@ app.post('/api/inspector/overview', (req, res) => {
     shops: shopsOverview,
     reallocationSuggestions,
     grievances,
-    recentChallans
+    recentChallans,
+    hamletBundles
   });
 });
 
@@ -1479,9 +1642,9 @@ app.post('/api/auth/issue-qr', (req, res) => {
   });
 });
 
-// Scan & Verify Beneficiary QR Pass (Split-Trip + Portability + Hash-Chain Ledger)
+// Scan & Verify Beneficiary QR Pass (Split-Trip + Portability + Optical Scale Proof + Hash-Chain Ledger)
 app.post('/api/dealer/scan-qr', (req, res) => {
-  const { pin, biometricVerified, qrString } = req.body;
+  const { pin, biometricVerified, qrString, scaleDetectedKg, scaleVerified, scaleProofPhoto } = req.body;
   const shopId = resolveShopId(req);
   const shop = verifyOwnerAuth(shopId, pin, biometricVerified);
   if (!shop) {
@@ -1563,6 +1726,11 @@ app.post('/api/dealer/scan-qr', (req, res) => {
     ? `${payload.mem} (Proxy: ${proxyHelperName})`
     : payload.mem;
   const isPortability = booking.is_portability === 1 || Boolean(payload.port);
+  const safeScalePhoto = sanitizePhoto(scaleProofPhoto);
+  const parsedScaleKg = scaleDetectedKg !== undefined && scaleDetectedKg !== null && Number.isFinite(Number(scaleDetectedKg))
+    ? Number(scaleDetectedKg)
+    : null;
+  const scaleVerFlag = scaleVerified || parsedScaleKg !== null ? 1 : 0;
 
   // Append to Tamper-Proof SHA-256 Hash-Chained Ledger
   const chainEntry = appendToLedgerChain({
@@ -1573,7 +1741,10 @@ app.post('/api/dealer/scan-qr', (req, res) => {
     riceKg: tripRice,
     ragiKg: tripRagi,
     isPortability,
-    dispensedAt
+    dispensedAt,
+    scaleDetectedKg: parsedScaleKg,
+    scaleVerified: scaleVerFlag,
+    scaleProofPhoto: safeScalePhoto
   });
 
   if (payload.nonce) {
@@ -1585,9 +1756,23 @@ app.post('/api/dealer/scan-qr', (req, res) => {
     SET status = ?, dealer_verified = 1, collected_by = ?, dispensed_at = ?,
         rice_dispensed_so_far = ?, ragi_dispensed_so_far = ?,
         split_trips_count = COALESCE(split_trips_count, 0) + 1,
-        last_tx_hash = ?
+        last_tx_hash = ?,
+        scale_detected_kg = COALESCE(?, scale_detected_kg),
+        scale_verified = CASE WHEN ? = 1 THEN 1 ELSE scale_verified END,
+        scale_proof_photo = COALESCE(?, scale_proof_photo)
     WHERE booking_id = ?
-  `).run(nextStatus, collectedByLabel, dispensedAt, newRiceDispensed, newRagiDispensed, chainEntry.txHash, booking.booking_id);
+  `).run(
+    nextStatus,
+    collectedByLabel,
+    dispensedAt,
+    newRiceDispensed,
+    newRagiDispensed,
+    chainEntry.txHash,
+    parsedScaleKg,
+    scaleVerFlag,
+    safeScalePhoto,
+    booking.booking_id
+  );
 
   db.prepare(`
     UPDATE shops_v4
@@ -1606,6 +1791,7 @@ app.post('/api/dealer/scan-qr', (req, res) => {
     session,
     receipt: {
       receiptId: `RCPT-${booking.token_number}-${Date.now().toString().slice(-5)}`,
+      seqNo: chainEntry.seqNo,
       shopId,
       shopName: session.shop_name,
       homeShopId: booking.home_shop_id || shopId,
@@ -1631,8 +1817,820 @@ app.post('/api/dealer/scan-qr', (req, res) => {
       status: nextStatus,
       txHash: chainEntry.txHash,
       txHashShort: chainEntry.txHashShort,
+      scaleDetectedKg: parsedScaleKg,
+      scaleVerified: scaleVerFlag === 1,
+      scaleProofPhoto: safeScalePhoto,
       dispensedAt
     }
+  });
+});
+
+// Phase 6 #2: Attach Optical Scale Weight & Photo Proof post-scan without blocking queue
+app.post('/api/dealer/attach-scale-proof', (req, res) => {
+  const { pin, biometricVerified, billingMonth, rationCardNo, seqNo, scaleDetectedKg, scaleProofPhoto } = req.body;
+  const shopId = resolveShopId(req);
+  const shop = verifyOwnerAuth(shopId, pin, biometricVerified);
+  if (!shop) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric shift unlock required.' });
+  }
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+  const parsedKg = Number.isFinite(Number(scaleDetectedKg)) && String(scaleDetectedKg ?? '').trim() !== ''
+    ? Number(Number(scaleDetectedKg).toFixed(2))
+    : null;
+  const safePhoto = sanitizePhoto(scaleProofPhoto);
+
+  if (!rc || (parsedKg === null && !safePhoto)) {
+    return res.status(400).json({ error: 'Provide scale weight (kg) or captured scale photo.' });
+  }
+
+  db.prepare(`
+    UPDATE bookings_v4
+    SET scale_detected_kg = COALESCE(?, scale_detected_kg),
+        scale_verified = 1,
+        scale_proof_photo = COALESCE(?, scale_proof_photo)
+    WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).run(parsedKg, safePhoto, shopId, month, rc);
+
+  if (seqNo) {
+    db.prepare(`
+      UPDATE ledger_chain_v4
+      SET scale_detected_kg = COALESCE(?, scale_detected_kg),
+          scale_verified = 1,
+          scale_proof_photo = COALESCE(?, scale_proof_photo)
+      WHERE seq_no = ? AND shop_id = ?
+    `).run(parsedKg, safePhoto, Number(seqNo), shopId);
+  } else {
+    const latestSeq = db.prepare(`
+      SELECT seq_no FROM ledger_chain_v4
+      WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+      ORDER BY seq_no DESC LIMIT 1
+    `).get(shopId, month, rc);
+    if (latestSeq) {
+      db.prepare(`
+        UPDATE ledger_chain_v4
+        SET scale_detected_kg = COALESCE(?, scale_detected_kg),
+            scale_verified = 1,
+            scale_proof_photo = COALESCE(?, scale_proof_photo)
+        WHERE seq_no = ?
+      `).run(parsedKg, safePhoto, latestSeq.seq_no);
+    }
+  }
+
+  res.json({
+    attached: true,
+    scaleDetectedKg: parsedKg,
+    scaleVerified: true,
+    scaleProofPhoto: safePhoto
+  });
+});
+
+// Phase 6 #1: Queue-as-a-Witness ("Human Consensus" Peer Verification)
+app.get('/api/witness/pending/:rationCardNo', (req, res) => {
+  const shopId = resolveShopId(req);
+  const rc = String(req.params.rationCardNo || '').trim().toUpperCase();
+  const month = req.query.month || '2026-12';
+
+  const myBooking = db.prepare(`
+    SELECT token_number, status FROM bookings_v4
+    WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(shopId, month, rc);
+
+  if (!myBooking) {
+    return res.json({ pendingWitness: null });
+  }
+
+  // First check immediately preceding token (token_number - 1), then fallback to most recent pending within 30 mins
+  const cutoffIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  let candidate = null;
+
+  if (Number(myBooking.token_number) > 1) {
+    candidate = db.prepare(`
+      SELECT l.seq_no, l.ration_card_no, l.rice_kg, l.ragi_kg, l.dispensed_at,
+             b.token_number, b.head_name
+      FROM ledger_chain_v4 l
+      JOIN bookings_v4 b ON b.shop_id = l.shop_id AND b.billing_month = l.billing_month AND b.ration_card_no = l.ration_card_no
+      WHERE l.shop_id = ? AND l.billing_month = ? AND b.token_number = ?
+        AND l.ration_card_no != ? AND COALESCE(l.witness_status, 'PENDING') = 'PENDING'
+      ORDER BY l.seq_no DESC LIMIT 1
+    `).get(shopId, month, Number(myBooking.token_number) - 1, rc);
+  }
+
+  if (!candidate) {
+    candidate = db.prepare(`
+      SELECT l.seq_no, l.ration_card_no, l.rice_kg, l.ragi_kg, l.dispensed_at,
+             b.token_number, b.head_name
+      FROM ledger_chain_v4 l
+      JOIN bookings_v4 b ON b.shop_id = l.shop_id AND b.billing_month = l.billing_month AND b.ration_card_no = l.ration_card_no
+      WHERE l.shop_id = ? AND l.billing_month = ? AND l.ration_card_no != ?
+        AND COALESCE(l.witness_status, 'PENDING') = 'PENDING'
+        AND l.dispensed_at >= ?
+      ORDER BY l.seq_no DESC LIMIT 1
+    `).get(shopId, month, rc, cutoffIso);
+  }
+
+  if (!candidate) {
+    return res.json({ pendingWitness: null });
+  }
+
+  res.json({
+    pendingWitness: {
+      seqNo: candidate.seq_no,
+      targetToken: candidate.token_number,
+      targetHeadName: candidate.head_name,
+      riceKg: candidate.rice_kg,
+      ragiKg: candidate.ragi_kg,
+      dispensedAt: candidate.dispensed_at
+    }
+  });
+});
+
+app.post('/api/witness/confirm', (req, res) => {
+  const { seqNo, witnessCardNo, billingMonth, confirmed } = req.body;
+  const shopId = resolveShopId(req);
+  const wrc = String(witnessCardNo || '').trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+
+  if (!seqNo || !wrc || typeof confirmed !== 'boolean') {
+    return res.status(400).json({ error: 'seqNo, witnessCardNo, and confirmed (boolean) are required.' });
+  }
+
+  const witnessBooking = db.prepare(`
+    SELECT booking_id FROM bookings_v4
+    WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(shopId, month, wrc);
+  if (!witnessBooking) {
+    return res.status(403).json({ error: 'Only citizens with an active booking at this shop can act as a peer witness.' });
+  }
+
+  const entry = db.prepare('SELECT * FROM ledger_chain_v4 WHERE seq_no = ? AND shop_id = ?').get(Number(seqNo), shopId);
+  if (!entry) {
+    return res.status(404).json({ error: 'Ledger entry not found for witness co-signature.' });
+  }
+  if (entry.ration_card_no === wrc) {
+    return res.status(403).json({ error: 'Self-witnessing is not permitted.' });
+  }
+  if (entry.witness_status && entry.witness_status !== 'PENDING') {
+    return res.status(409).json({ error: 'This delivery has already been peer-witnessed.' });
+  }
+
+  const status = confirmed ? 'CONFIRMED' : 'DISPUTED';
+  const now = new Date().toISOString();
+  const witnessHash = crypto
+    .createHash('sha256')
+    .update(`${entry.tx_hash}|${wrc}|${status}|${now}`)
+    .digest('hex');
+
+  db.prepare(`
+    UPDATE ledger_chain_v4
+    SET witness_card_no = ?, witness_status = ?, witness_hash = ?, witnessed_at = ?
+    WHERE seq_no = ?
+  `).run(wrc, status, witnessHash, now, entry.seq_no);
+
+  res.json({
+    recorded: true,
+    seqNo: entry.seq_no,
+    witnessStatus: status,
+    witnessHashShort: witnessHash.slice(0, 12)
+  });
+});
+
+// Phase 6 #3: "Ration-Over-Sound" (GSM-Safe 10-Digit DTMF Audio-Modulated Tokens for Keypad Phones)
+app.post('/api/auth/issue-audio-token', (req, res) => {
+  const { rationCardNo, billingMonth, memberName, requestedRiceKg, requestedRagiKg, livenessPassed } = req.body;
+  const shopId = resolveShopId(req);
+  if (!livenessPassed) {
+    return res.status(400).json({ error: 'Face verification is required before generating an audio token.' });
+  }
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const month = billingMonth || '2026-12';
+
+  const booking = db.prepare('SELECT * FROM bookings_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?').get(shopId, month, rc);
+  if (!booking) {
+    return res.status(400).json({ error: 'Book your 5-minute ration slot first before generating an audio token.' });
+  }
+
+  const remainingRice = Math.max(0, Number(booking.rice_kg || 0) - Number(booking.rice_dispensed_so_far || 0));
+  const remainingRagi = Math.max(0, Number(booking.ragi_kg || 0) - Number(booking.ragi_dispensed_so_far || 0));
+  if (booking.status === 'DISPENSED' || (remainingRice <= 0 && remainingRagi <= 0)) {
+    return res.status(409).json({ error: 'Ration has already been fully collected for this month.' });
+  }
+
+  const tripRice =
+    requestedRiceKg !== undefined && requestedRiceKg !== null && String(requestedRiceKg).trim() !== ''
+      ? Math.max(0, Math.min(remainingRice, Number(requestedRiceKg)))
+      : remainingRice;
+  const tripRagi =
+    requestedRagiKg !== undefined && requestedRagiKg !== null && String(requestedRagiKg).trim() !== ''
+      ? Math.max(0, Math.min(remainingRagi, Number(requestedRagiKg)))
+      : remainingRagi;
+
+  if (tripRice <= 0 && tripRagi <= 0) {
+    return res.status(400).json({ error: 'Requested Rice/Ragi weight must be greater than 0 kg.' });
+  }
+
+  const audioCode = generateDtmfAudioCode();
+  const expiresAtMs = Date.now() + 15 * 60 * 1000; // 15 minutes
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO audio_tokens_v4 (
+      audio_code, shop_id, billing_month, ration_card_no, member_name,
+      rice_kg, ragi_kg, expires_at, used, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+  `).run(
+    audioCode,
+    shopId,
+    month,
+    rc,
+    String(memberName || booking.head_name).trim(),
+    tripRice,
+    tripRagi,
+    expiresAtMs,
+    now
+  );
+
+  res.json({
+    audioCode,
+    expiresAt: new Date(expiresAtMs).toISOString(),
+    riceKg: tripRice,
+    ragiKg: tripRagi
+  });
+});
+
+app.post('/api/dealer/redeem-audio-token', (req, res) => {
+  const { pin, biometricVerified, audioCode } = req.body;
+  const shopId = resolveShopId(req);
+  const shop = verifyOwnerAuth(shopId, pin, biometricVerified);
+  if (!shop) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric shift unlock required.' });
+  }
+
+  const cleanCode = String(audioCode || '').replace(/\D/g, '');
+  if (!isValidDtmfAudioCode(cleanCode)) {
+    return res.status(400).json({ error: 'Invalid 10-digit DTMF Audio Code checksum. Please re-listen or re-enter.' });
+  }
+
+  const tokenRow = db.prepare('SELECT * FROM audio_tokens_v4 WHERE audio_code = ?').get(cleanCode);
+  if (!tokenRow) {
+    return res.status(404).json({ error: 'Audio token not found.' });
+  }
+  if (tokenRow.shop_id !== shopId) {
+    return res.status(403).json({ error: `Wrong Fair Price Shop: Audio token was issued for ${tokenRow.shop_id}.` });
+  }
+  if (tokenRow.used === 1) {
+    return res.status(409).json({ error: 'Duplicate blocked: This DTMF audio token was already redeemed.' });
+  }
+  if (Date.now() > Number(tokenRow.expires_at)) {
+    return res.status(410).json({ error: 'This 15-minute DTMF audio token has expired. Generate a fresh code.' });
+  }
+
+  const booking = db.prepare(`
+    SELECT * FROM bookings_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(shopId, tokenRow.billing_month, tokenRow.ration_card_no);
+  if (!booking) {
+    return res.status(404).json({ error: 'Linked ration slot booking not found.' });
+  }
+
+  const remRice = Math.max(0, Number(booking.rice_kg || 0) - Number(booking.rice_dispensed_so_far || 0));
+  const remRagi = Math.max(0, Number(booking.ragi_kg || 0) - Number(booking.ragi_dispensed_so_far || 0));
+  if (booking.status === 'DISPENSED' || (remRice <= 0 && remRagi <= 0)) {
+    return res.status(409).json({ error: 'Ration quota already fully collected for this month.' });
+  }
+
+  const tripRice = Math.max(0, Math.min(remRice, Number(tokenRow.rice_kg)));
+  const tripRagi = Math.max(0, Math.min(remRagi, Number(tokenRow.ragi_kg)));
+  const newRiceDisp = Number((Number(booking.rice_dispensed_so_far || 0) + tripRice).toFixed(2));
+  const newRagiDisp = Number((Number(booking.ragi_dispensed_so_far || 0) + tripRagi).toFixed(2));
+  const remRiceAfter = Math.max(0, Number((Number(booking.rice_kg || 0) - newRiceDisp).toFixed(2)));
+  const remRagiAfter = Math.max(0, Number((Number(booking.ragi_kg || 0) - newRagiDisp).toFixed(2)));
+  const isCompleted = remRiceAfter <= 0 && remRagiAfter <= 0;
+  const nextStatus = isCompleted ? 'DISPENSED' : 'PARTIAL';
+  const dispensedAt = new Date().toISOString();
+
+  db.prepare('UPDATE audio_tokens_v4 SET used = 1 WHERE audio_code = ?').run(cleanCode);
+
+  const chainEntry = appendToLedgerChain({
+    shopId,
+    billingMonth: tokenRow.billing_month,
+    rationCardNo: booking.ration_card_no,
+    collectedBy: `${tokenRow.member_name} (DTMF Audio)`,
+    riceKg: tripRice,
+    ragiKg: tripRagi,
+    isPortability: booking.is_portability === 1,
+    dispensedAt
+  });
+
+  db.prepare(`
+    UPDATE bookings_v4
+    SET status = ?, dealer_verified = 1, collected_by = ?, dispensed_at = ?,
+        rice_dispensed_so_far = ?, ragi_dispensed_so_far = ?,
+        split_trips_count = COALESCE(split_trips_count, 0) + 1,
+        last_tx_hash = ?
+    WHERE booking_id = ?
+  `).run(nextStatus, `${tokenRow.member_name} (DTMF Audio)`, dispensedAt, newRiceDisp, newRagiDisp, chainEntry.txHash, booking.booking_id);
+
+  db.prepare(`
+    UPDATE shops_v4
+    SET current_serving_token = CASE WHEN ? > current_serving_token THEN ? ELSE current_serving_token END,
+        rice_stock_remaining_kg = MAX(0, rice_stock_remaining_kg - ?),
+        ragi_stock_remaining_kg = MAX(0, ragi_stock_remaining_kg - ?),
+        updated_at = ?
+    WHERE shop_id = ?
+  `).run(booking.token_number, booking.token_number, tripRice, tripRagi, dispensedAt, shopId);
+
+  const session = sanitizeShop(getShopRow(shopId));
+  const beneficiaryPhoto = booking.collector_photo || booking.head_photo || null;
+
+  res.json({
+    valid: true,
+    session,
+    receipt: {
+      receiptId: `DTMF-${booking.token_number}-${Date.now().toString().slice(-5)}`,
+      seqNo: chainEntry.seqNo,
+      authChannel: 'AUDIO_DTMF_KEYPAD',
+      shopId,
+      shopName: session.shop_name,
+      homeShopId: booking.home_shop_id || shopId,
+      isPortability: booking.is_portability === 1,
+      rationCardNo: booking.ration_card_no,
+      cardType: booking.card_type,
+      headName: booking.head_name,
+      beneficiaryName: tokenRow.member_name,
+      collectedBy: `${tokenRow.member_name} (DTMF Audio)`,
+      dealerVerified: true,
+      isProxy: false,
+      proxyName: null,
+      photo: beneficiaryPhoto,
+      beneficiaryPhoto,
+      proxyPhoto: null,
+      tokenNumber: booking.token_number,
+      slotTime: `${booking.slot_start} - ${booking.slot_end}`,
+      riceKg: tripRice,
+      ragiKg: tripRagi,
+      remainingRiceKg: remRiceAfter,
+      remainingRagiKg: remRagiAfter,
+      isPartial: !isCompleted,
+      status: nextStatus,
+      txHash: chainEntry.txHash,
+      txHashShort: chainEntry.txHashShort,
+      dispensedAt
+    }
+  });
+});
+
+// Phase 6 #4: Grama-Mitra "Hamlet Bundle QR" (Collective Last-Mile Pickup for Remote Villages)
+app.post('/api/hamlet/create', (req, res) => {
+  const { billingMonth, hamletName, carrierName, carrierPhone, carrierPhoto } = req.body;
+  const shopId = resolveShopId(req);
+  const cleanHamlet = String(hamletName || '').trim();
+  const cleanCarrier = String(carrierName || '').trim();
+  if (!cleanHamlet || !cleanCarrier) {
+    return res.status(400).json({ error: 'Hamlet / Village Name and Volunteer Carrier Name are required.' });
+  }
+  const shop = getShopRow(shopId);
+  if (!shop) {
+    return res.status(404).json({ error: `Fair Price Shop ${shopId} not found.` });
+  }
+
+  const month = billingMonth || '2026-12';
+  const bundleId = `BND-${Date.now()}-${crypto.randomInt(100, 999)}`;
+  let joinCode = `HML-${crypto.randomInt(1000, 9999)}`;
+  while (db.prepare('SELECT bundle_id FROM hamlet_bundles_v4 WHERE join_code = ?').get(joinCode)) {
+    joinCode = `HML-${crypto.randomInt(1000, 9999)}`;
+  }
+
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO hamlet_bundles_v4 (
+      bundle_id, join_code, shop_id, billing_month, hamlet_name, carrier_name,
+      carrier_phone, carrier_photo, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'COLLECTING', ?)
+  `).run(
+    bundleId,
+    joinCode,
+    shopId,
+    month,
+    cleanHamlet,
+    cleanCarrier,
+    carrierPhone ? String(carrierPhone).trim() : null,
+    sanitizePhoto(carrierPhoto),
+    now
+  );
+
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE bundle_id = ?').get(bundleId);
+  res.status(201).json({ bundle });
+});
+
+app.post('/api/hamlet/join', (req, res) => {
+  const { joinCode, rationCardNo, headName, headPhoto, cardType, memberCount, billingMonth, livenessPassed } = req.body;
+  if (!livenessPassed) {
+    return res.status(400).json({ error: 'Face verification is required to join a Hamlet Collective Pickup.' });
+  }
+  const code = String(joinCode || '').trim().toUpperCase();
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  if (!code || !rc || !String(headName || '').trim()) {
+    return res.status(400).json({ error: 'Join Code, Ration Card Number, and Head of Family Name are required.' });
+  }
+
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE join_code = ?').get(code);
+  if (!bundle) {
+    return res.status(404).json({ error: `Hamlet Pickup Group ${code} not found.` });
+  }
+  if (bundle.status !== 'COLLECTING') {
+    return res.status(409).json({ error: `Hamlet Pickup Group ${code} is already ${bundle.status} and closed to new members.` });
+  }
+
+  const month = billingMonth || bundle.billing_month || '2026-12';
+  // Ensure household has a booking at bundle's shop (auto-books if not booked & not already dispensed)
+  let booking = db.prepare(`
+    SELECT * FROM bookings_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(bundle.shop_id, month, rc);
+
+  if (!booking) {
+    try {
+      const bookRes = bookNextSlotTx({
+        shopId: bundle.shop_id,
+        homeShopId: bundle.shop_id,
+        rationCardNo: rc,
+        cardType: cardType || 'BPL',
+        headName: String(headName).trim(),
+        headPhoto: headPhoto || null,
+        memberCount: Math.max(1, Number(memberCount) || 1),
+        billingMonth: month
+      });
+      booking = bookRes.booking;
+    } catch (err) {
+      return res.status(err.statusCode || 400).json({ error: err.message });
+    }
+  } else if (booking.status === 'DISPENSED') {
+    return res.status(409).json({ error: 'Ration has already been collected for this household this month.' });
+  }
+
+  const remRice = Math.max(0, Number(booking.rice_kg || 0) - Number(booking.rice_dispensed_so_far || 0));
+  const remRagi = Math.max(0, Number(booking.ragi_kg || 0) - Number(booking.ragi_dispensed_so_far || 0));
+
+  const existingItem = db.prepare(`
+    SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ? AND ration_card_no = ?
+  `).get(bundle.bundle_id, rc);
+  if (existingItem) {
+    return res.json({ bundle, item: existingItem, doorstepPin: existingItem.doorstep_pin });
+  }
+
+  const doorstepPin = String(crypto.randomInt(1000, 9999));
+  db.prepare(`
+    INSERT INTO hamlet_bundle_items_v4 (
+      bundle_id, ration_card_no, head_name, head_photo, rice_kg, ragi_kg, doorstep_pin, delivery_status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'JOINED')
+  `).run(bundle.bundle_id, rc, String(headName).trim(), sanitizePhoto(headPhoto) || booking.head_photo || null, remRice, remRagi, doorstepPin);
+
+  const item = db.prepare('SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ? AND ration_card_no = ?').get(bundle.bundle_id, rc);
+  res.json({ bundle, item, doorstepPin });
+});
+
+app.get('/api/hamlet/status/:joinCode', (req, res) => {
+  const code = String(req.params.joinCode || '').trim().toUpperCase();
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE join_code = ?').get(code);
+  if (!bundle) {
+    return res.status(404).json({ error: `Hamlet Pickup Group ${code} not found.` });
+  }
+  // Mask doorstep_pin so only the owning household knows their private delivery PIN
+  const items = db.prepare(`
+    SELECT id, bundle_id, ration_card_no, head_name, head_photo, rice_kg, ragi_kg,
+           delivery_status, delivered_at
+    FROM hamlet_bundle_items_v4
+    WHERE bundle_id = ?
+    ORDER BY id ASC
+  `).all(bundle.bundle_id);
+
+  const totalRiceKg = items.reduce((acc, i) => acc + Number(i.rice_kg || 0), 0);
+  const totalRagiKg = items.reduce((acc, i) => acc + Number(i.ragi_kg || 0), 0);
+  res.json({ bundle, items, totalRiceKg, totalRagiKg });
+});
+
+app.post('/api/hamlet/issue-bundle-qr', (req, res) => {
+  const { joinCode } = req.body;
+  const code = String(joinCode || '').trim().toUpperCase();
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE join_code = ?').get(code);
+  if (!bundle) {
+    return res.status(404).json({ error: `Hamlet Pickup Group ${code} not found.` });
+  }
+  const items = db.prepare('SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ?').all(bundle.bundle_id);
+  if (items.length === 0) {
+    return res.status(400).json({ error: 'At least 1 household must join the hamlet pickup group first.' });
+  }
+
+  const totalRiceKg = Number(items.reduce((acc, i) => acc + Number(i.rice_kg || 0), 0).toFixed(2));
+  const totalRagiKg = Number(items.reduce((acc, i) => acc + Number(i.ragi_kg || 0), 0).toFixed(2));
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+
+  const payload = {
+    t: 'HAMLET_BUNDLE',
+    bid: bundle.bundle_id,
+    jc: bundle.join_code,
+    shop: bundle.shop_id,
+    mo: bundle.billing_month,
+    hamlet: bundle.hamlet_name,
+    carrier: bundle.carrier_name,
+    count: items.length,
+    rice: totalRiceKg,
+    ragi: totalRagiKg,
+    exp: expiresAt
+  };
+  const sig = crypto.sign(null, Buffer.from(JSON.stringify(payload)), keyRow.private_key_pem).toString('base64');
+  const masterQrString = JSON.stringify({ payload, sig });
+
+  db.prepare('UPDATE hamlet_bundles_v4 SET master_qr = ? WHERE bundle_id = ?').run(masterQrString, bundle.bundle_id);
+  res.json({
+    masterQrString,
+    expiresAt: new Date(expiresAt).toISOString(),
+    householdCount: items.length,
+    totalRiceKg,
+    totalRagiKg
+  });
+});
+
+app.post('/api/dealer/scan-bundle-qr', (req, res) => {
+  const { pin, biometricVerified, qrString } = req.body;
+  const shopId = resolveShopId(req);
+  const shop = verifyOwnerAuth(shopId, pin, biometricVerified);
+  if (!shop) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric shift unlock required.' });
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(String(qrString || '').trim());
+  } catch {
+    return res.status(400).json({ error: 'Invalid Master Hamlet Bundle QR format.' });
+  }
+
+  const { payload, sig } = parsed || {};
+  if (!payload || !sig || payload.t !== 'HAMLET_BUNDLE') {
+    return res.status(400).json({ error: 'Malformed Hamlet Bundle QR payload.' });
+  }
+
+  const isValidSig = crypto.verify(
+    null,
+    Buffer.from(JSON.stringify(payload)),
+    keyRow.public_key_pem,
+    Buffer.from(sig, 'base64')
+  );
+  if (!isValidSig) {
+    return res.status(403).json({ error: 'Hamlet Bundle QR signature verification failed.' });
+  }
+  if (String(payload.shop || '').trim().toUpperCase() !== shopId) {
+    return res.status(403).json({ error: `Wrong shop: Bundle is assigned to ${payload.shop}, not ${shopId}.` });
+  }
+  if (Date.now() > Number(payload.exp)) {
+    return res.status(410).json({ error: 'This Hamlet Bundle QR pass has expired.' });
+  }
+
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE bundle_id = ?').get(payload.bid);
+  if (!bundle) {
+    return res.status(404).json({ error: 'Hamlet pickup bundle not found.' });
+  }
+  if (bundle.status !== 'COLLECTING') {
+    return res.status(409).json({ error: `Duplicate blocked: Hamlet bundle ${bundle.join_code} is already ${bundle.status}.` });
+  }
+
+  const items = db.prepare('SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ? ORDER BY id ASC').all(bundle.bundle_id);
+  if (items.length === 0) {
+    return res.status(400).json({ error: 'No households in this hamlet bundle.' });
+  }
+
+  const now = new Date().toISOString();
+  let totalRiceKg = 0;
+  let totalRagiKg = 0;
+  const collectedLabel = `Hamlet Carrier: ${bundle.carrier_name}`;
+
+  const txExec = db.transaction(() => {
+    for (const it of items) {
+      const bk = db.prepare(`
+        SELECT * FROM bookings_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+      `).get(shopId, bundle.billing_month, it.ration_card_no);
+      if (!bk || bk.status === 'DISPENSED') continue;
+
+      const tripRice = Number(it.rice_kg || 0);
+      const tripRagi = Number(it.ragi_kg || 0);
+      totalRiceKg += tripRice;
+      totalRagiKg += tripRagi;
+
+      const chainEntry = appendToLedgerChain({
+        shopId,
+        billingMonth: bundle.billing_month,
+        rationCardNo: it.ration_card_no,
+        collectedBy: collectedLabel,
+        riceKg: tripRice,
+        ragiKg: tripRagi,
+        isPortability: bk.is_portability === 1,
+        dispensedAt: now
+      });
+
+      db.prepare(`
+        UPDATE bookings_v4
+        SET status = 'DISPENSED', dealer_verified = 1, collected_by = ?, dispensed_at = ?,
+            rice_dispensed_so_far = rice_kg, ragi_dispensed_so_far = ragi_kg,
+            split_trips_count = COALESCE(split_trips_count, 0) + 1,
+            last_tx_hash = ?
+        WHERE booking_id = ?
+      `).run(collectedLabel, now, chainEntry.txHash, bk.booking_id);
+    }
+
+    db.prepare(`
+      UPDATE shops_v4
+      SET rice_stock_remaining_kg = MAX(0, rice_stock_remaining_kg - ?),
+          ragi_stock_remaining_kg = MAX(0, ragi_stock_remaining_kg - ?),
+          updated_at = ?
+      WHERE shop_id = ?
+    `).run(totalRiceKg, totalRagiKg, now, shopId);
+
+    db.prepare(`UPDATE hamlet_bundles_v4 SET status = 'IN_TRANSIT', dispatched_at = ? WHERE bundle_id = ?`).run(now, bundle.bundle_id);
+    db.prepare(`UPDATE hamlet_bundle_items_v4 SET delivery_status = 'IN_TRANSIT' WHERE bundle_id = ?`).run(bundle.bundle_id);
+  });
+
+  txExec();
+
+  const updatedBundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE bundle_id = ?').get(bundle.bundle_id);
+  const safeItems = db.prepare(`
+    SELECT id, bundle_id, ration_card_no, head_name, head_photo, rice_kg, ragi_kg, delivery_status, delivered_at
+    FROM hamlet_bundle_items_v4 WHERE bundle_id = ? ORDER BY id ASC
+  `).all(bundle.bundle_id);
+
+  res.json({
+    valid: true,
+    bundle: updatedBundle,
+    items: safeItems,
+    totalRiceKg: Number(totalRiceKg.toFixed(2)),
+    totalRagiKg: Number(totalRagiKg.toFixed(2)),
+    session: sanitizeShop(getShopRow(shopId))
+  });
+});
+
+app.post('/api/hamlet/confirm-doorstep', (req, res) => {
+  const { joinCode, rationCardNo, doorstepPin } = req.body;
+  const code = String(joinCode || '').trim().toUpperCase();
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const pinStr = String(doorstepPin || '').trim();
+
+  const bundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE join_code = ?').get(code);
+  if (!bundle) {
+    return res.status(404).json({ error: `Hamlet Pickup Group ${code} not found.` });
+  }
+
+  const item = db.prepare(`
+    SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ? AND ration_card_no = ?
+  `).get(bundle.bundle_id, rc);
+  if (!item) {
+    return res.status(404).json({ error: `Ration Card ${rc} is not in bundle ${code}.` });
+  }
+  if (item.delivery_status === 'DOORSTEP_DELIVERED') {
+    return res.status(409).json({ error: 'Doorstep delivery already confirmed for this household.' });
+  }
+  if (String(item.doorstep_pin) !== pinStr) {
+    return res.status(401).json({ error: 'Incorrect 4-digit Doorstep Delivery PIN.' });
+  }
+
+  const now = new Date().toISOString();
+  db.prepare(`
+    UPDATE hamlet_bundle_items_v4
+    SET delivery_status = 'DOORSTEP_DELIVERED', delivered_at = ?
+    WHERE id = ?
+  `).run(now, item.id);
+
+  const remaining = db.prepare(`
+    SELECT COUNT(*) AS cnt FROM hamlet_bundle_items_v4
+    WHERE bundle_id = ? AND delivery_status != 'DOORSTEP_DELIVERED'
+  `).get(bundle.bundle_id);
+
+  if (remaining.cnt === 0) {
+    db.prepare(`UPDATE hamlet_bundles_v4 SET status = 'COMPLETED' WHERE bundle_id = ?`).run(bundle.bundle_id);
+  }
+
+  const updatedBundle = db.prepare('SELECT * FROM hamlet_bundles_v4 WHERE bundle_id = ?').get(bundle.bundle_id);
+  res.json({ confirmed: true, bundleStatus: updatedBundle.status, deliveredAt: now });
+});
+
+// Phase 6 #5: Pre-Dispatch Demand Lock & Anganwadi / Govt School Mid-Day Meal Redirect
+app.post('/api/demand/submit', (req, res) => {
+  const { billingMonth, rationCardNo, headName, cardType, memberCount, preferenceType, redirectKg, recipientCenter } = req.body;
+  const shopId = resolveShopId(req);
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const cleanHead = String(headName || '').trim();
+  const allowedTypes = ['STANDARD', 'RAGI_MILLET_SWAP', 'ANGANWADI_REDIRECT'];
+  if (!rc || !cleanHead || !allowedTypes.includes(preferenceType)) {
+    return res.status(400).json({ error: 'Valid ration card, head name, and preference type are required.' });
+  }
+
+  const month = billingMonth || '2026-12';
+  const shop = getShopRow(shopId);
+  const ct = cardType || 'BPL';
+  const memCount = Math.max(1, Number(memberCount) || 1);
+  const baseQuota = calculateQuota(ct, memCount, shop?.commodity_mode || 'RICE_AND_RAGI');
+  const totalPoolKg = baseQuota.riceKg + baseQuota.ragiKg;
+
+  let reqRice = baseQuota.riceKg;
+  let reqRagi = baseQuota.ragiKg;
+  let redirKg = 0;
+  let center = null;
+  let certificateId = null;
+  let certHash = null;
+  const now = new Date().toISOString();
+
+  if (preferenceType === 'RAGI_MILLET_SWAP') {
+    // Shift up to 40% of household grain weight toward local nutrient-rich Ragi
+    const ragiTarget = Math.min(totalPoolKg, Math.max(baseQuota.ragiKg, Math.round(totalPoolKg * 0.4)));
+    reqRagi = ragiTarget;
+    reqRice = Math.max(0, totalPoolKg - ragiTarget);
+  } else if (preferenceType === 'ANGANWADI_REDIRECT') {
+    const maxRedirect = Math.max(1, Math.floor(totalPoolKg * 0.5));
+    redirKg = Math.max(1, Math.min(maxRedirect, Math.round(Number(redirectKg) || 2)));
+    // Deduct redirect from rice portion first
+    const riceAfter = Math.max(0, baseQuota.riceKg - redirKg);
+    const spill = Math.max(0, redirKg - baseQuota.riceKg);
+    reqRice = riceAfter;
+    reqRagi = Math.max(0, baseQuota.ragiKg - spill);
+    center = String(recipientCenter || 'Local Village Anganwadi Kendra').trim();
+    certificateId = `NUTR-${crypto.randomInt(100000, 999999)}`;
+    certHash = crypto
+      .createHash('sha256')
+      .update(`${certificateId}|${shopId}|${month}|${rc}|${redirKg}|${center}|${now}`)
+      .digest('hex');
+  }
+
+  db.prepare(`
+    INSERT INTO demand_preferences_v4 (
+      shop_id, billing_month, ration_card_no, head_name, card_type, member_count,
+      preference_type, requested_rice_kg, requested_ragi_kg, redirect_kg,
+      recipient_center, certificate_id, cert_hash, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(shop_id, billing_month, ration_card_no) DO UPDATE SET
+      head_name = excluded.head_name,
+      card_type = excluded.card_type,
+      member_count = excluded.member_count,
+      preference_type = excluded.preference_type,
+      requested_rice_kg = excluded.requested_rice_kg,
+      requested_ragi_kg = excluded.requested_ragi_kg,
+      redirect_kg = excluded.redirect_kg,
+      recipient_center = excluded.recipient_center,
+      certificate_id = excluded.certificate_id,
+      cert_hash = excluded.cert_hash,
+      updated_at = excluded.updated_at
+  `).run(shopId, month, rc, cleanHead, ct, memCount, preferenceType, reqRice, reqRagi, redirKg, center, certificateId, certHash, now);
+
+  const preference = db.prepare(`
+    SELECT * FROM demand_preferences_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(shopId, month, rc);
+
+  res.json({ preference });
+});
+
+app.get('/api/demand/my-preference/:rationCardNo', (req, res) => {
+  const shopId = resolveShopId(req);
+  const rc = String(req.params.rationCardNo || '').trim().toUpperCase();
+  const month = req.query.month || '2026-12';
+  const preference = db.prepare(`
+    SELECT * FROM demand_preferences_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(shopId, month, rc);
+  res.json({ preference: preference || null });
+});
+
+app.post('/api/inspector/demand-summary', (req, res) => {
+  const { inspectorPin, billingMonth } = req.body;
+  if (!verifyInspectorPin(inspectorPin)) {
+    return res.status(401).json({ error: 'Invalid Taluk Food Inspector Access PIN.' });
+  }
+  const shopId = resolveShopId(req);
+  const month = billingMonth || '2026-12';
+
+  const agg = db.prepare(`
+    SELECT
+      COUNT(*) AS totalHouseholdsLocked,
+      COALESCE(SUM(requested_rice_kg), 0) AS totalRecommendedRiceKg,
+      COALESCE(SUM(requested_ragi_kg), 0) AS totalRecommendedRagiKg,
+      COALESCE(SUM(redirect_kg), 0) AS totalAnganwadiRedirectKg
+    FROM demand_preferences_v4
+    WHERE shop_id = ? AND billing_month = ?
+  `).get(shopId, month);
+
+  const centers = db.prepare(`
+    SELECT recipient_center AS center,
+           COALESCE(SUM(redirect_kg), 0) AS totalKg,
+           COUNT(*) AS contributorCount
+    FROM demand_preferences_v4
+    WHERE shop_id = ? AND billing_month = ? AND redirect_kg > 0
+    GROUP BY recipient_center
+    ORDER BY totalKg DESC
+  `).all(shopId, month);
+
+  res.json({
+    shopId,
+    billingMonth: month,
+    totalHouseholdsLocked: agg.totalHouseholdsLocked || 0,
+    totalRecommendedRiceKg: Number(agg.totalRecommendedRiceKg || 0),
+    totalRecommendedRagiKg: Number(agg.totalRecommendedRagiKg || 0),
+    totalAnganwadiRedirectKg: Number(agg.totalAnganwadiRedirectKg || 0),
+    redirectCenters: centers
   });
 });
 

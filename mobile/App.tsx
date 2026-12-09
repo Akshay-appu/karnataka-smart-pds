@@ -254,7 +254,34 @@ const TEXT = {
     reallocationTitle: 'Taluk Stock Re-allocation Suggestions',
     grievanceQueueTitle: 'Actionable Grievance Ticket Queue',
     markResolvedBtn: 'Mark Resolved',
-    portabilityGuestBadge: 'PORTABILITY / GUEST CARD'
+    portabilityGuestBadge: 'PORTABILITY / GUEST CARD',
+    // Phase 6 Social-Impact Innovations
+    witnessCardTitle: 'Peer Witness Check (Queue Consensus)',
+    witnessConfirmBtn: 'Confirm Full Delivery',
+    witnessDisputeBtn: 'Flag Discrepancy',
+    audioTokenGenBtn: 'Generate Audio Token (For Keypad Phones)',
+    playAudioTokenBtn: 'Play Sound Token (Over Phone Call)',
+    receiveAudioBtn: 'Receive Audio Token (Keypad Phone)',
+    startMicBtn: 'Start Listening (Microphone)',
+    stopMicBtn: 'Stop Listening',
+    redeemAudioBtn: 'Verify & Redeem 10-Digit Audio Token',
+    verifyScaleBtn: 'Verify Scale Weight (Camera)',
+    attachScaleBtn: 'Save Scale Weight Proof',
+    scaleVerifiedTag: 'Scale Verified',
+    hamletCardTitle: 'Grama-Mitra Hamlet Collective Pickup',
+    hamletJoinTab: 'Join Hamlet Pickup',
+    hamletCreateTab: 'Start Hamlet Pickup Group',
+    hamletCreateBtn: 'Create Hamlet Pickup Group',
+    hamletJoinBtn: 'Join Hamlet Group (Face Verified)',
+    hamletIssueQrBtn: 'Generate Master Hamlet Bundle QR',
+    hamletModalTitle: 'Hamlet Collective Pickup Verified',
+    demandCardTitle: 'Pre-Dispatch Allotment Preference & Anganwadi Redirect',
+    demandStandard: 'Standard Allotment',
+    demandRagiSwap: 'Higher Ragi / Millet Swap',
+    demandAnganwadi: 'Redirect Surplus kg to Anganwadi / Govt School',
+    demandSaveBtn: 'Lock Monthly Preference',
+    loadDemandBtn: 'Load Pre-Dispatch Village Demand',
+    hamletTransitTitle: 'Active Hamlet Last-Mile Deliveries'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -399,7 +426,34 @@ const TEXT = {
     reallocationTitle: 'ತಾಲೂಕು ದಾಸ್ತಾನು ಮರು-ಹಂಚಿಕೆ ಸಲಹೆಗಳು',
     grievanceQueueTitle: 'ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕಾದ ದೂರು ಟಿಕೆಟ್‌ಗಳು',
     markResolvedBtn: 'ಪರಿಹರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ',
-    portabilityGuestBadge: 'ಪೋರ್ಟಬಿಲಿಟಿ / ಅತಿಥಿ ಕಾರ್ಡ್'
+    portabilityGuestBadge: 'ಪೋರ್ಟಬಿಲಿಟಿ / ಅತಿಥಿ ಕಾರ್ಡ್',
+    // Phase 6 Social-Impact Innovations
+    witnessCardTitle: 'ಸಹ-ನಾಗರಿಕ ಸಾಕ್ಷಿ ಪರಿಶೀಲನೆ',
+    witnessConfirmBtn: 'ಪೂರ್ಣ ವಿತರಣೆ ದೃಢೀಕರಿಸಿ',
+    witnessDisputeBtn: 'ವ್ಯತ್ಯಾಸ ವರದಿ ಮಾಡಿ',
+    audioTokenGenBtn: 'ಆಡಿಯೋ ಟೋಕನ್ ರಚಿಸಿ (ಕೀಪ್ಯಾಡ್ ಫೋನ್‌ಗಾಗಿ)',
+    playAudioTokenBtn: 'ಧ್ವನಿ ಟೋಕನ್ ಪ್ಲೇ ಮಾಡಿ (ಕರೆ ಮೂಲಕ)',
+    receiveAudioBtn: 'ಆಡಿಯೋ ಟೋಕನ್ ಸ್ವೀಕರಿಸಿ (ಕೀಪ್ಯಾಡ್ ಫೋನ್)',
+    startMicBtn: 'ಆಲಿಸಲು ಪ್ರಾರಂಭಿಸಿ (ಮೈಕ್ರೊಫೋನ್)',
+    stopMicBtn: 'ಆಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ',
+    redeemAudioBtn: '10-ಅಂಕಿಯ ಆಡಿಯೋ ಟೋಕನ್ ದೃಢೀಕರಿಸಿ',
+    verifyScaleBtn: 'ತೂಕದ ಯಂತ್ರ ಪರಿಶೀಲಿಸಿ (ಕ್ಯಾಮೆರಾ)',
+    attachScaleBtn: 'ತೂಕದ ಪುರಾವೆ ಉಳಿಸಿ',
+    scaleVerifiedTag: 'ತೂಕ ದೃಢೀಕೃತ',
+    hamletCardTitle: 'ಗ್ರಾಮ-ಮಿತ್ರ ಹಳ್ಳಿ ಸಾಮೂಹಿಕ ಪಡಿತರ ಸಂಗ್ರಹಣೆ',
+    hamletJoinTab: 'ಹಳ್ಳಿ ಗುಂಪಿಗೆ ಸೇರಿ',
+    hamletCreateTab: 'ಹೊಸ ಹಳ್ಳಿ ಗುಂಪು ಪ್ರಾರಂಭಿಸಿ',
+    hamletCreateBtn: 'ಹಳ್ಳಿ ಸಂಗ್ರಹಣೆ ಗುಂಪು ರಚಿಸಿ',
+    hamletJoinBtn: 'ಹಳ್ಳಿ ಗುಂಪಿಗೆ ಸೇರಿ (ಮುಖ ದೃಢೀಕೃತ)',
+    hamletIssueQrBtn: 'ಮಾಸ್ಟರ್ ಹಳ್ಳಿ ಬಂಡಲ್ QR ರಚಿಸಿ',
+    hamletModalTitle: 'ಹಳ್ಳಿ ಸಾಮೂಹಿಕ ಪಡಿತರ ವಿತರಣೆ ದೃಢೀಕೃತ',
+    demandCardTitle: 'ಮಾಸಿಕ ಧಾನ್ಯ ಆಯ್ಕೆ ಮತ್ತು ಅಂಗನವಾಡಿ ಕೊಡುಗೆ',
+    demandStandard: 'ಪ್ರಮಾಣಿತ ಹಂಚಿಕೆ',
+    demandRagiSwap: 'ಹೆಚ್ಚುವರಿ ರಾಗಿ / ಸಿರಿಧಾನ್ಯ ಬದಲಾವಣೆ',
+    demandAnganwadi: 'ಹೆಚ್ಚುವರಿ ಧಾನ್ಯ ಅಂಗನವಾಡಿ / ಸರ್ಕಾರಿ ಶಾಲೆಗೆ ನೀಡಿ',
+    demandSaveBtn: 'ಮಾಸಿಕ ಆಯ್ಕೆ ಲಾಕ್ ಮಾಡಿ',
+    loadDemandBtn: 'ಗ್ರಾಮದ ಪೂರ್ವ-ಬೇಡಿಕೆ ಲೋಡ್ ಮಾಡಿ',
+    hamletTransitTitle: 'ಸಕ್ರಿಯ ಹಳ್ಳಿ ಕೊನೆಯ-ಮೈಲಿ ವಿತರಣೆಗಳು'
   }
 };
 
@@ -452,6 +506,151 @@ function compressWebImageFile(file: File): Promise<string> {
     reader.onerror = () => reject(new Error('Could not read image file.'));
     reader.readAsDataURL(file);
   });
+}
+
+// Compresses digital weighing scale capture to crisp 320x240 JPEG (~22 KB) for optical proof
+function compressScaleWebImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new (window as any).Image();
+      img.onload = () => {
+        const w = 320;
+        const h = 240;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('Canvas unavailable'));
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        const scale = Math.max(w / img.width, h / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        resolve(canvas.toDataURL('image/jpeg', 0.74));
+      };
+      img.onerror = () => reject(new Error('Could not decode scale image.'));
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => reject(new Error('Could not read scale image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Lazily loads Tesseract.js v5 from CDN only when user invokes OCR (zero static bundle bloat)
+function loadTesseractCdn(): Promise<any> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      reject(new Error('OCR is available on web browsers.'));
+      return;
+    }
+    if ((window as any).Tesseract) {
+      resolve((window as any).Tesseract);
+      return;
+    }
+    const existing = document.getElementById('kpds-tesseract-cdn') as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', () => resolve((window as any).Tesseract));
+      existing.addEventListener('error', () => reject(new Error('Could not load OCR engine.')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = 'kpds-tesseract-cdn';
+    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.async = true;
+    script.onload = () => {
+      if ((window as any).Tesseract) resolve((window as any).Tesseract);
+      else reject(new Error('OCR engine loaded but unavailable.'));
+    };
+    script.onerror = () => reject(new Error('Could not reach OCR CDN. Check internet or enter manually.'));
+    document.head.appendChild(script);
+  });
+}
+
+// Standard ITU-T DTMF Frequency Matrix (GSM voice-call safe)
+const DTMF_ROW_FREQS = [697, 770, 852, 941];
+const DTMF_COL_FREQS = [1209, 1336, 1477];
+const DTMF_GRID: string[][] = [
+  ['1', '2', '3'],
+  ['4', '5', '6'],
+  ['7', '8', '9'],
+  ['*', '0', '#']
+];
+const DTMF_DIGIT_FREQS: Record<string, [number, number]> = {
+  '1': [697, 1209],
+  '2': [697, 1336],
+  '3': [697, 1477],
+  '4': [770, 1209],
+  '5': [770, 1336],
+  '6': [770, 1477],
+  '7': [852, 1209],
+  '8': [852, 1336],
+  '9': [852, 1477],
+  '0': [941, 1336]
+};
+
+function goertzelPower(samples: Float32Array, targetFreq: number, sampleRate: number): number {
+  const N = samples.length;
+  const k = Math.round((N * targetFreq) / sampleRate);
+  const omega = (2 * Math.PI * k) / N;
+  const coeff = 2 * Math.cos(omega);
+  let sPrev = 0;
+  let sPrev2 = 0;
+  for (let i = 0; i < N; i++) {
+    const s = samples[i] + coeff * sPrev - sPrev2;
+    sPrev2 = sPrev;
+    sPrev = s;
+  }
+  return sPrev2 * sPrev2 + sPrev * sPrev - coeff * sPrev * sPrev2;
+}
+
+function playDtmfSequenceWeb(code: string, onDone?: () => void) {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    onDone?.();
+    return;
+  }
+  const digits = code.replace(/\D/g, '').split('');
+  try {
+    const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx || digits.length === 0) {
+      onDone?.();
+      return;
+    }
+    const ctx = new AudioCtx();
+    const toneSec = 0.14;
+    const gapSec = 0.05;
+    let cursor = ctx.currentTime + 0.05;
+
+    digits.forEach(d => {
+      const pair = DTMF_DIGIT_FREQS[d];
+      if (!pair) return;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, cursor);
+      gain.gain.linearRampToValueAtTime(0.28, cursor + 0.01);
+      gain.gain.setValueAtTime(0.28, cursor + toneSec - 0.01);
+      gain.gain.linearRampToValueAtTime(0.0001, cursor + toneSec);
+      gain.connect(ctx.destination);
+
+      pair.forEach(freq => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, cursor);
+        osc.connect(gain);
+        osc.start(cursor);
+        osc.stop(cursor + toneSec + 0.01);
+      });
+      cursor += toneSec + gapSec;
+    });
+
+    const totalMs = Math.ceil((cursor - ctx.currentTime + 0.1) * 1000);
+    setTimeout(() => {
+      try { ctx.close(); } catch {}
+      onDone?.();
+    }, totalMs);
+  } catch {
+    onDone?.();
+  }
 }
 
 function playConfirmationChime() {
@@ -649,6 +848,46 @@ export default function App() {
   const [generatedChallan, setGeneratedChallan] = useState<any>(null);
   const [ledgerVerifyResult, setLedgerVerifyResult] = useState<any>(null);
   const [inspectorResolveMap, setInspectorResolveMap] = useState<Record<string, string>>({});
+
+  // Phase 6 Social-Impact State
+  // 1. Queue-as-a-Witness
+  const [pendingWitness, setPendingWitness] = useState<any>(null);
+  // 2. Optical Scale Witness
+  const [scaleManualKg, setScaleManualKg] = useState('');
+  const [scalePhotoPreview, setScalePhotoPreview] = useState<string | null>(null);
+  const [scaleOcrBusy, setScaleOcrBusy] = useState(false);
+  const [scaleMatchMsg, setScaleMatchMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // 3. Ration-Over-Sound (DTMF)
+  const [audioTokenData, setAudioTokenData] = useState<any>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [dtmfModalOpen, setDtmfModalOpen] = useState(false);
+  const [dtmfListening, setDtmfListening] = useState(false);
+  const [dtmfCodeInput, setDtmfCodeInput] = useState('');
+  const [dtmfStatusMsg, setDtmfStatusMsg] = useState('');
+  const dtmfStreamRef = useRef<MediaStream | null>(null);
+  const dtmfCtxRef = useRef<any>(null);
+  const dtmfIntervalRef = useRef<any>(null);
+  // 4. Grama-Mitra Hamlet Collective Pickup
+  const [hamletOpen, setHamletOpen] = useState(false);
+  const [hamletTab, setHamletTab] = useState<'JOIN' | 'CREATE'>('JOIN');
+  const [hamletNameInput, setHamletNameInput] = useState('');
+  const [carrierNameInput, setCarrierNameInput] = useState('');
+  const [carrierPhoneInput, setCarrierPhoneInput] = useState('');
+  const [hamletJoinCodeInput, setHamletJoinCodeInput] = useState('');
+  const [activeHamletBundle, setActiveHamletBundle] = useState<any>(null);
+  const [activeHamletItems, setActiveHamletItems] = useState<any[]>([]);
+  const [myDoorstepPin, setMyDoorstepPin] = useState('');
+  const [hamletMasterQr, setHamletMasterQr] = useState('');
+  const [doorstepPinMap, setDoorstepPinMap] = useState<Record<string, string>>({});
+  const [scannedBundleResult, setScannedBundleResult] = useState<any>(null);
+  const [bundleVerifyModalOpen, setBundleVerifyModalOpen] = useState(false);
+  // 5. Pre-Dispatch Demand Lock & Anganwadi Redirect
+  const [demandOpen, setDemandOpen] = useState(false);
+  const [demandPrefType, setDemandPrefType] = useState<'STANDARD' | 'RAGI_MILLET_SWAP' | 'ANGANWADI_REDIRECT'>('STANDARD');
+  const [demandRedirectKg, setDemandRedirectKg] = useState('2');
+  const [demandCenterInput, setDemandCenterInput] = useState('Bangarapet Anganwadi Kendra #01');
+  const [myDemandPref, setMyDemandPref] = useState<any>(null);
+  const [inspectorDemandSummary, setInspectorDemandSummary] = useState<any>(null);
 
   // Citizen Permanent Profile
   const [profile, setProfile] = useState<SavedProfile | null>(null);
@@ -954,6 +1193,525 @@ export default function App() {
     } catch {}
   };
 
+  const fetchPendingWitness = async (rc: string, shopOverride?: string) => {
+    const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/witness/pending/${encodeURIComponent(rc)}?shopId=${encodeURIComponent(sid)}&month=${BILLING_MONTH}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setPendingWitness(data.pendingWitness || null);
+      }
+    } catch {}
+  };
+
+  const fetchMyDemandPreference = async (rc: string, shopOverride?: string) => {
+    const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/demand/my-preference/${encodeURIComponent(rc)}?shopId=${encodeURIComponent(sid)}&month=${BILLING_MONTH}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMyDemandPref(data.preference || null);
+        if (data.preference?.preference_type) {
+          setDemandPrefType(data.preference.preference_type);
+        }
+      }
+    } catch {}
+  };
+
+  const submitPeerWitness = async (confirmed: boolean) => {
+    if (!profile || !pendingWitness) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/witness/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seqNo: pendingWitness.seqNo,
+          witnessCardNo: profile.rationCardNo,
+          shopId: activeCitizenShopId,
+          billingMonth: BILLING_MONTH,
+          confirmed
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not record peer witness');
+      setPendingWitness(null);
+      notify(
+        confirmed ? 'success' : 'info',
+        confirmed
+          ? `Peer witness co-signature recorded (Hash: ${data.witnessHashShort}).`
+          : `Discrepancy flagged on SHA-256 ledger for Inspector review.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Phase 6 #3: Ration-Over-Sound (DTMF Audio Pass — Issue, Synthesize, Goertzel Decode, Redeem)
+  const issueAudioTokenForKeypad = async () => {
+    if (!profile) return;
+    const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/issue-audio-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: activeCitizenShopId,
+          rationCardNo: profile.rationCardNo,
+          billingMonth: BILLING_MONTH,
+          memberName: member?.name || profile.headName,
+          requestedRiceKg: splitTripEnabled ? tripRiceKg : undefined,
+          requestedRagiKg: splitTripEnabled ? tripRagiKg : undefined,
+          livenessPassed: true
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not generate DTMF audio token');
+      setAudioTokenData(data);
+      notify('success', `10-digit DTMF Audio Token generated (${data.audioCode.slice(0, 4)}-${data.audioCode.slice(4, 8)}-${data.audioCode.slice(8)}). Valid 15 mins.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const playCurrentAudioToken = () => {
+    if (!audioTokenData?.audioCode || audioPlaying) return;
+    setAudioPlaying(true);
+    playDtmfSequenceWeb(audioTokenData.audioCode, () => setAudioPlaying(false));
+  };
+
+  const stopDtmfListening = () => {
+    try {
+      if (dtmfIntervalRef.current) {
+        clearInterval(dtmfIntervalRef.current);
+        dtmfIntervalRef.current = null;
+      }
+      if (dtmfStreamRef.current) {
+        dtmfStreamRef.current.getTracks().forEach(tr => tr.stop());
+        dtmfStreamRef.current = null;
+      }
+      if (dtmfCtxRef.current) {
+        dtmfCtxRef.current.close().catch(() => {});
+        dtmfCtxRef.current = null;
+      }
+    } catch {}
+    setDtmfListening(false);
+  };
+
+  const startDtmfListening = async () => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setDtmfStatusMsg('Browser microphone unavailable — use the 10-digit manual keypad below.');
+      return;
+    }
+    stopDtmfListening();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } as any
+      });
+      dtmfStreamRef.current = stream;
+      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AudioCtx();
+      dtmfCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+
+      const buf = new Float32Array(analyser.fftSize);
+      const sampleRate = ctx.sampleRate || 44100;
+      let lastDetected: string | null = null;
+      let silenceFrames = 0;
+
+      setDtmfListening(true);
+      setDtmfStatusMsg('Listening for DTMF tones... Hold keypad phone speaker near mic.');
+
+      dtmfIntervalRef.current = setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        const rowPowers = DTMF_ROW_FREQS.map(f => goertzelPower(buf, f, sampleRate));
+        const colPowers = DTMF_COL_FREQS.map(f => goertzelPower(buf, f, sampleRate));
+
+        const maxRowIdx = rowPowers.indexOf(Math.max(...rowPowers));
+        const maxColIdx = colPowers.indexOf(Math.max(...colPowers));
+        const rowAvg = rowPowers.reduce((a, b) => a + b, 0) / rowPowers.length;
+        const colAvg = colPowers.reduce((a, b) => a + b, 0) / colPowers.length;
+
+        const rowPeak = rowPowers[maxRowIdx];
+        const colPeak = colPowers[maxColIdx];
+
+        if (rowPeak > 8 && colPeak > 8 && rowPeak > rowAvg * 2.6 && colPeak > colAvg * 2.6) {
+          const digit = DTMF_GRID[maxRowIdx]?.[maxColIdx];
+          if (digit && /^\d$/.test(digit)) {
+            if (digit !== lastDetected || silenceFrames >= 1) {
+              lastDetected = digit;
+              silenceFrames = 0;
+              setDtmfCodeInput(prev => {
+                const cleaned = prev.replace(/\D/g, '');
+                if (cleaned.length >= 10) return cleaned;
+                return cleaned + digit;
+              });
+            }
+          }
+        } else {
+          silenceFrames += 1;
+          if (silenceFrames >= 2) lastDetected = null;
+        }
+      }, 40);
+    } catch {
+      setDtmfStatusMsg('Microphone permission denied — type the 10-digit Audio Code manually below.');
+      setDtmfListening(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!dtmfModalOpen) stopDtmfListening();
+    return () => stopDtmfListening();
+  }, [dtmfModalOpen]);
+
+  const redeemAudioTokenAtCounter = async () => {
+    const clean = dtmfCodeInput.replace(/\D/g, '');
+    if (clean.length !== 10) {
+      notify('error', 'Enter or decode all 10 digits of the DTMF Audio Token.');
+      return;
+    }
+    stopDtmfListening();
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/redeem-audio-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          audioCode: clean
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Audio token verification failed');
+      setDtmfModalOpen(false);
+      setDtmfCodeInput('');
+      setScaleManualKg('');
+      setScalePhotoPreview(null);
+      setScaleMatchMsg(null);
+      setLastScannedReceipt({ ...data.receipt, mode: 'AUDIO DTMF VERIFIED (KEYPAD PHONE)' });
+      setScanVerifyModalOpen(true);
+      await refreshQueueStatus(ownerShopId);
+      announceScanSuccess(data.receipt);
+      notify('success', `Audio Token Verified: Token #${data.receipt.tokenNumber} (${data.receipt.collectedBy})`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Phase 6 #2: Zero-Hardware Optical Scale Witness (Camera + Lazy Tesseract OCR + Manual Fallback)
+  const captureOpticalScalePhoto = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      notify('info', 'Optical camera scale verification is available on the web portal. Enter kg manually below.');
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment');
+    input.onchange = async (e: any) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setScaleOcrBusy(true);
+      setScaleMatchMsg(null);
+      try {
+        const compressed = await compressScaleWebImageFile(file);
+        setScalePhotoPreview(compressed);
+        const expectedTotal = Number(lastScannedReceipt?.riceKg || 0) + Number(lastScannedReceipt?.ragiKg || 0);
+
+        try {
+          const Tesseract = await loadTesseractCdn();
+          const res = await Tesseract.recognize(file, 'eng');
+          const txt = String(res?.data?.text || '');
+          const nums = txt.match(/\d{1,3}(?:[.,]\d{1,3})?/g) || [];
+          const parsedCandidates = nums
+            .map(n => Number(n.replace(',', '.')))
+            .filter(v => Number.isFinite(v) && v > 0.2 && v <= 100);
+          if (parsedCandidates.length > 0) {
+            // Pick candidate closest to expectedTotal if multiple digits appear on scale bezel
+            const best = parsedCandidates.sort((a, b) => Math.abs(a - expectedTotal) - Math.abs(b - expectedTotal))[0];
+            setScaleManualKg(String(best));
+            const diff = Math.abs(best - expectedTotal);
+            setScaleMatchMsg({
+              ok: diff <= 0.35,
+              text:
+                diff <= 0.35
+                  ? `Optical Match: ${best} kg (Expected ${expectedTotal} kg — within +/-0.35 kg)`
+                  : `Check Weight: Detected ${best} kg vs Expected ${expectedTotal} kg (Adjust or confirm)`
+            });
+          } else {
+            setScaleMatchMsg({ ok: false, text: 'Scale photo captured. Enter digital reading (kg) below to attach.' });
+          }
+        } catch {
+          setScaleMatchMsg({ ok: false, text: 'Scale photo captured (OCR offline). Enter reading (kg) below to attach.' });
+        }
+      } catch (err: any) {
+        notify('error', err?.message || 'Could not process scale image.');
+      } finally {
+        setScaleOcrBusy(false);
+      }
+    };
+    input.click();
+  };
+
+  const attachScaleProofToReceipt = async () => {
+    if (!lastScannedReceipt) return;
+    const kgVal = scaleManualKg.trim();
+    if (!kgVal && !scalePhotoPreview) {
+      notify('error', 'Capture a scale photo or enter the weighing scale reading (kg).');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/attach-scale-proof`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          billingMonth: BILLING_MONTH,
+          rationCardNo: lastScannedReceipt.rationCardNo,
+          seqNo: lastScannedReceipt.seqNo,
+          scaleDetectedKg: kgVal ? Number(kgVal) : undefined,
+          scaleProofPhoto: scalePhotoPreview || undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not attach scale proof');
+      setLastScannedReceipt((prev: any) =>
+        prev
+          ? {
+              ...prev,
+              scaleDetectedKg: data.scaleDetectedKg,
+              scaleVerified: true,
+              scaleProofPhoto: data.scaleProofPhoto || prev.scaleProofPhoto
+            }
+          : prev
+      );
+      notify('success', `Optical scale proof attached (${data.scaleDetectedKg ?? 'Photo'} kg) to citizen receipt & ledger.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Phase 6 #4: Grama-Mitra Hamlet Collective Pickup Actions
+  const refreshHamletStatus = async (joinCode: string) => {
+    const code = joinCode.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/hamlet/status/${encodeURIComponent(code)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setActiveHamletBundle(data.bundle);
+        setActiveHamletItems(data.items || []);
+        if (data.bundle?.master_qr) setHamletMasterQr(data.bundle.master_qr);
+      }
+    } catch {}
+  };
+
+  const createHamletGroup = async () => {
+    if (!hamletNameInput.trim() || !carrierNameInput.trim()) {
+      notify('error', 'Enter Hamlet Name and Volunteer Carrier Name.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/hamlet/create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: activeCitizenShopId,
+          billingMonth: BILLING_MONTH,
+          hamletName: hamletNameInput.trim(),
+          carrierName: carrierNameInput.trim(),
+          carrierPhone: carrierPhoneInput.trim() || undefined,
+          carrierPhoto: profile?.headPhoto || undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not create hamlet pickup group');
+      setActiveHamletBundle(data.bundle);
+      setActiveHamletItems([]);
+      setHamletJoinCodeInput(data.bundle.join_code);
+      setHamletMasterQr('');
+      notify('success', `Hamlet Pickup Group created! Share Join Code ${data.bundle.join_code} with village households.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const joinHamletGroup = async () => {
+    if (!profile) {
+      notify('error', 'Save your household profile first before joining a hamlet pickup.');
+      return;
+    }
+    if (!hamletJoinCodeInput.trim()) {
+      notify('error', 'Enter the Hamlet Join Code (e.g. HML-4829).');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/hamlet/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          joinCode: hamletJoinCodeInput.trim().toUpperCase(),
+          rationCardNo: profile.rationCardNo,
+          headName: profile.headName,
+          headPhoto: profile.headPhoto || null,
+          cardType: profile.cardType,
+          memberCount: profile.members.length,
+          billingMonth: BILLING_MONTH,
+          livenessPassed: true
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not join hamlet pickup');
+      setMyDoorstepPin(String(data.doorstepPin));
+      await refreshHamletStatus(data.bundle.join_code);
+      await refreshMyBooking(profile.rationCardNo, data.bundle.shop_id);
+      notify('success', `Joined ${data.bundle.hamlet_name} pickup! Keep your private Doorstep PIN (${data.doorstepPin}) safe until grain arrives.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const issueHamletMasterQr = async () => {
+    const code = activeHamletBundle?.join_code || hamletJoinCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/hamlet/issue-bundle-qr`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joinCode: code })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not generate Master Hamlet Bundle QR');
+      setHamletMasterQr(data.masterQrString);
+      await refreshHamletStatus(code);
+      notify('success', `Master Hamlet Bundle QR generated for ${data.householdCount} household(s) (${data.totalRiceKg} kg Rice, ${data.totalRagiKg} kg Ragi).`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const confirmHamletDoorstepDelivery = async (rationCardNo: string) => {
+    const code = activeHamletBundle?.join_code;
+    const pinVal = (doorstepPinMap[rationCardNo] || '').trim();
+    if (!code || pinVal.length !== 4) {
+      notify('error', 'Enter the household 4-digit Doorstep Delivery PIN.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/hamlet/confirm-doorstep`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joinCode: code, rationCardNo, doorstepPin: pinVal })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Doorstep PIN verification failed');
+      setDoorstepPinMap(prev => ({ ...prev, [rationCardNo]: '' }));
+      await refreshHamletStatus(code);
+      notify('success', `Doorstep delivery verified for ${rationCardNo}! Bundle status: ${data.bundleStatus}`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Phase 6 #5: Pre-Dispatch Demand Lock & Anganwadi Redirect Actions
+  const submitDemandPreference = async () => {
+    if (!profile) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/demand/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: activeCitizenShopId,
+          billingMonth: BILLING_MONTH,
+          rationCardNo: profile.rationCardNo,
+          headName: profile.headName,
+          cardType: profile.cardType,
+          memberCount: profile.members.length,
+          preferenceType: demandPrefType,
+          redirectKg: demandPrefType === 'ANGANWADI_REDIRECT' ? Number(demandRedirectKg) || 2 : 0,
+          recipientCenter: demandPrefType === 'ANGANWADI_REDIRECT' ? demandCenterInput.trim() : undefined
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save demand preference');
+      setMyDemandPref(data.preference);
+      notify(
+        'success',
+        data.preference.certificate_id
+          ? `Surplus redirected to ${data.preference.recipient_center}. Certificate ${data.preference.certificate_id} issued.`
+          : 'Monthly allotment preference locked for Pre-Dispatch planning.'
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadInspectorDemandSummary = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/demand-summary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inspectorPin: inspectorPin.trim(),
+          shopId: challanShopId,
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load village demand summary');
+      setInspectorDemandSummary(data);
+      if (data.totalRecommendedRiceKg > 0) {
+        setChallanRiceInput(String(Math.ceil(data.totalRecommendedRiceKg)));
+      }
+      if (data.totalRecommendedRagiKg > 0) {
+        setChallanMode('RICE_AND_RAGI');
+        setChallanRagiInput(String(Math.ceil(data.totalRecommendedRagiKg)));
+      }
+      notify('success', `Loaded Pre-Dispatch Demand for ${challanShopId} (${data.totalHouseholdsLocked} locked households).`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const refreshMyBooking = async (rc: string, shopOverride?: string) => {
     const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
     try {
@@ -971,7 +1729,9 @@ export default function App() {
           const remRagi = Math.max(0, Number(data.booking.ragi_kg || 0) - Number(data.booking.ragi_dispensed_so_far || 0));
           setTripRiceKg(prev => (prev > 0 && prev <= remRice ? prev : remRice));
           setTripRagiKg(prev => (prev >= 0 && prev <= remRagi ? prev : remRagi));
+          fetchPendingWitness(rc, sid);
         }
+        fetchMyDemandPreference(rc, sid);
         if (data.booking && data.booking.status === 'DISPENSED') {
           recordDispensedToPassbook(data.booking, data.session);
         }
@@ -2407,6 +3167,32 @@ export default function App() {
     setLoading(true);
     const trimmed = rawQr.trim();
     try {
+      // Detect Grama-Mitra Master Hamlet Bundle QR automatically
+      let preParsed: any = null;
+      try {
+        preParsed = JSON.parse(trimmed);
+      } catch {}
+
+      if (preParsed?.payload?.t === 'HAMLET_BUNDLE') {
+        const bRes = await fetch(`${API_BASE}/api/dealer/scan-bundle-qr`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shopId: ownerShopId, pin: ownerPin.trim(), biometricVerified: true, qrString: trimmed })
+        });
+        const bData = await bRes.json();
+        if (!bRes.ok) throw new Error(bData.error || 'Hamlet Bundle QR verification failed');
+        setScannedBundleResult(bData);
+        setBundleVerifyModalOpen(true);
+        setManualQrPaste('');
+        await refreshQueueStatus(ownerShopId);
+        playConfirmationChime();
+        notify(
+          'success',
+          `Hamlet Bundle Verified (${bData.bundle.hamlet_name}): ${bData.items.length} households • ${bData.totalRiceKg} kg Rice, ${bData.totalRagiKg} kg Ragi`
+        );
+        return;
+      }
+
       const res = await fetch(`${API_BASE}/api/dealer/scan-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2415,6 +3201,9 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed');
 
+      setScaleManualKg('');
+      setScalePhotoPreview(null);
+      setScaleMatchMsg(null);
       setLastScannedReceipt({ ...data.receipt, mode: 'ONLINE VERIFIED' });
       setScanVerifyModalOpen(true);
       setManualQrPaste('');
@@ -3298,6 +4087,35 @@ export default function App() {
                     </View>
                   )}
 
+                  {/* Queue-as-a-Witness Non-Intrusive Peer Verification Card */}
+                  {pendingWitness && booking && (
+                    <View style={styles.witnessCard}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <Ionicons name="people-circle-outline" size={20} color="#01579b" />
+                        <Text style={styles.witnessTitle}>{t.witnessCardTitle}</Text>
+                      </View>
+                      <Text style={styles.witnessBody}>
+                        Did Token #{pendingWitness.targetToken} ({pendingWitness.targetHeadName}) receive their full ration bags ({pendingWitness.riceKg} kg Rice{Number(pendingWitness.ragiKg || 0) > 0 ? `, ${pendingWitness.ragiKg} kg Ragi` : ''})?
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                        <TouchableOpacity
+                          style={[styles.photoBtn, { flex: 1, justifyContent: 'center' }]}
+                          onPress={() => submitPeerWitness(true)}
+                        >
+                          <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
+                          <Text style={styles.photoBtnText}>{t.witnessConfirmBtn}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.photoRemoveBtn, { flex: 1, justifyContent: 'center' }]}
+                          onPress={() => submitPeerWitness(false)}
+                        >
+                          <Ionicons name="flag-outline" size={16} color="#b71c1c" />
+                          <Text style={styles.photoRemoveText}>{t.witnessDisputeBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+
                   {/* Slot Booking + ONORC Portability + Split-Trip + Face Auth + QR Pass Card */}
                   <View style={styles.card}>
                     {/* ONORC Cross-Shop Portability Controls */}
@@ -3574,6 +4392,44 @@ export default function App() {
                           <Ionicons name="scan-outline" size={18} color="#fff" />
                           <Text style={styles.btnText}>{t.faceAuthBtn}</Text>
                         </TouchableOpacity>
+
+                        {/* Ration-Over-Sound (GSM-Safe DTMF Audio Pass for Keypad Phones) */}
+                        <TouchableOpacity style={styles.audioGenBtn} onPress={issueAudioTokenForKeypad}>
+                          <Ionicons name="volume-high-outline" size={18} color="#1e40af" />
+                          <Text style={styles.audioGenBtnText}>{t.audioTokenGenBtn}</Text>
+                        </TouchableOpacity>
+
+                        {audioTokenData && (
+                          <View style={styles.audioTokenBox}>
+                            <View style={styles.rowBetween}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Ionicons name="musical-notes-outline" size={16} color="#1e40af" />
+                                <Text style={{ fontWeight: 'bold', color: '#1e40af', fontSize: 12 }}>
+                                  DTMF Acoustic Pass (15-Min Validity)
+                                </Text>
+                              </View>
+                              <Text style={{ fontSize: 11, color: '#475569', fontWeight: '600' }}>
+                                Exp: {new Date(audioTokenData.expiresAt).toLocaleTimeString()}
+                              </Text>
+                            </View>
+                            <Text style={styles.audioCodeDisplay}>
+                              {String(audioTokenData.audioCode).slice(0, 4)}-{String(audioTokenData.audioCode).slice(4, 8)}-{String(audioTokenData.audioCode).slice(8)}
+                            </Text>
+                            <Text style={styles.meta}>
+                              Quota: {audioTokenData.riceKg} kg Rice | {audioTokenData.ragiKg} kg Ragi
+                            </Text>
+                            <TouchableOpacity
+                              style={[styles.primaryBtn, { backgroundColor: '#1e40af' }, audioPlaying && styles.btnDisabled]}
+                              disabled={audioPlaying}
+                              onPress={playCurrentAudioToken}
+                            >
+                              <Ionicons name="volume-high" size={18} color="#fff" />
+                              <Text style={styles.btnText}>
+                                {audioPlaying ? 'Transmitting DTMF Tones...' : t.playAudioTokenBtn}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
                       </View>
                     )}
 
@@ -3623,11 +4479,37 @@ export default function App() {
                             </Text>
                           </View>
                         ) : null}
+
+                        {/* Zero-Hardware Optical Scale Proof on Citizen Digital Receipt */}
+                        {(booking.scale_proof_photo || booking.scale_verified === 1) && (
+                          <View style={styles.scaleReceiptBox}>
+                            {booking.scale_proof_photo ? (
+                              <Image source={{ uri: booking.scale_proof_photo }} style={styles.scaleReceiptThumb} />
+                            ) : (
+                              <View style={styles.scaleReceiptIcon}>
+                                <MaterialCommunityIcons name="scale-balance" size={24} color="#1b5e20" />
+                              </View>
+                            )}
+                            <View style={{ flex: 1 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                <Ionicons name="checkmark-circle" size={15} color="#1b5e20" />
+                                <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 12 }}>
+                                  {t.scaleVerifiedTag}
+                                  {booking.scale_detected_kg != null ? `: ${booking.scale_detected_kg} kg` : ''}
+                                </Text>
+                              </View>
+                              <Text style={styles.meta}>
+                                Photographic counter scale verification attached to SHA-256 ledger.
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+
                         {booking.dispensed_at ? (
                           <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
                         ) : null}
 
-                        {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only — ZERO Quality Options) */}
+                        {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only) */}
                         <View style={styles.auditSection}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                             <MaterialCommunityIcons name="scale-balance" size={16} color="#1b5e20" />
@@ -3807,6 +4689,261 @@ export default function App() {
                   </View>
                 )}
               </View>
+
+              {/* Collapsible Grama-Mitra Hamlet Collective Pickup Card */}
+              <View style={styles.card}>
+                <TouchableOpacity style={styles.rowBetween} onPress={() => setHamletOpen(!hamletOpen)}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <MaterialCommunityIcons name="truck-outline" size={20} color="#1b5e20" />
+                    <Text style={styles.cardTitle}>{t.hamletCardTitle}</Text>
+                  </View>
+                  <Ionicons name={hamletOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                </TouchableOpacity>
+                <Text style={[styles.meta, { marginTop: 4, marginBottom: hamletOpen ? 10 : 0 }]}>
+                  Collective last-mile village pickup with private 4-digit doorstep PINs.
+                </Text>
+
+                {hamletOpen && (
+                  <View>
+                    <View style={styles.chipRow}>
+                      <TouchableOpacity
+                        style={[styles.typeChip, hamletTab === 'JOIN' && styles.typeChipActive]}
+                        onPress={() => setHamletTab('JOIN')}
+                      >
+                        <Text style={[styles.typeChipText, hamletTab === 'JOIN' && { color: '#fff' }]}>
+                          {t.hamletJoinTab}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.typeChip, hamletTab === 'CREATE' && styles.typeChipActive]}
+                        onPress={() => setHamletTab('CREATE')}
+                      >
+                        <Text style={[styles.typeChipText, hamletTab === 'CREATE' && { color: '#fff' }]}>
+                          {t.hamletCreateTab}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {hamletTab === 'JOIN' ? (
+                      <View>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Enter Hamlet Join Code (e.g. HML-4829)"
+                          value={hamletJoinCodeInput}
+                          onChangeText={setHamletJoinCodeInput}
+                          autoCapitalize="characters"
+                        />
+                        <TouchableOpacity style={styles.primaryBtn} onPress={joinHamletGroup}>
+                          <Ionicons name="people-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.hamletJoinBtn}</Text>
+                        </TouchableOpacity>
+
+                        {myDoorstepPin ? (
+                          <View style={styles.doorstepPinCard}>
+                            <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#92400e', textTransform: 'uppercase' }}>
+                              Your Private Doorstep Delivery PIN
+                            </Text>
+                            <Text style={styles.doorstepPinValue}>{myDoorstepPin}</Text>
+                            <Text style={styles.meta}>
+                              Share this 4-digit PIN with the volunteer carrier ONLY after grain reaches your doorstep.
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <View>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Remote Hamlet / Village Name"
+                          value={hamletNameInput}
+                          onChangeText={setHamletNameInput}
+                        />
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Volunteer Carrier Full Name"
+                          value={carrierNameInput}
+                          onChangeText={setCarrierNameInput}
+                        />
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Carrier Phone (Optional)"
+                          value={carrierPhoneInput}
+                          onChangeText={setCarrierPhoneInput}
+                          keyboardType="phone-pad"
+                        />
+                        <TouchableOpacity style={styles.primaryBtn} onPress={createHamletGroup}>
+                          <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.hamletCreateBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
+                    {activeHamletBundle && (
+                      <View style={styles.hamletStatusBox}>
+                        <View style={styles.rowBetween}>
+                          <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
+                            {activeHamletBundle.hamlet_name} • {activeHamletBundle.join_code}
+                          </Text>
+                          <TouchableOpacity
+                            style={styles.smallOutlineBtn}
+                            onPress={() => refreshHamletStatus(activeHamletBundle.join_code)}
+                          >
+                            <Ionicons name="refresh-outline" size={13} color="#1b5e20" />
+                            <Text style={styles.smallOutlineText}>Refresh</Text>
+                          </TouchableOpacity>
+                        </View>
+                        <Text style={styles.meta}>
+                          Carrier: {activeHamletBundle.carrier_name} • Status: {activeHamletBundle.status} • Joined: {activeHamletItems.length}
+                        </Text>
+
+                        {activeHamletBundle.status === 'COLLECTING' && activeHamletItems.length > 0 && (
+                          <TouchableOpacity style={styles.accentBtn} onPress={issueHamletMasterQr}>
+                            <Ionicons name="qr-code-outline" size={17} color="#fff" />
+                            <Text style={styles.btnText}>{t.hamletIssueQrBtn}</Text>
+                          </TouchableOpacity>
+                        )}
+
+                        {hamletMasterQr ? (
+                          <View style={styles.qrBox}>
+                            <QRCode value={hamletMasterQr} size={170} />
+                            <Text style={styles.qrHint}>Master Hamlet Bundle QR ({activeHamletBundle.join_code})</Text>
+                            {Platform.OS === 'web' && (
+                              <TouchableOpacity
+                                style={styles.smallOutlineBtn}
+                                onPress={() => {
+                                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                    navigator.clipboard.writeText(hamletMasterQr);
+                                    notify('success', 'Master Hamlet Bundle QR copied to clipboard.');
+                                  }
+                                }}
+                              >
+                                <Ionicons name="copy-outline" size={13} color="#1b5e20" />
+                                <Text style={styles.smallOutlineText}>Copy Bundle QR</Text>
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        ) : null}
+
+                        {activeHamletItems.map(it => (
+                          <View key={it.ration_card_no} style={styles.hamletItemRow}>
+                            <View style={styles.rowBetween}>
+                              <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#111' }}>
+                                {it.head_name} ({it.ration_card_no})
+                              </Text>
+                              <Text style={{ fontSize: 11, fontWeight: 'bold', color: it.delivery_status === 'DOORSTEP_DELIVERED' ? '#1b5e20' : '#0277bd' }}>
+                                {it.delivery_status}
+                              </Text>
+                            </View>
+                            <Text style={styles.meta}>
+                              {it.rice_kg} kg Rice | {it.ragi_kg} kg Ragi
+                            </Text>
+                            {it.delivery_status === 'IN_TRANSIT' && (
+                              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                                <TextInput
+                                  style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 8 }]}
+                                  placeholder="4-digit Doorstep PIN"
+                                  value={doorstepPinMap[it.ration_card_no] || ''}
+                                  onChangeText={v => setDoorstepPinMap(prev => ({ ...prev, [it.ration_card_no]: v }))}
+                                  keyboardType="numeric"
+                                  maxLength={4}
+                                />
+                                <TouchableOpacity
+                                  style={styles.photoBtn}
+                                  onPress={() => confirmHamletDoorstepDelivery(it.ration_card_no)}
+                                >
+                                  <Text style={styles.photoBtnText}>Verify PIN</Text>
+                                </TouchableOpacity>
+                              </View>
+                            )}
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+
+              {/* Collapsible Pre-Dispatch Allotment Preference & Anganwadi Redirect Card */}
+              {profile && (
+                <View style={styles.card}>
+                  <TouchableOpacity style={styles.rowBetween} onPress={() => setDemandOpen(!demandOpen)}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                      <Ionicons name="heart-outline" size={20} color="#1b5e20" />
+                      <Text style={styles.cardTitle}>{t.demandCardTitle}</Text>
+                    </View>
+                    <Ionicons name={demandOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                  </TouchableOpacity>
+                  <Text style={[styles.meta, { marginTop: 4, marginBottom: demandOpen ? 10 : 0 }]}>
+                    {myDemandPref
+                      ? `Locked: ${myDemandPref.preference_type} (${myDemandPref.requested_rice_kg} kg Rice, ${myDemandPref.requested_ragi_kg} kg Ragi)`
+                      : 'Help the Taluk Inspector load exact Rice/Ragi demand or redirect surplus to local Anganwadi.'}
+                  </Text>
+
+                  {demandOpen && (
+                    <View>
+                      {([
+                        { key: 'STANDARD', label: t.demandStandard },
+                        { key: 'RAGI_MILLET_SWAP', label: t.demandRagiSwap },
+                        { key: 'ANGANWADI_REDIRECT', label: t.demandAnganwadi }
+                      ] as const).map(opt => (
+                        <TouchableOpacity
+                          key={opt.key}
+                          style={[styles.memberRow, demandPrefType === opt.key && styles.memberSelected]}
+                          onPress={() => setDemandPrefType(opt.key)}
+                        >
+                          <Ionicons
+                            name={demandPrefType === opt.key ? 'radio-button-on' : 'radio-button-off'}
+                            size={18}
+                            color="#1b5e20"
+                          />
+                          <Text style={{ fontWeight: '600', flex: 1, fontSize: 13 }}>{opt.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+
+                      {demandPrefType === 'ANGANWADI_REDIRECT' && (
+                        <View style={{ marginTop: 6 }}>
+                          <TextInput
+                            style={styles.input}
+                            placeholder="Surplus Rice to Redirect (kg, e.g. 2)"
+                            value={demandRedirectKg}
+                            onChangeText={setDemandRedirectKg}
+                            keyboardType="numeric"
+                          />
+                          <TextInput
+                            style={styles.input}
+                            placeholder="Local Anganwadi / Govt Primary School Name"
+                            value={demandCenterInput}
+                            onChangeText={setDemandCenterInput}
+                          />
+                        </View>
+                      )}
+
+                      <TouchableOpacity style={styles.primaryBtn} onPress={submitDemandPreference}>
+                        <Ionicons name="lock-closed-outline" size={17} color="#fff" />
+                        <Text style={styles.btnText}>{t.demandSaveBtn}</Text>
+                      </TouchableOpacity>
+
+                      {myDemandPref?.certificate_id && (
+                        <View style={styles.nutritionCertCard}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                            <Ionicons name="ribbon" size={18} color="#1b5e20" />
+                            <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
+                              Village Nutrition Contribution Certificate
+                            </Text>
+                          </View>
+                          <Text style={styles.receiptLine}>Certificate ID: {myDemandPref.certificate_id}</Text>
+                          <Text style={styles.receiptLine}>
+                            Redirected: {myDemandPref.redirect_kg} kg to {myDemandPref.recipient_center}
+                          </Text>
+                          <Text style={styles.meta}>
+                            SHA-256 Proof: {String(myDemandPref.cert_hash || '').slice(0, 16)}...
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </View>
+              )}
             </View>
           </View>
         ) : page === 'OWNER' ? (
@@ -4110,6 +5247,19 @@ export default function App() {
                     >
                       <Ionicons name="qr-code-outline" size={18} color="#fff" />
                       <Text style={styles.btnText}>{scanning ? t.closeScanBtn : t.scanQrBtn}</Text>
+                    </TouchableOpacity>
+
+                    {/* Ration-Over-Sound Keypad Phone Receiver Button */}
+                    <TouchableOpacity
+                      style={styles.audioRecvBtn}
+                      onPress={() => {
+                        setDtmfCodeInput('');
+                        setDtmfStatusMsg('');
+                        setDtmfModalOpen(true);
+                      }}
+                    >
+                      <Ionicons name="mic-outline" size={18} color="#fff" />
+                      <Text style={styles.btnText}>{t.receiveAudioBtn}</Text>
                     </TouchableOpacity>
 
                     {offlineScans.length > 0 && (
@@ -4561,6 +5711,33 @@ export default function App() {
                         autoCapitalize="characters"
                       />
 
+                      {/* Pre-Dispatch Village Demand Auto-Fill */}
+                      <TouchableOpacity style={styles.secondaryBtn} onPress={loadInspectorDemandSummary}>
+                        <Ionicons name="stats-chart-outline" size={16} color="#1b5e20" />
+                        <Text style={styles.secondaryBtnText}>{t.loadDemandBtn}</Text>
+                      </TouchableOpacity>
+
+                      {inspectorDemandSummary && inspectorDemandSummary.shopId === challanShopId && (
+                        <View style={styles.demandSummaryBox}>
+                          <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 12 }}>
+                            Locked Village Demand ({inspectorDemandSummary.totalHouseholdsLocked} Households)
+                          </Text>
+                          <Text style={styles.meta}>
+                            Recommended Dispatch: {inspectorDemandSummary.totalRecommendedRiceKg} kg Rice | {inspectorDemandSummary.totalRecommendedRagiKg} kg Ragi
+                          </Text>
+                          {inspectorDemandSummary.totalAnganwadiRedirectKg > 0 && (
+                            <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#01579b', marginBottom: 4 }}>
+                              Anganwadi / Govt School Mid-Day Meal Redirect: {inspectorDemandSummary.totalAnganwadiRedirectKg} kg
+                            </Text>
+                          )}
+                          {(inspectorDemandSummary.redirectCenters || []).map((c: any, idx: number) => (
+                            <Text key={idx} style={{ fontSize: 11, color: '#334155' }}>
+                              • {c.center}: {c.totalKg} kg ({c.contributorCount} households)
+                            </Text>
+                          ))}
+                        </View>
+                      )}
+
                       <View style={styles.chipRow}>
                         <TouchableOpacity
                           style={[styles.typeChip, challanMode === 'RICE_AND_RAGI' && styles.typeChipActive]}
@@ -4766,6 +5943,22 @@ export default function App() {
                               Closing Balance: {s.reconciled ? 'Reconciled' : 'Mismatch'} ({s.recordedRemainingRice} kg)
                             </Text>
                           </View>
+                          <View
+                            style={[
+                              styles.trustPillGreen,
+                              (s.witnessDisputedCount || 0) > 0 && { backgroundColor: '#fee2e2', borderColor: '#f87171' }
+                            ]}
+                          >
+                            <Ionicons
+                              name={(s.witnessDisputedCount || 0) > 0 ? 'flag' : 'people-circle-outline'}
+                              size={12}
+                              color={(s.witnessDisputedCount || 0) > 0 ? '#b71c1c' : '#1b5e20'}
+                            />
+                            <Text style={[styles.trustPillGreenText, (s.witnessDisputedCount || 0) > 0 && { color: '#b71c1c' }]}>
+                              Peer-Witnessed: {s.witnessCoveragePercent || 0}%
+                              {(s.witnessDisputedCount || 0) > 0 ? ` (${s.witnessDisputedCount} Disputed)` : ''}
+                            </Text>
+                          </View>
                         </View>
 
                         <View style={styles.stockRow}>
@@ -4815,6 +6008,48 @@ export default function App() {
                       </View>
                     );
                   })}
+                </View>
+
+                {/* Active Hamlet Last-Mile Deliveries Monitoring */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <MaterialCommunityIcons name="truck-fast-outline" size={22} color="#1e40af" />
+                    <Text style={styles.cardTitle}>
+                      {t.hamletTransitTitle} ({inspectorOverview.hamletBundles?.length || 0})
+                    </Text>
+                  </View>
+                  {!inspectorOverview.hamletBundles || inspectorOverview.hamletBundles.length === 0 ? (
+                    <Text style={styles.meta}>No active Grama-Mitra hamlet pickup bundles this month.</Text>
+                  ) : (
+                    inspectorOverview.hamletBundles.map((hb: any) => (
+                      <View key={hb.bundle_id} style={styles.grievanceInboxCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                          <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                            {hb.hamlet_name} ({hb.join_code}) • {hb.shop_name || hb.shop_id}
+                          </Text>
+                          <View
+                            style={[
+                              styles.grievanceStatusPill,
+                              { backgroundColor: hb.status === 'COMPLETED' ? '#dcfce7' : hb.status === 'IN_TRANSIT' ? '#dbeafe' : '#fef3c7' }
+                            ]}
+                          >
+                            <Text style={styles.grievanceStatusText}>{hb.status}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.meta}>
+                          Carrier: {hb.carrier_name} • Bulk: {hb.totalRiceKg} kg Rice, {hb.totalRagiKg} kg Ragi
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+                          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#0277bd' }}>
+                            IN_TRANSIT: {hb.inTransitCount || 0}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1b5e20' }}>
+                            DOORSTEP_DELIVERED: {hb.deliveredCount || 0} / {hb.householdCount || 0}
+                          </Text>
+                        </View>
+                      </View>
+                    ))
+                  )}
                 </View>
 
                 {/* Actionable Grievance Ticket Queue */}
@@ -5135,7 +6370,7 @@ export default function App() {
                 </View>
               </View>
 
-              <View style={styles.verifyModalBody}>
+              <ScrollView style={{ maxHeight: 540 }} contentContainerStyle={styles.verifyModalBody}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 6 }}>
                   {lastScannedReceipt.isProxy && (
                     <View style={styles.proxyVerifiedBanner}>
@@ -5253,11 +6488,211 @@ export default function App() {
                   </View>
                 ) : null}
 
+                {/* Zero-Hardware Optical Scale Witness (Optional Camera + Manual Weight Fallback) */}
+                <View style={styles.scaleVerifyBox}>
+                  <View style={styles.rowBetween}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <MaterialCommunityIcons name="scale-balance" size={16} color="#1b5e20" />
+                      <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#1b5e20' }}>
+                        Optical Scale Witness (Optional)
+                      </Text>
+                    </View>
+                    {lastScannedReceipt.scaleVerified && (
+                      <View style={styles.trustPillGreen}>
+                        <Ionicons name="checkmark-circle" size={12} color="#1b5e20" />
+                        <Text style={styles.trustPillGreenText}>
+                          {t.scaleVerifiedTag}
+                          {lastScannedReceipt.scaleDetectedKg != null ? `: ${lastScannedReceipt.scaleDetectedKg} kg` : ''}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' }}>
+                    <TouchableOpacity
+                      style={[styles.photoOutlineBtn, scaleOcrBusy && styles.btnDisabled]}
+                      disabled={scaleOcrBusy}
+                      onPress={captureOpticalScalePhoto}
+                    >
+                      <Ionicons name="camera-outline" size={15} color="#1b5e20" />
+                      <Text style={styles.photoOutlineText}>
+                        {scaleOcrBusy ? 'Reading Scale...' : t.verifyScaleBtn}
+                      </Text>
+                    </TouchableOpacity>
+                    <TextInput
+                      style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 7 }]}
+                      placeholder="kg (manual fallback)"
+                      value={scaleManualKg}
+                      onChangeText={setScaleManualKg}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+
+                  {scalePhotoPreview && (
+                    <Image source={{ uri: scalePhotoPreview }} style={styles.scaleModalPreview} />
+                  )}
+
+                  {scaleMatchMsg && (
+                    <Text style={{ fontSize: 11, fontWeight: 'bold', color: scaleMatchMsg.ok ? '#1b5e20' : '#b45309', marginTop: 6 }}>
+                      {scaleMatchMsg.text}
+                    </Text>
+                  )}
+
+                  {(scalePhotoPreview || scaleManualKg.trim().length > 0) && (
+                    <TouchableOpacity style={[styles.secondaryBtn, { marginTop: 8, marginBottom: 0 }]} onPress={attachScaleProofToReceipt}>
+                      <Ionicons name="cloud-upload-outline" size={15} color="#1b5e20" />
+                      <Text style={styles.secondaryBtnText}>{t.attachScaleBtn}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => setScanVerifyModalOpen(false)}>
                   <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
                   <Text style={styles.btnText}>{t.confirmHandoverBtn}</Text>
                 </TouchableOpacity>
+              </ScrollView>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      {/* Ration-Over-Sound: DTMF Audio Token Receiver Modal (Owner Portal) */}
+      <Modal
+        visible={dtmfModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => {
+          stopDtmfListening();
+          setDtmfModalOpen(false);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.rowBetween}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                <Ionicons name="mic" size={20} color="#1e40af" />
+                <Text style={styles.cardTitle}>{t.receiveAudioBtn}</Text>
               </View>
+              <TouchableOpacity
+                onPress={() => {
+                  stopDtmfListening();
+                  setDtmfModalOpen(false);
+                }}
+              >
+                <Ionicons name="close" size={22} color="#475569" />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.meta}>
+              Hold the elder's keypad phone speaker near the counter mic during a phone call, or enter the 10-digit Audio Code manually.
+            </Text>
+
+            <TouchableOpacity
+              style={[styles.primaryBtn, { backgroundColor: dtmfListening ? '#c62828' : '#1e40af' }]}
+              onPress={dtmfListening ? stopDtmfListening : startDtmfListening}
+            >
+              <Ionicons name={dtmfListening ? 'mic-off-outline' : 'mic-outline'} size={18} color="#fff" />
+              <Text style={styles.btnText}>{dtmfListening ? t.stopMicBtn : t.startMicBtn}</Text>
+            </TouchableOpacity>
+
+            {dtmfStatusMsg ? (
+              <Text style={{ fontSize: 12, color: '#1e40af', fontWeight: '600', marginTop: 8 }}>{dtmfStatusMsg}</Text>
+            ) : null}
+
+            <Text style={[styles.label, { marginTop: 12 }]}>Decoded / Manual 10-Digit Audio Code</Text>
+            <TextInput
+              style={[styles.input, { fontSize: 20, fontWeight: 'bold', letterSpacing: 2, textAlign: 'center' }]}
+              placeholder="10-Digit DTMF Code"
+              value={dtmfCodeInput}
+              onChangeText={val => setDtmfCodeInput(val.replace(/\D/g, '').slice(0, 10))}
+              keyboardType="numeric"
+              maxLength={10}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity
+                style={[styles.secondaryBtn, { flex: 1, marginBottom: 0 }]}
+                onPress={() => setDtmfCodeInput('')}
+              >
+                <Text style={styles.secondaryBtnText}>Clear</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.primaryBtn, { flex: 2, marginTop: 0 }]}
+                onPress={redeemAudioTokenAtCounter}
+              >
+                <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                <Text style={styles.btnText}>{t.redeemAudioBtn}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Grama-Mitra Hamlet Collective Pickup Verification Modal (Owner Portal) */}
+      <Modal
+        visible={bundleVerifyModalOpen && !!scannedBundleResult}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setBundleVerifyModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          {scannedBundleResult && (
+            <View style={[styles.verifyModalCard, { maxWidth: 480 }]}>
+              <View style={styles.verifyModalBanner}>
+                <MaterialCommunityIcons name="truck-check" size={28} color="#fff" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.verifyModalBannerTitle}>{t.hamletModalTitle}</Text>
+                  <Text style={styles.verifyModalBannerSub}>
+                    {scannedBundleResult.bundle.hamlet_name} • {scannedBundleResult.bundle.join_code}
+                  </Text>
+                </View>
+              </View>
+
+              <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={styles.verifyModalBody}>
+                <Text style={styles.verifyCollectorName}>
+                  Carrier: {scannedBundleResult.bundle.carrier_name}
+                </Text>
+                <View style={styles.verifyQuotaBox}>
+                  <Text style={styles.verifyQuotaLabel}>
+                    Total Bulk Allotment ({scannedBundleResult.items.length} Households)
+                  </Text>
+                  <View style={styles.verifyMetricRow}>
+                    <View style={styles.verifyMetricTile}>
+                      <Text style={styles.verifyMetricLabel}>Bulk Rice</Text>
+                      <Text style={styles.verifyMetricValue}>{scannedBundleResult.totalRiceKg} kg</Text>
+                    </View>
+                    <View style={styles.verifyMetricTile}>
+                      <Text style={styles.verifyMetricLabel}>Bulk Ragi</Text>
+                      <Text style={styles.verifyMetricValue}>{scannedBundleResult.totalRagiKg} kg</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.hamletGrid}>
+                  {(scannedBundleResult.items || []).map((it: any) => (
+                    <View key={it.ration_card_no} style={styles.hamletGridCard}>
+                      {it.head_photo ? (
+                        <Image source={{ uri: it.head_photo }} style={styles.hamletGridPhoto} />
+                      ) : (
+                        <View style={styles.hamletGridPlaceholder}>
+                          <Ionicons name="person" size={24} color="#1b5e20" />
+                        </View>
+                      )}
+                      <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#111', textAlign: 'center' }} numberOfLines={1}>
+                        {it.head_name}
+                      </Text>
+                      <Text style={{ fontSize: 10, color: '#475569' }}>{it.ration_card_no}</Text>
+                      <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1b5e20', marginTop: 2 }}>
+                        {it.rice_kg} kg R / {it.ragi_kg} kg G
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <TouchableOpacity style={styles.primaryBtn} onPress={() => setBundleVerifyModalOpen(false)}>
+                  <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
+                  <Text style={styles.btnText}>{t.confirmHandoverBtn}</Text>
+                </TouchableOpacity>
+              </ScrollView>
             </View>
           )}
         </View>
@@ -5733,5 +7168,30 @@ const styles = StyleSheet.create({
   displayBottomRow: { flexDirection: 'row', gap: 16 },
   displayStockTile: { flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1.5, borderColor: '#34d399', borderRadius: 16, padding: 20, alignItems: 'center' },
   displayStockLabel: { color: '#a7f3d0', fontSize: 15, fontWeight: 'bold', textAlign: 'center' },
-  displayStockVal: { color: '#ffffff', fontSize: 42, fontWeight: 'bold', marginTop: 6 }
+  displayStockVal: { color: '#ffffff', fontSize: 42, fontWeight: 'bold', marginTop: 6 },
+
+  // Phase 6 Social-Impact Styles
+  witnessCard: { backgroundColor: '#e0f2fe', borderWidth: 1.5, borderColor: '#0284c7', borderRadius: 12, padding: 14, marginBottom: 14 },
+  witnessTitle: { fontSize: 14, fontWeight: 'bold', color: '#01579b' },
+  witnessBody: { fontSize: 13, color: '#0f172a', lineHeight: 19 },
+  audioGenBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#eff6ff', borderWidth: 1.5, borderColor: '#1e40af', padding: 12, borderRadius: 8, marginTop: 8 },
+  audioGenBtnText: { color: '#1e40af', fontWeight: 'bold', fontSize: 13 },
+  audioTokenBox: { backgroundColor: '#eff6ff', borderWidth: 1.5, borderColor: '#93c5fd', borderRadius: 10, padding: 12, marginTop: 10 },
+  audioCodeDisplay: { fontSize: 24, fontWeight: 'bold', color: '#1e3a8a', letterSpacing: 2, textAlign: 'center', marginVertical: 6 },
+  audioRecvBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#1e40af', padding: 14, borderRadius: 8, marginTop: 8 },
+  scaleVerifyBox: { width: '100%', backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 10, marginBottom: 10 },
+  scaleModalPreview: { width: '100%', height: 110, borderRadius: 8, marginTop: 8, borderWidth: 1, borderColor: '#81c784' },
+  scaleReceiptBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#81c784', borderRadius: 8, padding: 8, marginVertical: 6 },
+  scaleReceiptThumb: { width: 68, height: 52, borderRadius: 6, borderWidth: 1, borderColor: '#1b5e20' },
+  scaleReceiptIcon: { width: 52, height: 52, borderRadius: 8, backgroundColor: '#e8f5e9', alignItems: 'center', justifyContent: 'center' },
+  doorstepPinCard: { backgroundColor: '#fef3c7', borderWidth: 1.5, borderColor: '#f59e0b', borderRadius: 10, padding: 12, marginTop: 10, alignItems: 'center' },
+  doorstepPinValue: { fontSize: 30, fontWeight: 'bold', color: '#92400e', letterSpacing: 6, marginVertical: 4 },
+  hamletStatusBox: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#e2e8f0' },
+  hamletItemRow: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8, padding: 10, marginTop: 8 },
+  hamletGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, width: '100%', justifyContent: 'center', marginVertical: 8 },
+  hamletGridCard: { width: 124, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 8, alignItems: 'center' },
+  hamletGridPhoto: { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#1b5e20', marginBottom: 4 },
+  hamletGridPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#dcfce7', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  nutritionCertCard: { backgroundColor: '#e8f5e9', borderWidth: 1.5, borderColor: '#2e7d32', borderRadius: 10, padding: 12, marginTop: 10 },
+  demandSummaryBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#a5d6a7', borderRadius: 8, padding: 10, marginBottom: 10 }
 });
