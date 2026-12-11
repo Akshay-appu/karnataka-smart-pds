@@ -1,15 +1,30 @@
 {
   "expo": {
     "name": "Karnataka Smart PDS",
-    "slug": "mobile",
+    "slug": "karnataka-smart-pds",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "in.bhoomishakti.smartpds",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Camera access is used for live face verification, QR pass scanning, physical ration card scanning, and optical weighing scale verification.",
+        "NSFaceIDUsageDescription": "Biometric verification secures Fair Price Shop dealer shift unlock.",
+        "NSLocationWhenInUseUsageDescription": "Location verifies Fair Price Shop dealer on-site shift attendance and provides shop directions.",
+        "NSMicrophoneUsageDescription": "Microphone access enables Kannada/English voice commands and DTMF audio ration token reception."
+      }
     },
     "android": {
+      "package": "in.bhoomishakti.smartpds",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
+        "RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,6 +34,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
       "name": "Karnataka Smart PDS",
       "shortName": "Smart PDS",
       "themeColor": "#1b5e20",

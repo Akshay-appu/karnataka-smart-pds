@@ -1220,8 +1220,8 @@ app.post('/api/owner/setup', (req, res) => {
   if (!shop) {
     return res.status(404).json({ error: `Fair Price Shop ${shopId} not found.` });
   }
-  if (hashPin(currentPin || '1234') !== shop.pin_hash) {
-    return res.status(401).json({ error: 'Current PIN is incorrect.' });
+  if (!currentPin || hashPin(currentPin) !== shop.pin_hash) {
+    return res.status(401).json({ error: 'Current Security PIN is required and must match the registered shop PIN.' });
   }
 
   const now = new Date().toISOString();

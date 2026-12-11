@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity,
-  StyleSheet, Platform, ActivityIndicator, Modal, Share, Image, useWindowDimensions
+  StyleSheet, Platform, ActivityIndicator, Modal, Share, Image, Linking, useWindowDimensions
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -22,7 +22,9 @@ const KEYS = {
   OFFLINE_SCANS: '@kpds_offline_scans_v3',
   OFFLINE_DISPENSED: '@kpds_offline_dispensed_v3',
   OWNER_BIO_CRED: '@kpds_owner_webauthn_id_v3',
-  PASSBOOK: '@kpds_passbook_v3'
+  PASSBOOK: '@kpds_passbook_v3',
+  SELECTED_ROLE: '@kpds_selected_role_v1',
+  LITE_MODE: '@kpds_lite_mode_v1'
 };
 
 const CARD_THEMES = {
@@ -154,7 +156,7 @@ const TEXT = {
     ownerHeader: 'Fair Price Shop (FPS) Owner Portal',
     ownerAuthTitle: 'Two-Factor Owner Authentication (Biometric + PIN)',
     ownerAuthHint: 'Mandatory Dealer Shift Verification required before opening slots or scanning passes.',
-    pinLabel: 'Owner Security PIN (Demo: 1234)',
+    pinLabel: 'Owner Security PIN',
     bioBtn: 'Verify Biometric & Unlock Owner Shift',
     openQueueBtn: '1. Broadcast Stock Arrival & Open Auto-Queue',
     shareWaBtn: 'Share Alert to Village WhatsApp Group',
@@ -212,12 +214,12 @@ const TEXT = {
     voiceAssistantTitle: 'Voice Assistant',
     voiceListeningText: 'Listening... Say "Book slot", "Quota", or "Stock"',
     voiceFallbackHint: 'Speaking live ration summary...',
-    // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo
+    // Multi-Shop, Inspector Portal & Physical Card OCR
     inspectorPortalLink: 'Inspector Portal',
     inspectorHeader: 'Taluk Food Inspector Oversight Portal',
     inspectorAuthTitle: 'Taluk Food Inspector Access (PIN Protected)',
     inspectorAuthHint: 'Monitor all Fair Price Shops, biometric dealer shifts, stock levels, and transparency alerts.',
-    inspectorPinLabel: 'Inspector Access PIN (Demo: 9999)',
+    inspectorPinLabel: 'Officer Access PIN',
     inspectorUnlockBtn: 'Unlock Taluk Inspector Dashboard',
     exportTalukCsvBtn: 'Export Taluk Audit Report (CSV)',
     selectShopLabel: 'Select Assigned Fair Price Shop (FPS)',
@@ -225,10 +227,6 @@ const TEXT = {
     registerShopBtn: 'Register Fair Price Shop',
     ocrScanBtn: 'Scan Physical Ration Card (Auto-Fill)',
     ocrReadingText: 'Reading Ration Card...',
-    guidedDemoBtn: 'Guided Demo',
-    demoCardTitle: '60-Second Interactive Guided Demo',
-    loadSampleBtn: 'Load Sample Household',
-    resetDemoBtn: 'Reset Demo',
     // Phase 5 Closed-Loop Innovations
     godownVerifiedBadge: 'Godown-Verified Stock',
     gpsVerifiedBadge: 'Shop Physically Open (GPS Verified)',
@@ -316,7 +314,32 @@ const TEXT = {
     farmerBridgeTitle: 'Hyperlocal Farmer-to-FPS Millet Bridge',
     farmerProcureBtn: 'Procure Local Harvest to FPS',
     localTalukRagiBadge: 'Locally Grown Taluk Ragi',
-    recordsToolsTitle: 'Smart Card & Device Backup Tools'
+    recordsToolsTitle: 'Smart Card & Device Backup Tools',
+    // Production v1.0: Role Selector, Adaptive Nav, Install, Offline, Lite Mode & Receipts
+    roleSelectTitle: 'Choose Your Portal to Continue',
+    roleSelectSub: 'Saved on this device for instant opening next time. You can switch portals anytime.',
+    roleCitizenTitle: 'Citizen / Ration Card Holder',
+    roleCitizenDesc: 'Book 5-min slots, manage Smart Card, track rations',
+    roleOwnerTitle: 'Fair Price Shop (FPS) Owner',
+    roleOwnerDesc: 'Biometric shift unlock, scan QR/audio passes, manage stock',
+    roleInspectorTitle: 'Taluk Food Inspector',
+    roleInspectorDesc: 'Dispatch godown stock, verify SHA-256 ledger, monitor shops',
+    rolePublicTitle: 'Public Village Transparency Board',
+    rolePublicDesc: 'Zero-login civic audit of village shop performance',
+    navCitizenShort: 'Citizen',
+    navOwnerShort: 'Owner',
+    navInspectorShort: 'Inspector',
+    navPublicShort: 'Public',
+    installBannerTitle: 'Install Smart PDS App on This Device',
+    installBtn: 'Install',
+    iosInstallTip: 'Install on iPhone: Tap Share, then Add to Home Screen.',
+    onlineStatus: 'Online',
+    offlineStatus: 'Offline Mode',
+    offlineOwnerNotice: 'Offline Continuity Active: Ed25519 QR scanning and local queue logging continue working without signal and will sync automatically once internet returns.',
+    liteModeLabel: 'Lite Mode',
+    liteModeActive: 'Lite 30s',
+    printReceiptBtn: 'Print Receipt',
+    shareReceiptBtn: 'Share Receipt'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -355,7 +378,7 @@ const TEXT = {
     ownerHeader: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ಮಾಲೀಕರ ನಿಯಂತ್ರಣ ಪುಟ',
     ownerAuthTitle: 'ಮಾಲೀಕರ ದ್ವಿ-ಹಂತದ ದೃಢೀಕರಣ (ಬಯೋಮೆಟ್ರಿಕ್ + PIN)',
     ownerAuthHint: 'ವಿತರಣೆ ಪ್ರಾರಂಭಿಸುವ ಮೊದಲು ಮಾಲೀಕರ ಬಯೋಮೆಟ್ರಿಕ್ ಮತ್ತು PIN ದೃಢೀಕರಣ ಕಡ್ಡಾಯವಾಗಿದೆ.',
-    pinLabel: 'ಮಾಲೀಕರ ಭದ್ರತಾ PIN (Demo: 1234)',
+    pinLabel: 'ಮಾಲೀಕರ ಭದ್ರತಾ PIN',
     bioBtn: 'ಬಯೋಮೆಟ್ರಿಕ್ ದೃಢೀಕರಿಸಿ & ಶಿಫ್ಟ್ ತೆರೆಯಿರಿ',
     openQueueBtn: '1. ಸರಕು ಬಂದಿದೆ ಎಂದು ತಿಳಿಸಿ & ಆಟೋ-ಕ್ಯೂ ತೆರೆಯಿರಿ',
     shareWaBtn: 'ಗ್ರಾಮದ WhatsApp ಗುಂಪಿನಲ್ಲಿ ಮಾಹಿತಿ ಹಂಚಿಕೊಳ್ಳಿ',
@@ -413,12 +436,12 @@ const TEXT = {
     voiceAssistantTitle: 'ಧ್ವನಿ ಸಹಾಯಕ',
     voiceListeningText: 'ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ... "ಸ್ಲಾಟ್ ಬುಕ್", "ಕೋಟಾ", ಅಥವಾ "ಸರಕು" ಎಂದು ಹೇಳಿ',
     voiceFallbackHint: 'ನಿಮ್ಮ ಪಡಿತರ ವಿವರವನ್ನು ಓದಲಾಗುತ್ತಿದೆ...',
-    // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo
+    // Multi-Shop, Inspector Portal & Physical Card OCR
     inspectorPortalLink: 'ನಿರೀಕ್ಷಕರ ಪುಟ',
     inspectorHeader: 'ತಾಲೂಕು ಆಹಾರ ನಿರೀಕ್ಷಕರ ಮೇಲ್ವಿಚಾರಣಾ ಪುಟ',
     inspectorAuthTitle: 'ತಾಲೂಕು ಆಹಾರ ನಿರೀಕ್ಷಕರ ಪ್ರವೇಶ (PIN ಸುರಕ್ಷಿತ)',
     inspectorAuthHint: 'ಎಲ್ಲಾ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಗಳು, ಮಾಲೀಕರ ಬಯೋಮೆಟ್ರಿಕ್ ಶಿಫ್ಟ್, ದಾಸ್ತಾನು ಮತ್ತು ಪಾರದರ್ಶಕತೆ ವರದಿಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ.',
-    inspectorPinLabel: 'ನಿರೀಕ್ಷಕರ ಪ್ರವೇಶ PIN (Demo: 9999)',
+    inspectorPinLabel: 'ಅಧಿಕಾರಿ ಪ್ರವೇಶ PIN',
     inspectorUnlockBtn: 'ತಾಲೂಕು ನಿರೀಕ್ಷಕರ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ',
     exportTalukCsvBtn: 'ತಾಲೂಕು ಆಡಿಟ್ ವರದಿ ಡೌನ್‌ಲೋಡ್ (CSV)',
     selectShopLabel: 'ನಿಮ್ಮ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ (FPS) ಆಯ್ಕೆಮಾಡಿ',
@@ -426,10 +449,6 @@ const TEXT = {
     registerShopBtn: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ ನೋಂದಾಯಿಸಿ',
     ocrScanBtn: 'ಭೌತಿಕ ಪಡಿತರ ಚೀಟಿ ಸ್ಕ್ಯಾನ್ (ಸ್ವಯಂ ಭರ್ತಿ)',
     ocrReadingText: 'ಪಡಿತರ ಚೀಟಿ ಓದಲಾಗುತ್ತಿದೆ...',
-    guidedDemoBtn: '60 ಸೆಕೆಂಡ್ ಡೆಮೊ',
-    demoCardTitle: '60-ಸೆಕೆಂಡ್ ಮಾರ್ಗದರ್ಶಿ ಡೆಮೊ',
-    loadSampleBtn: 'ಮಾದರಿ ಕುಟುಂಬ ಲೋಡ್ ಮಾಡಿ',
-    resetDemoBtn: 'ಡೆಮೊ ಮರುಹೊಂದಿಸಿ',
     // Phase 5 Closed-Loop Innovations
     godownVerifiedBadge: 'ಗೋದಾಮು ದೃಢೀಕೃತ ದಾಸ್ತಾನು',
     gpsVerifiedBadge: 'ಅಂಗಡಿ ಭೌತಿಕವಾಗಿ ತೆರೆದಿದೆ (GPS ದೃಢೀಕೃತ)',
@@ -517,7 +536,32 @@ const TEXT = {
     farmerBridgeTitle: 'ಸ್ಥಳೀಯ ರೈತರಿಂದ FPS ಸಿರಿಧಾನ್ಯ ಸೇತುವೆ',
     farmerProcureBtn: 'ಸ್ಥಳೀಯ ಬೆಳೆಯನ್ನು FPS ದಾಸ್ತಾನಿಗೆ ಖರೀದಿಸಿ',
     localTalukRagiBadge: 'ಸ್ಥಳೀಯ ತಾಲೂಕು ರಾಗಿ',
-    recordsToolsTitle: 'ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಬ್ಯಾಕಪ್ ಸಾಧನಗಳು'
+    recordsToolsTitle: 'ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಬ್ಯಾಕಪ್ ಸಾಧನಗಳು',
+    // Production v1.0: Role Selector, Adaptive Nav, Install, Offline, Lite Mode & Receipts
+    roleSelectTitle: 'ಮುಂದುವರಿಯಲು ನಿಮ್ಮ ಪಾತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    roleSelectSub: 'ಮುಂದಿನ ಬಾರಿ ನೇರವಾಗಿ ತೆರೆಯಲು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.',
+    roleCitizenTitle: 'ನಾಗರಿಕರು / ಪಡಿತರ ಚೀಟಿದಾರರು',
+    roleCitizenDesc: '5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ, ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಪಡಿತರ ವಿವರ ನೋಡಿ',
+    roleOwnerTitle: 'ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿ (FPS) ಮಾಲೀಕರು',
+    roleOwnerDesc: 'ಬಯೋಮೆಟ್ರಿಕ್ ಶಿಫ್ಟ್ ತೆರೆಯಿರಿ, QR/ಆಡಿಯೋ ಪಾಸ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ದಾಸ್ತಾನು ನಿರ್ವಹಿಸಿ',
+    roleInspectorTitle: 'ತಾಲೂಕು ಆಹಾರ ನಿರೀಕ್ಷಕರು',
+    roleInspectorDesc: 'ಗೋದಾಮು ಸರಕು ರವಾನೆ, SHA-256 ಲೆಡ್ಜರ್ ಪರಿಶೀಲನೆ, ಅಂಗಡಿಗಳ ಮೇಲ್ವಿಚಾರಣೆ',
+    rolePublicTitle: 'ಸಾರ್ವಜನಿಕ ಗ್ರಾಮ ಪಾರದರ್ಶಕತೆ ಫಲಕ',
+    rolePublicDesc: 'ಲಾಗಿನ್ ಇಲ್ಲದೆ ಗ್ರಾಮದ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಗಳ ಸಾರ್ವಜನಿಕ ಆಡಿಟ್ ನೋಡಿ',
+    navCitizenShort: 'ನಾಗರಿಕ',
+    navOwnerShort: 'ಮಾಲೀಕ',
+    navInspectorShort: 'ನಿರೀಕ್ಷಕ',
+    navPublicShort: 'ಸಾರ್ವಜನಿಕ',
+    installBannerTitle: 'ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ',
+    installBtn: 'ಇನ್‌ಸ್ಟಾಲ್',
+    iosInstallTip: 'iPhone ನಲ್ಲಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು: Share ಒತ್ತಿ, ನಂತರ Add to Home Screen ಆಯ್ಕೆಮಾಡಿ.',
+    onlineStatus: 'ಆನ್‌ಲೈನ್',
+    offlineStatus: 'ಆಫ್‌ಲೈನ್ ಮೋಡ್',
+    offlineOwnerNotice: 'ಆಫ್‌ಲೈನ್ ಸೇವೆ ಸಕ್ರಿಯವಾಗಿದೆ: ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದಿದ್ದರೂ Ed25519 QR ಸ್ಕ್ಯಾನಿಂಗ್ ಮತ್ತು ಸ್ಥಳೀಯ ದಾಖಲಾತಿ ಮುಂದುವರಿಯುತ್ತದೆ ಹಾಗೂ ಸಿಗ್ನಲ್ ಬಂದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತದೆ.',
+    liteModeLabel: 'ಲೈಟ್ ಮೋಡ್',
+    liteModeActive: 'ಲೈಟ್ 30ಸೆ',
+    printReceiptBtn: 'ರಸೀದಿ ಪ್ರಿಂಟ್',
+    shareReceiptBtn: 'ರಸೀದಿ ಹಂಚಿಕೊಳ್ಳಿ'
   }
 };
 
@@ -547,6 +591,9 @@ function base64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
 // Center-crops and compresses any uploaded/captured web image to a fast 240x240 JPEG (~15-22 KB)
 function compressWebImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined' || typeof FileReader === 'undefined') {
+      return reject(new Error('Web image compression is unavailable on this platform.'));
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new (window as any).Image();
@@ -575,6 +622,9 @@ function compressWebImageFile(file: File): Promise<string> {
 // Compresses digital weighing scale capture to crisp 320x240 JPEG (~22 KB) for optical proof
 function compressScaleWebImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined' || typeof FileReader === 'undefined') {
+      return reject(new Error('Web scale image compression is unavailable on this platform.'));
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new (window as any).Image();
@@ -605,7 +655,7 @@ function compressScaleWebImageFile(file: File): Promise<string> {
 // Lazily loads Tesseract.js v5 from CDN only when user invokes OCR (zero static bundle bloat)
 function loadTesseractCdn(): Promise<any> {
   return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') {
       reject(new Error('OCR is available on web browsers.'));
       return;
     }
@@ -758,7 +808,7 @@ async function performDeviceBiometricCheck(): Promise<{ ok: boolean; method: str
     return { ok: res.success, method: 'Native Biometric' };
   }
 
-  if (typeof window !== 'undefined' && window.PublicKeyCredential && navigator.credentials) {
+  if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && window.PublicKeyCredential && navigator.credentials) {
     try {
       const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
       if (available) {
@@ -810,12 +860,150 @@ async function performDeviceBiometricCheck(): Promise<{ ok: boolean; method: str
   return { ok: true, method: 'Device Verified (No Biometric Sensor)' };
 }
 
+function openExternalUrl(url: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.open(url, '_blank');
+  } else {
+    Linking.openURL(url).catch(() => {});
+  }
+}
+
+function escapeHtml(raw: string): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildOfficialReceiptText(params: {
+  shopName: string;
+  fpsCode: string;
+  receiptId?: string;
+  rationCardNo: string;
+  cardType?: string;
+  collectorName: string;
+  riceKg: number;
+  ragiKg: number;
+  dispensedAt?: string;
+  txHashShort?: string;
+}): string {
+  const ts = params.dispensedAt ? new Date(params.dispensedAt).toLocaleString() : new Date().toLocaleString();
+  const hashVal = params.txHashShort ? String(params.txHashShort).slice(0, 12) : 'VERIFIED';
+  return [
+    'KARNATAKA SMART PDS / ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
+    'Official Verified Ration Receipt / ಅಧಿಕೃತ ಪಡಿತರ ರಸೀದಿ',
+    '----------------------------------------',
+    `Shop / ಅಂಗಡಿ: ${params.shopName} (${params.fpsCode})`,
+    params.receiptId ? `Receipt ID: ${params.receiptId}` : null,
+    `Ration Card / ಪಡಿತರ ಚೀಟಿ: ${params.rationCardNo}${params.cardType ? ` (${params.cardType})` : ''}`,
+    `Collector / ಪಡೆದವರು: ${params.collectorName}`,
+    `Rice / ಅಕ್ಕಿ: ${params.riceKg} kg`,
+    `Ragi / ರಾಗಿ: ${params.ragiKg} kg`,
+    `Date & Time / ದಿನಾಂಕ: ${ts}`,
+    `SHA-256 Proof Hash: ${hashVal}`,
+    '----------------------------------------',
+    'Verify Public Civic Audit: https://ration.bhoomishakti.in/#/public'
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function printOfficialReceiptWeb(
+  title: string,
+  subtitle: string,
+  rows: Array<{ label: string; value: string }>,
+  hashShort: string
+): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  const win = window.open('', '_blank', 'width=440,height=680');
+  if (!win) return false;
+  const rowsHtml = rows
+    .map(
+      r =>
+        `<div class="row"><span class="lbl">${escapeHtml(r.label)}</span><span class="val">${escapeHtml(r.value)}</span></div>`
+    )
+    .join('');
+  const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(title)}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111; margin: 0; padding: 18px; max-width: 380px; }
+  .head { text-align: center; border-bottom: 2px solid #1b5e20; padding-bottom: 10px; margin-bottom: 12px; }
+  .head h1 { font-size: 16px; margin: 0 0 3px; color: #1b5e20; }
+  .head p { font-size: 11px; margin: 0; color: #444; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 12px; }
+  .lbl { color: #475569; font-weight: 600; }
+  .val { color: #0f172a; font-weight: 700; text-align: right; }
+  .hash { margin-top: 12px; padding: 8px; background: #f1f8e9; border: 1px solid #81c784; border-radius: 6px; font-family: monospace; font-size: 11px; text-align: center; font-weight: 700; color: #1b5e20; }
+  .foot { margin-top: 12px; font-size: 10px; text-align: center; color: #64748b; }
+  @media print { body { padding: 6px; max-width: 100%; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>KARNATAKA SMART PDS</h1>
+    <p>ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ • ${escapeHtml(subtitle)}</p>
+  </div>
+  ${rowsHtml}
+  <div class="hash">SHA-256 Verification Hash: ${escapeHtml(hashShort || 'VERIFIED')}</div>
+  <div class="foot">Government of Karnataka Digital PDS • ration.bhoomishakti.in</div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 180); };</script>
+</body>
+</html>`;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  return true;
+}
+
+async function shareOfficialReceipt(
+  title: string,
+  text: string,
+  onFeedback: (type: 'success' | 'info' | 'error', msg: string) => void
+) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    if (typeof navigator !== 'undefined' && typeof (navigator as any).share === 'function') {
+      try {
+        await (navigator as any).share({ title, text });
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall through to clipboard
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text);
+        onFeedback('success', 'Official receipt copied to clipboard for WhatsApp / SMS sharing.');
+        return;
+      } catch {}
+    }
+    onFeedback('info', 'Copy or print the receipt from this screen.');
+    return;
+  }
+
+  try {
+    await Share.share({ title, message: text });
+  } catch {}
+}
+
 export default function App() {
   const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const isWide = width >= 860;
 
   const [lang, setLang] = useState<'en' | 'kn'>('en');
   const t = TEXT[lang];
+
+  const hasExplicitHashRoute = (): boolean => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const h = window.location.hash.toLowerCase();
+      return h.includes('public') || h.includes('inspector') || h.includes('owner');
+    }
+    return false;
+  };
 
   const parsePageFromHash = (): 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC' => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -829,10 +1017,28 @@ export default function App() {
 
   const [page, setPage] = useState<'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC'>(parsePageFromHash);
   const [citizenTab, setCitizenTab] = useState<'my_ration' | 'community' | 'records'>('my_ration');
+  const [showRoleSelector, setShowRoleSelector] = useState(false);
 
-  const navigateTo = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC') => {
+  // Production v1.0: Install Banner, Live Connectivity & Rural 2G/3G Lite Mode
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    Platform.OS === 'web' && typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean'
+      ? navigator.onLine
+      : true
+  );
+  const [liteMode, setLiteMode] = useState(false);
+  const liteModeRef = useRef(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
+  const [isIosSafariInstallHint, setIsIosSafariInstallHint] = useState(false);
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
+
+  const navigateTo = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC', persistRole = true) => {
     setPage(target);
+    setShowRoleSelector(false);
     setBanner(null);
+    if (persistRole) {
+      AsyncStorage.setItem(KEYS.SELECTED_ROLE, target).catch(() => {});
+    }
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.location.hash =
         target === 'OWNER'
@@ -845,10 +1051,34 @@ export default function App() {
     }
   };
 
+  const selectFirstLaunchRole = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC') => {
+    navigateTo(target, true);
+  };
+
+  const toggleLiteMode = () => {
+    setLiteMode(prev => {
+      const next = !prev;
+      liteModeRef.current = next;
+      AsyncStorage.setItem(KEYS.LITE_MODE, next ? '1' : '0').catch(() => {});
+      return next;
+    });
+  };
+
+  const triggerPwaInstall = async () => {
+    if (!deferredInstallPrompt) return;
+    try {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch {}
+    setDeferredInstallPrompt(null);
+    setShowInstallBanner(false);
+  };
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onHashChange = () => {
       setPage(parsePageFromHash());
+      setShowRoleSelector(false);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -877,16 +1107,13 @@ export default function App() {
   const [regShopPin, setRegShopPin] = useState('');
 
   // Taluk Food Inspector Portal (#/inspector)
-  const [inspectorPin, setInspectorPin] = useState('9999');
+  const [inspectorPin, setInspectorPin] = useState('');
   const [inspectorUnlocked, setInspectorUnlocked] = useState(false);
   const [inspectorOverview, setInspectorOverview] = useState<any>(null);
 
-  // Track C: Physical Ration Card OCR & 60-Second Guided Demo
+  // Physical Ration Card OCR
   const [ocrLoading, setOcrLoading] = useState(false);
   const [ocrProgressText, setOcrProgressText] = useState('');
-  const [demoOpen, setDemoOpen] = useState(false);
-  const [demoActive, setDemoActive] = useState(false);
-  const preDemoProfileRef = useRef<SavedProfile | null>(null);
 
   // Phase 5: Closed-Loop Innovations State
   const [portabilityShopId, setPortabilityShopId] = useState<string | null>(null);
@@ -1052,7 +1279,7 @@ export default function App() {
   const speechRecRef = useRef<any>(null);
 
   // Owner Page State
-  const [ownerPin, setOwnerPin] = useState('1234');
+  const [ownerPin, setOwnerPin] = useState('');
   const [ownerUnlocked, setOwnerUnlocked] = useState(false);
   const [ownerBioMethod, setOwnerBioMethod] = useState('');
   const [ownerFpsCode, setOwnerFpsCode] = useState('FPS-563114-01');
@@ -1082,7 +1309,7 @@ export default function App() {
   const pageRef = useRef<'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC'>(page);
   const activeShopIdRef = useRef<string>(DEFAULT_SHOP_ID);
   const inspectorUnlockedRef = useRef(false);
-  const inspectorPinRef = useRef('9999');
+  const inspectorPinRef = useRef('');
   const [permission, requestPermission] = useCameraPermissions();
 
   const activeCitizenShopId = portabilityShopId || profile?.shopId || shopIdInput || DEFAULT_SHOP_ID;
@@ -1096,7 +1323,7 @@ export default function App() {
 
   const getBrowserGeoCoords = (): Promise<{ lat: number; lng: number } | null> => {
     return new Promise(resolve => {
-      if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.geolocation) {
+      if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.geolocation) {
         resolve(null);
         return;
       }
@@ -1142,7 +1369,7 @@ export default function App() {
     inspectorPinRef.current = inspectorPin;
   }, [inspectorPin]);
 
-  // PWA Manifest metadata & Service Worker registration on Web startup
+  // PWA Manifest metadata, Install Banner, Live Connectivity & Service Worker registration on Web startup
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     try {
@@ -1165,6 +1392,12 @@ export default function App() {
           appleCapable.content = 'yes';
           document.head.appendChild(appleCapable);
         }
+        if (!document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')) {
+          const appleStatus = document.createElement('meta');
+          appleStatus.name = 'apple-mobile-web-app-status-bar-style';
+          appleStatus.content = 'black-translucent';
+          document.head.appendChild(appleStatus);
+        }
         if (!document.querySelector('meta[name="apple-mobile-web-app-title"]')) {
           const appleTitle = document.createElement('meta');
           appleTitle.name = 'apple-mobile-web-app-title';
@@ -1177,11 +1410,54 @@ export default function App() {
           appleIcon.href = '/icon-192.png';
           document.head.appendChild(appleIcon);
         }
+        const vp = document.querySelector('meta[name="viewport"]') as HTMLMetaElement | null;
+        if (vp && !vp.content.includes('viewport-fit=cover')) {
+          vp.content = `${vp.content}, viewport-fit=cover`;
+        }
       }
-      if ('serviceWorker' in navigator) {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       }
     } catch {}
+
+    const isStandalone =
+      Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      Boolean(typeof navigator !== 'undefined' && (navigator as any).standalone === true);
+
+    if (!isStandalone && typeof navigator !== 'undefined') {
+      const ua = navigator.userAgent || '';
+      const isIos = /iPad|iPhone|iPod/.test(ua);
+      const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
+      if (isIos && isSafari) {
+        setIsIosSafariInstallHint(true);
+      }
+    }
+
+    const onBeforeInstall = (e: any) => {
+      e.preventDefault();
+      if (!isStandalone) {
+        setDeferredInstallPrompt(e);
+        setShowInstallBanner(true);
+      }
+    };
+    const onAppInstalled = () => {
+      setDeferredInstallPrompt(null);
+      setShowInstallBanner(false);
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
   const notify = (type: 'error' | 'success' | 'info', text: string) => setBanner({ type, text });
@@ -1190,18 +1466,37 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/api/shops`);
       if (res.ok) {
+        setIsOnline(true);
         const data = await res.json();
         if (Array.isArray(data.shops) && data.shops.length > 0) {
           setShopsList(data.shops);
         }
       }
-    } catch {}
+    } catch {
+      setIsOnline(false);
+    }
   };
 
   useEffect(() => {
     (async () => {
       let initialShopId = DEFAULT_SHOP_ID;
       try {
+        const savedLite = await AsyncStorage.getItem(KEYS.LITE_MODE);
+        if (savedLite === '1') {
+          setLiteMode(true);
+          liteModeRef.current = true;
+        }
+
+        if (!hasExplicitHashRoute()) {
+          const savedRole = await AsyncStorage.getItem(KEYS.SELECTED_ROLE);
+          if (savedRole === 'CITIZEN' || savedRole === 'OWNER' || savedRole === 'INSPECTOR' || savedRole === 'PUBLIC') {
+            setPage(savedRole);
+            setShowRoleSelector(false);
+          } else {
+            setShowRoleSelector(true);
+          }
+        }
+
         const raw = await AsyncStorage.getItem(KEYS.PROFILE);
         if (raw) {
           const parsed: SavedProfile = JSON.parse(raw);
@@ -1236,13 +1531,16 @@ export default function App() {
       try {
         const res = await fetch(`${API_BASE}/api/public-key`);
         if (res.ok) {
+          setIsOnline(true);
           const d = await res.json();
           if (d.publicKeyRawBase64) {
             setCachedPubKeyRaw(d.publicKeyRawBase64);
             await AsyncStorage.setItem(KEYS.PUB_KEY_RAW, d.publicKeyRawBase64);
           }
         }
-      } catch {}
+      } catch {
+        setIsOnline(false);
+      }
     })();
   }, []);
 
@@ -1267,14 +1565,15 @@ export default function App() {
     }
   }, [page, activePortalShopId]);
 
-  // Dedicated 15-second auto-refresh for Public Grama Sabha Transparency Wall (#/public)
+  // Dedicated auto-refresh for Public Grama Sabha Transparency Wall (#/public — 15s standard, 30s Lite Mode)
   useEffect(() => {
     if (page !== 'PUBLIC') return;
+    const intervalMs = liteMode ? 30000 : 15000;
     const pubTimer = setInterval(() => {
       fetchPublicTransparencyWall(true);
-    }, 15000);
+    }, intervalMs);
     return () => clearInterval(pubTimer);
-  }, [page]);
+  }, [page, liteMode]);
 
   const recordDispensedToPassbook = async (bk: any, sess?: any) => {
     if (!bk || bk.status !== 'DISPENSED') return;
@@ -1307,6 +1606,7 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/api/queue/status?month=${BILLING_MONTH}&shopId=${encodeURIComponent(sid)}`);
       if (res.ok) {
+        setIsOnline(true);
         const data = await res.json();
         setShopSession(data.session);
         if (data.session?.shop_name) {
@@ -1319,7 +1619,9 @@ export default function App() {
         setQueueList(data.recentBookings || []);
         if (data.transparencySummary) setTransparencySummary(data.transparencySummary);
       }
-    } catch {}
+    } catch {
+      setIsOnline(false);
+    }
   };
 
   const fetchPendingWitness = async (rc: string, shopOverride?: string) => {
@@ -1545,7 +1847,7 @@ export default function App() {
 
   // Phase 6 #2: Zero-Hardware Optical Scale Witness (Camera + Lazy Tesseract OCR + Manual Fallback)
   const captureOpticalScalePhoto = () => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') {
       notify('info', 'Optical camera scale verification is available on the web portal. Enter kg manually below.');
       return;
     }
@@ -1847,11 +2149,13 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/api/public/transparency-wall?month=${BILLING_MONTH}`);
       if (res.ok) {
+        setIsOnline(true);
         const data = await res.json();
         setPublicWallData(data);
       }
-    } catch {}
-    finally {
+    } catch {
+      setIsOnline(false);
+    } finally {
       if (!silent) setPublicWallLoading(false);
     }
   };
@@ -2327,7 +2631,7 @@ export default function App() {
         )
         .join('\n');
 
-      if (Platform.OS === 'web') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
         const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2336,6 +2640,8 @@ export default function App() {
         a.click();
         URL.revokeObjectURL(url);
         notify('success', 'Taluk Multi-Shop Audit CSV downloaded.');
+      } else {
+        await Share.share({ message: header + body, title: `Karnataka_Taluk_Audit_${BILLING_MONTH}.csv` });
       }
     } catch (e: any) {
       notify('error', e.message);
@@ -2387,7 +2693,7 @@ export default function App() {
 
   // Track C: Physical Ration Card OCR Quick-Fill (Web Lazy-Loaded Tesseract.js v5 from CDN)
   const scanPhysicalRationCardOcr = () => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') {
       notify('info', 'Physical Ration Card OCR auto-fill is available on the web portal.');
       return;
     }
@@ -2401,31 +2707,7 @@ export default function App() {
       setOcrLoading(true);
       setOcrProgressText(t.ocrReadingText);
       try {
-        const loadTesseract = (): Promise<any> =>
-          new Promise((resolve, reject) => {
-            if ((window as any).Tesseract) {
-              resolve((window as any).Tesseract);
-              return;
-            }
-            const existing = document.getElementById('kpds-tesseract-cdn') as HTMLScriptElement | null;
-            if (existing) {
-              existing.addEventListener('load', () => resolve((window as any).Tesseract));
-              existing.addEventListener('error', () => reject(new Error('Could not load OCR engine.')));
-              return;
-            }
-            const script = document.createElement('script');
-            script.id = 'kpds-tesseract-cdn';
-            script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-            script.async = true;
-            script.onload = () => {
-              if ((window as any).Tesseract) resolve((window as any).Tesseract);
-              else reject(new Error('OCR engine loaded but unavailable.'));
-            };
-            script.onerror = () => reject(new Error('Could not reach OCR CDN. Check internet or enter fields manually.'));
-            document.head.appendChild(script);
-          });
-
-        const Tesseract = await loadTesseract();
+        const Tesseract = await loadTesseractCdn();
         const result = await Tesseract.recognize(file, 'eng', {
           logger: (m: any) => {
             if (m && typeof m.progress === 'number') {
@@ -2484,92 +2766,9 @@ export default function App() {
     input.click();
   };
 
-  // Track C: 60-Second Interactive Guided Demo Mode
-  const loadSampleDemoHousehold = async () => {
-    if (!demoActive && profile) {
-      preDemoProfileRef.current = profile;
-    }
-    const sampleShop = DEFAULT_SHOP_ID;
-    const sampleCard = 'KA-BGR-2026-0418';
-    const sampleProfile: SavedProfile = {
-      shopId: sampleShop,
-      rationCardNo: sampleCard,
-      cardType: 'BPL',
-      headName: 'Lakshmi Devi',
-      headPhoto: null,
-      members: [
-        { id: 'demo-mem-1', name: 'Lakshmi Devi', idHash: hashIdentifierLocally('DEMO-LAKSHMI-01'), idHint: 'ID-XXXX-4412', photo: null },
-        { id: 'demo-mem-2', name: 'Ramesh Gowda', idHash: hashIdentifierLocally('DEMO-RAMESH-02'), idHint: 'ID-XXXX-7821', photo: null },
-        { id: 'demo-mem-3', name: 'Kavitha R', idHash: hashIdentifierLocally('DEMO-KAVITHA-03'), idHint: 'ID-XXXX-9104', photo: null }
-      ],
-      savedAt: new Date().toISOString()
-    };
-
-    setDemoActive(true);
-    setProfile(sampleProfile);
-    setShopIdInput(sampleShop);
-    setCardNoInput(sampleProfile.rationCardNo);
-    setCardTypeInput(sampleProfile.cardType);
-    setHeadNameInput(sampleProfile.headName);
-    setHeadPhotoInput(null);
-    setMembersInput(sampleProfile.members);
-    setSelectedMemberId(sampleProfile.members[0].id);
-    setEditingProfile(false);
-    setQrToken('');
-    setQrExpiresAt('');
-    navigateTo('CITIZEN');
-    await refreshQueueStatus(sampleShop);
-    await refreshMyBooking(sampleCard, sampleShop);
-    notify('success', 'Sample BPL Household (Lakshmi Devi, 3 members) loaded for Guided Demo.');
-  };
-
-  const resetDemoMode = async () => {
-    const prev = preDemoProfileRef.current;
-    setDemoActive(false);
-    setQrToken('');
-    setQrExpiresAt('');
-    setIsProxyMode(false);
-    setProxyNameInput('');
-    setProxyPhotoInput(null);
-
-    if (prev) {
-      const sid = prev.shopId || DEFAULT_SHOP_ID;
-      setProfile(prev);
-      setShopIdInput(sid);
-      setCardNoInput(prev.rationCardNo);
-      setCardTypeInput(prev.cardType);
-      setHeadNameInput(prev.headName);
-      setHeadPhotoInput(prev.headPhoto || null);
-      setMembersInput(prev.members || []);
-      setSelectedMemberId(prev.members?.[0]?.id || '');
-      setEditingProfile(false);
-      await refreshMyBooking(prev.rationCardNo, sid);
-      await refreshQueueStatus(sid);
-    } else {
-      const raw = await AsyncStorage.getItem(KEYS.PROFILE);
-      if (raw) {
-        const stored: SavedProfile = JSON.parse(raw);
-        const sid = stored.shopId || DEFAULT_SHOP_ID;
-        setProfile({ ...stored, shopId: sid });
-        setShopIdInput(sid);
-        setEditingProfile(false);
-        await refreshMyBooking(stored.rationCardNo, sid);
-      } else {
-        setProfile(null);
-        setBooking(null);
-        setMyFeedback(null);
-        setCardNoInput('');
-        setHeadNameInput('');
-        setMembersInput([]);
-        setEditingProfile(true);
-      }
-    }
-    setDemoOpen(false);
-    notify('info', 'Guided Demo reset. Your saved profile and backups remain untouched.');
-  };
-
-  // Automatic 10-second live polling for Queue Status, Citizen Receipts & Inspector Dashboard
+  // Automatic live polling (10s standard, 30s in Rural 2G/3G Lite Mode)
   useEffect(() => {
+    const intervalMs = liteMode ? 30000 : 10000;
     const timer = setInterval(() => {
       if (pageRef.current === 'PUBLIC') return;
       if (pageRef.current === 'INSPECTOR') {
@@ -2582,9 +2781,9 @@ export default function App() {
       if (pageRef.current === 'CITIZEN' && profileRcRef.current) {
         refreshMyBooking(profileRcRef.current, activeShopIdRef.current);
       }
-    }, 10000);
+    }, intervalMs);
     return () => clearInterval(timer);
-  }, []);
+  }, [liteMode]);
 
   // Stop any active Web MediaStream tracks cleanly
   const stopWebCameraStream = () => {
@@ -2678,7 +2877,7 @@ export default function App() {
 
   // Shared Cross-Device Photo Capture / Upload (240x240 JPEG compression on web, expo-image-picker on native)
   const pickCompressedPhoto = async (useCamera: boolean, onPicked: (dataUrl: string) => void) => {
-    if (Platform.OS === 'web') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/*';
@@ -2826,7 +3025,7 @@ export default function App() {
       null,
       2
     );
-    if (Platform.OS === 'web') {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
       const blob = new Blob([jsonStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2841,7 +3040,7 @@ export default function App() {
   };
 
   const restoreProfileFromWebFile = () => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
@@ -3131,7 +3330,7 @@ export default function App() {
   // Downloadable 900x520 Digital Smart Ration Card PNG Export (Web Canvas)
   const downloadSmartRationCardPng = async () => {
     if (!profile) return;
-    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') {
       notify('info', 'Smart Ration Card PNG download is available on the web portal.');
       return;
     }
@@ -3572,7 +3771,7 @@ export default function App() {
   };
 
   const downloadClosingCertificate = () => {
-    if (!closingCertData || Platform.OS !== 'web') return;
+    if (!closingCertData || Platform.OS !== 'web' || typeof window === 'undefined' || typeof document === 'undefined') return;
     const jsonStr = JSON.stringify(closingCertData, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -3813,7 +4012,7 @@ export default function App() {
         )
         .join('\n');
 
-      if (Platform.OS === 'web') {
+      if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
         const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -3822,6 +4021,8 @@ export default function App() {
         a.click();
         URL.revokeObjectURL(url);
         notify('success', 'Daily distribution ledger CSV downloaded.');
+      } else {
+        await Share.share({ message: header + body, title: `Karnataka_PDS_Ledger_${BILLING_MONTH}.csv` });
       }
     } catch (e: any) {
       notify('error', e.message);
@@ -4043,67 +4244,82 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Top Navigation Bar */}
-      <View style={styles.header}>
-        <View style={[styles.headerInner, { flexWrap: 'wrap' }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 220 }}>
-            <MaterialCommunityIcons name="shield-check" size={28} color="#fff" />
+      {/* Adaptive Top Navigation Bar (Compact on Phones, Full Navigation on Tablet/Desktop) */}
+      <View style={[styles.header, !isDesktop && styles.headerCompact]}>
+        <View style={[styles.headerInner, isDesktop && { flexWrap: 'wrap' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: isDesktop ? 220 : 120 }}>
+            <MaterialCommunityIcons name="shield-check" size={isDesktop ? 28 : 24} color="#fff" />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>
-                {page === 'OWNER'
-                  ? t.ownerHeader
-                  : page === 'INSPECTOR'
-                    ? t.inspectorHeader
-                    : page === 'PUBLIC'
-                      ? t.publicWallHeader
-                      : t.appTitle}
+              <Text style={[styles.title, !isDesktop && { fontSize: 15 }]} numberOfLines={1}>
+                {showRoleSelector
+                  ? t.appTitle
+                  : page === 'OWNER'
+                    ? isDesktop ? t.ownerHeader : t.ownerPortalLink
+                    : page === 'INSPECTOR'
+                      ? isDesktop ? t.inspectorHeader : t.inspectorPortalLink
+                      : page === 'PUBLIC'
+                        ? isDesktop ? t.publicWallHeader : t.publicWallLink
+                        : t.appTitle}
               </Text>
-              <Text style={styles.subtitle}>{t.appSub}</Text>
+              {isDesktop && <Text style={styles.subtitle} numberOfLines={1}>{t.appSub}</Text>}
             </View>
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <TouchableOpacity
-              style={[styles.navPill, page === 'CITIZEN' && styles.navPillActive]}
-              onPress={() => navigateTo('CITIZEN')}
-            >
-              <Ionicons name="people-outline" size={14} color={page === 'CITIZEN' ? '#1b5e20' : '#fff'} />
-              <Text style={[styles.navPillText, page === 'CITIZEN' && { color: '#1b5e20' }]}>{t.citizenPortalLink}</Text>
-            </TouchableOpacity>
+            {isDesktop && !showRoleSelector && (
+              <>
+                <TouchableOpacity
+                  style={[styles.navPill, page === 'CITIZEN' && styles.navPillActive]}
+                  onPress={() => navigateTo('CITIZEN')}
+                >
+                  <Ionicons name="people-outline" size={14} color={page === 'CITIZEN' ? '#1b5e20' : '#fff'} />
+                  <Text style={[styles.navPillText, page === 'CITIZEN' && { color: '#1b5e20' }]}>{t.citizenPortalLink}</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.navPill, page === 'OWNER' && styles.navPillActive]}
-              onPress={() => navigateTo('OWNER')}
-            >
-              <Ionicons name="storefront-outline" size={14} color={page === 'OWNER' ? '#1b5e20' : '#fff'} />
-              <Text style={[styles.navPillText, page === 'OWNER' && { color: '#1b5e20' }]}>{t.ownerPortalLink}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.navPill, page === 'OWNER' && styles.navPillActive]}
+                  onPress={() => navigateTo('OWNER')}
+                >
+                  <Ionicons name="storefront-outline" size={14} color={page === 'OWNER' ? '#1b5e20' : '#fff'} />
+                  <Text style={[styles.navPillText, page === 'OWNER' && { color: '#1b5e20' }]}>{t.ownerPortalLink}</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.navPill, page === 'INSPECTOR' && styles.navPillActive]}
-              onPress={() => navigateTo('INSPECTOR')}
-            >
-              <Ionicons name="analytics-outline" size={14} color={page === 'INSPECTOR' ? '#1b5e20' : '#fff'} />
-              <Text style={[styles.navPillText, page === 'INSPECTOR' && { color: '#1b5e20' }]}>{t.inspectorPortalLink}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.navPill, page === 'INSPECTOR' && styles.navPillActive]}
+                  onPress={() => navigateTo('INSPECTOR')}
+                >
+                  <Ionicons name="analytics-outline" size={14} color={page === 'INSPECTOR' ? '#1b5e20' : '#fff'} />
+                  <Text style={[styles.navPillText, page === 'INSPECTOR' && { color: '#1b5e20' }]}>{t.inspectorPortalLink}</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.navPill, page === 'PUBLIC' && styles.navPillActive]}
-              onPress={() => navigateTo('PUBLIC')}
-            >
-              <Ionicons name="globe-outline" size={14} color={page === 'PUBLIC' ? '#1b5e20' : '#fff'} />
-              <Text style={[styles.navPillText, page === 'PUBLIC' && { color: '#1b5e20' }]}>{t.publicWallLink}</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.navPill, page === 'PUBLIC' && styles.navPillActive]}
+                  onPress={() => navigateTo('PUBLIC')}
+                >
+                  <Ionicons name="globe-outline" size={14} color={page === 'PUBLIC' ? '#1b5e20' : '#fff'} />
+                  <Text style={[styles.navPillText, page === 'PUBLIC' && { color: '#1b5e20' }]}>{t.publicWallLink}</Text>
+                </TouchableOpacity>
+              </>
+            )}
 
+            {/* Live Connectivity Pill */}
+            <View style={[styles.connPill, isOnline ? styles.connOnline : styles.connOffline]}>
+              <View style={[styles.connDot, { backgroundColor: isOnline ? '#4ade80' : '#fbbf24' }]} />
+              <Text style={styles.connPillText}>
+                {isOnline ? (isDesktop ? t.onlineStatus : '') : t.offlineStatus}
+              </Text>
+            </View>
+
+            {/* Rural 2G/3G Lite Mode Toggle */}
             <TouchableOpacity
-              style={styles.demoPill}
-              onPress={() => {
-                setDemoOpen(prev => !prev);
-                if (page !== 'CITIZEN') navigateTo('CITIZEN');
-              }}
+              style={[styles.litePill, liteMode && styles.litePillActive]}
+              onPress={toggleLiteMode}
+              accessibilityLabel={t.liteModeLabel}
             >
-              <Ionicons name="play-circle-outline" size={15} color="#fff" />
-              <Text style={styles.navPillText}>{t.guidedDemoBtn}</Text>
+              <Ionicons name="cellular-outline" size={13} color={liteMode ? '#1b5e20' : '#fff'} />
+              <Text style={[styles.litePillText, liteMode && { color: '#1b5e20' }]}>
+                {liteMode ? t.liteModeActive : t.liteModeLabel}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.langBtn} onPress={() => setLang(lang === 'kn' ? 'en' : 'kn')}>
@@ -4113,7 +4329,32 @@ export default function App() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
+      {/* Smart Device App Install Banner (Web Only, Auto-Hidden in Standalone / Native) */}
+      {Platform.OS === 'web' && !installBannerDismissed && (showInstallBanner || isIosSafariInstallHint) && (
+        <View style={styles.installBanner}>
+          <View style={styles.installBannerInner}>
+            <Ionicons name="phone-portrait-outline" size={18} color="#1b5e20" />
+            <Text style={styles.installBannerText}>
+              {showInstallBanner ? t.installBannerTitle : t.iosInstallTip}
+            </Text>
+            {showInstallBanner && (
+              <TouchableOpacity style={styles.installActionBtn} onPress={triggerPwaInstall}>
+                <Ionicons name="download-outline" size={14} color="#fff" />
+                <Text style={styles.installActionText}>{t.installBtn}</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={() => setInstallBannerDismissed(true)}
+              style={{ padding: 4 }}
+              accessibilityLabel="Dismiss install prompt"
+            >
+              <Ionicons name="close" size={18} color="#475569" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      <ScrollView contentContainerStyle={[styles.body, !isDesktop && !showRoleSelector && { paddingBottom: 136 }]}>
         {banner && (
           <View style={[styles.banner, banner.type === 'error' ? styles.bannerErr : banner.type === 'success' ? styles.bannerOk : styles.bannerInfo]}>
             <Ionicons
@@ -4127,51 +4368,75 @@ export default function App() {
 
         {loading && <ActivityIndicator size="large" color="#1b5e20" style={{ marginBottom: 12 }} />}
 
-        {/* 60-Second Interactive Guided Demo Card (Citizen Portal) */}
-        {page === 'CITIZEN' && demoOpen && (
-          <View style={styles.demoCard}>
-            <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                <Ionicons name="play-circle" size={22} color="#0277bd" />
-                <Text style={styles.demoCardTitle}>{t.demoCardTitle}</Text>
-              </View>
-              <TouchableOpacity onPress={() => setDemoOpen(false)}>
-                <Ionicons name="close-circle-outline" size={22} color="#475569" />
-              </TouchableOpacity>
+        {/* First-Launch Role Selector (Shown once on fresh device without explicit URL hash) */}
+        {showRoleSelector ? (
+          <View style={styles.roleSelectorWrap}>
+            <View style={styles.roleHeroBox}>
+              <MaterialCommunityIcons name="shield-check" size={44} color="#1b5e20" />
+              <Text style={styles.roleHeroTitle}>{t.roleSelectTitle}</Text>
+              <Text style={styles.roleHeroSub}>{t.roleSelectSub}</Text>
             </View>
-            <View style={styles.demoStepList}>
-              <Text style={styles.demoStepText}>1. Load Sample BPL Household (Lakshmi Devi • 3 members • FPS-563114-01)</Text>
-              <Text style={styles.demoStepText}>2. Book 5-Minute Auto-Queue Slot & view live Wait ETA</Text>
-              <Text style={styles.demoStepText}>3. Complete Face Liveness Verification & generate 24h Ed25519 QR Pass</Text>
-              <Text style={styles.demoStepText}>4. Switch to FPS Owner Portal (#/owner, Demo PIN: 1234) & scan/verify QR</Text>
-              <Text style={styles.demoStepText}>5. Open Taluk Food Inspector Portal (#/inspector, Demo PIN: 9999) for live audit</Text>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <TouchableOpacity style={styles.demoActionBtn} onPress={loadSampleDemoHousehold}>
-                <Ionicons name="flash-outline" size={16} color="#fff" />
-                <Text style={styles.photoBtnText}>{t.loadSampleBtn}</Text>
+
+            <View style={styles.roleGrid}>
+              <TouchableOpacity
+                style={[styles.roleCard, { borderColor: '#2e7d32' }]}
+                onPress={() => selectFirstLaunchRole('CITIZEN')}
+              >
+                <View style={[styles.roleIconCircle, { backgroundColor: '#dcfce7' }]}>
+                  <Ionicons name="people-outline" size={28} color="#1b5e20" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.roleCardTitle}>{t.roleCitizenTitle}</Text>
+                  <Text style={styles.roleCardDesc}>{t.roleCitizenDesc}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#1b5e20" />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('OWNER')}>
-                <Ionicons name="storefront-outline" size={15} color="#1b5e20" />
-                <Text style={styles.photoOutlineText}>{t.ownerPortalLink}</Text>
+
+              <TouchableOpacity
+                style={[styles.roleCard, { borderColor: '#0284c7' }]}
+                onPress={() => selectFirstLaunchRole('OWNER')}
+              >
+                <View style={[styles.roleIconCircle, { backgroundColor: '#e0f2fe' }]}>
+                  <Ionicons name="storefront-outline" size={28} color="#0277bd" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.roleCardTitle}>{t.roleOwnerTitle}</Text>
+                  <Text style={styles.roleCardDesc}>{t.roleOwnerDesc}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#0277bd" />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('INSPECTOR')}>
-                <Ionicons name="analytics-outline" size={15} color="#1b5e20" />
-                <Text style={styles.photoOutlineText}>{t.inspectorPortalLink}</Text>
+
+              <TouchableOpacity
+                style={[styles.roleCard, { borderColor: '#1e40af' }]}
+                onPress={() => selectFirstLaunchRole('INSPECTOR')}
+              >
+                <View style={[styles.roleIconCircle, { backgroundColor: '#dbeafe' }]}>
+                  <Ionicons name="analytics-outline" size={28} color="#1e40af" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.roleCardTitle}>{t.roleInspectorTitle}</Text>
+                  <Text style={styles.roleCardDesc}>{t.roleInspectorDesc}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#1e40af" />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('PUBLIC')}>
-                <Ionicons name="globe-outline" size={15} color="#1b5e20" />
-                <Text style={styles.photoOutlineText}>{t.publicWallLink}</Text>
+
+              <TouchableOpacity
+                style={[styles.roleCard, { borderColor: '#15803d' }]}
+                onPress={() => selectFirstLaunchRole('PUBLIC')}
+              >
+                <View style={[styles.roleIconCircle, { backgroundColor: '#dcfce7' }]}>
+                  <Ionicons name="globe-outline" size={28} color="#15803d" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.roleCardTitle}>{t.rolePublicTitle}</Text>
+                  <Text style={styles.roleCardDesc}>{t.rolePublicDesc}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#15803d" />
               </TouchableOpacity>
-              {demoActive && (
-                <TouchableOpacity style={styles.photoRemoveBtn} onPress={resetDemoMode}>
-                  <Ionicons name="refresh-outline" size={15} color="#b71c1c" />
-                  <Text style={styles.photoRemoveText}>{t.resetDemoBtn}</Text>
-                </TouchableOpacity>
-              )}
             </View>
           </View>
-        )}
+        ) : (
+        <>
 
         {/* Live Shop Session Status Bar + Stock Meter + Transparency Score */}
         {page !== 'INSPECTOR' && page !== 'PUBLIC' && shopSession && (() => {
@@ -4218,7 +4483,9 @@ export default function App() {
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name="radio-outline" size={13} color="#1b5e20" />
-                  <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>{t.liveAutoRefresh}</Text>
+                  <Text style={[styles.alertMeta, { color: '#1b5e20' }]}>
+                    {liteMode ? t.liteModeActive : t.liveAutoRefresh}
+                  </Text>
                 </View>
               </View>
 
@@ -4252,9 +4519,7 @@ export default function App() {
                     style={styles.directionsPill}
                     onPress={() => {
                       const mapUrl = `https://www.google.com/maps/search/?api=1&query=${shopSession.shop_lat},${shopSession.shop_lng}`;
-                      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-                        window.open(mapUrl, '_blank');
-                      }
+                      openExternalUrl(mapUrl);
                     }}
                   >
                     <Ionicons name="navigate-outline" size={13} color="#01579b" />
@@ -4586,9 +4851,7 @@ export default function App() {
                             style={[styles.directionsPill, { alignSelf: 'flex-start', marginTop: 8 }]}
                             onPress={() => {
                               const mapUrl = `https://www.google.com/maps/search/?api=1&query=${shopSession.shop_lat},${shopSession.shop_lng}`;
-                              if (Platform.OS === 'web' && typeof window !== 'undefined') {
-                                window.open(mapUrl, '_blank');
-                              }
+                              openExternalUrl(mapUrl);
                             }}
                           >
                             <Ionicons name="navigate-outline" size={14} color="#01579b" />
@@ -4817,7 +5080,7 @@ export default function App() {
                                 onPress={() => setSelectedMemberId(m.id)}
                               >
                                 <View style={styles.memberTileAvatarWrap}>
-                                  {m.photo ? (
+                                  {!liteMode && m.photo ? (
                                     <Image
                                       source={{ uri: m.photo }}
                                       style={[styles.memberTileAvatar, isSelected && styles.memberTileAvatarSelected]}
@@ -5026,7 +5289,7 @@ export default function App() {
                           <TouchableOpacity
                             style={styles.smallOutlineBtn}
                             onPress={() => {
-                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                              if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.clipboard) {
                                 navigator.clipboard.writeText(qrToken);
                                 notify('success', 'QR pass token copied to clipboard.');
                               }
@@ -5067,7 +5330,7 @@ export default function App() {
                         {/* Zero-Hardware Optical Scale Proof on Citizen Digital Receipt */}
                         {(booking.scale_proof_photo || booking.scale_verified === 1) && (
                           <View style={styles.scaleReceiptBox}>
-                            {booking.scale_proof_photo ? (
+                            {!liteMode && booking.scale_proof_photo ? (
                               <Image source={{ uri: booking.scale_proof_photo }} style={styles.scaleReceiptThumb} />
                             ) : (
                               <View style={styles.scaleReceiptIcon}>
@@ -5092,6 +5355,55 @@ export default function App() {
                         {booking.dispensed_at ? (
                           <Text style={styles.meta}>Timestamp: {new Date(booking.dispensed_at).toLocaleString()}</Text>
                         ) : null}
+
+                        {/* Official Printable & Shareable Receipt Actions */}
+                        <View style={styles.receiptActionRow}>
+                          {Platform.OS === 'web' && (
+                            <TouchableOpacity
+                              style={[styles.photoOutlineBtn, { flex: 1, justifyContent: 'center' }]}
+                              onPress={() => {
+                                const hashShort = booking.last_tx_hash ? String(booking.last_tx_hash).slice(0, 12) : 'VERIFIED';
+                                const ok = printOfficialReceiptWeb(
+                                  `Ration Receipt - ${booking.ration_card_no}`,
+                                  'Verified Digital Ration Receipt',
+                                  [
+                                    { label: 'Fair Price Shop / ಅಂಗಡಿ', value: `${shopSession?.shop_name || activeCitizenShopId} (${activeCitizenShopId})` },
+                                    { label: 'Ration Card / ಪಡಿತರ ಚೀಟಿ', value: `${booking.ration_card_no} (${booking.card_type})` },
+                                    { label: 'Collector / ಪಡೆದವರು', value: booking.collected_by || booking.head_name },
+                                    { label: 'Rice / ಅಕ್ಕಿ', value: `${booking.rice_dispensed_so_far || booking.rice_kg} kg` },
+                                    { label: 'Ragi / ರಾಗಿ', value: `${booking.ragi_dispensed_so_far || booking.ragi_kg || 0} kg` },
+                                    { label: 'Date & Time / ದಿನಾಂಕ', value: booking.dispensed_at ? new Date(booking.dispensed_at).toLocaleString() : new Date().toLocaleString() }
+                                  ],
+                                  hashShort
+                                );
+                                if (!ok) notify('info', 'Allow popups to open the print dialog, or use Share Receipt.');
+                              }}
+                            >
+                              <Ionicons name="print-outline" size={15} color="#1b5e20" />
+                              <Text style={styles.photoOutlineText}>{t.printReceiptBtn}</Text>
+                            </TouchableOpacity>
+                          )}
+                          <TouchableOpacity
+                            style={[styles.photoBtn, { flex: 1, justifyContent: 'center' }]}
+                            onPress={() => {
+                              const text = buildOfficialReceiptText({
+                                shopName: shopSession?.shop_name || 'Fair Price Shop',
+                                fpsCode: activeCitizenShopId,
+                                rationCardNo: booking.ration_card_no,
+                                cardType: booking.card_type,
+                                collectorName: booking.collected_by || booking.head_name,
+                                riceKg: Number(booking.rice_dispensed_so_far || booking.rice_kg || 0),
+                                ragiKg: Number(booking.ragi_dispensed_so_far || booking.ragi_kg || 0),
+                                dispensedAt: booking.dispensed_at,
+                                txHashShort: booking.last_tx_hash ? String(booking.last_tx_hash).slice(0, 12) : undefined
+                              });
+                              shareOfficialReceipt(`Ration Receipt - ${booking.ration_card_no}`, text, notify);
+                            }}
+                          >
+                            <Ionicons name="share-social-outline" size={15} color="#fff" />
+                            <Text style={styles.photoBtnText}>{t.shareReceiptBtn}</Text>
+                          </TouchableOpacity>
+                        </View>
 
                         {/* Receipt-Verified Transparency Audit (Weight & Fair Pricing Only) */}
                         <View style={styles.auditSection}>
@@ -5309,7 +5621,7 @@ export default function App() {
                               <TouchableOpacity
                                 style={styles.smallOutlineBtn}
                                 onPress={() => {
-                                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                  if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.clipboard) {
                                     navigator.clipboard.writeText(splitQrToken);
                                     notify('success', 'Member Split QR token copied to clipboard.');
                                   }
@@ -5475,7 +5787,7 @@ export default function App() {
                                       <TouchableOpacity
                                         style={styles.smallOutlineBtn}
                                         onPress={() => {
-                                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                          if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.clipboard) {
                                             navigator.clipboard.writeText(hamletMasterQr);
                                             notify('success', 'Master Hamlet Bundle QR copied to clipboard.');
                                           }
@@ -5950,6 +6262,13 @@ export default function App() {
         ) : page === 'OWNER' ? (
           /* PAGE 2: FPS OWNER PORTAL */
           <View>
+            {!isOnline && (
+              <View style={styles.offlineNoticeBanner}>
+                <Ionicons name="cloud-offline-outline" size={20} color="#92400e" />
+                <Text style={styles.offlineNoticeText}>{t.offlineOwnerNotice}</Text>
+              </View>
+            )}
+
             {!ownerUnlocked ? (
               <View style={[styles.card, { maxWidth: 500, alignSelf: 'center', width: '100%' }]}>
                 <View style={styles.cardHeaderRow}>
@@ -5973,7 +6292,7 @@ export default function App() {
                 <Text style={styles.label}>{t.pinLabel}</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter 4-6 digit Security PIN"
+                  placeholder="Enter Owner Security PIN"
                   value={ownerPin}
                   onChangeText={setOwnerPin}
                   secureTextEntry
@@ -6279,7 +6598,7 @@ export default function App() {
                       <TouchableOpacity
                         style={styles.waBtn}
                         onPress={() => {
-                          if (Platform.OS === 'web') {
+                          if (Platform.OS === 'web' && typeof window !== 'undefined') {
                             window.open(`https://wa.me/?text=${encodeURIComponent(waShareMsg)}`, '_blank');
                           } else {
                             Share.share({ message: waShareMsg });
@@ -6539,7 +6858,7 @@ export default function App() {
                       queueList.map(b => (
                         <View key={b.ration_card_no} style={styles.queueRow}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                            {b.head_photo ? (
+                            {!liteMode && b.head_photo ? (
                               <Image source={{ uri: b.head_photo }} style={styles.queueThumb} />
                             ) : (
                               <View style={styles.queueThumbPlaceholder}>
@@ -6727,7 +7046,7 @@ export default function App() {
                 <Text style={styles.label}>{t.inspectorPinLabel}</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter Inspector PIN (Demo: 9999)"
+                  placeholder="Enter Officer Access PIN"
                   value={inspectorPin}
                   onChangeText={setInspectorPin}
                   secureTextEntry
@@ -7038,7 +7357,7 @@ export default function App() {
                             <TouchableOpacity
                               style={styles.smallOutlineBtn}
                               onPress={() => {
-                                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof navigator !== 'undefined' && navigator.clipboard) {
                                   navigator.clipboard.writeText(generatedChallan.challanQrString);
                                   notify('success', 'Signed Godown Challan QR copied to clipboard.');
                                 }
@@ -7729,9 +8048,7 @@ export default function App() {
                                   style={styles.directionsPill}
                                   onPress={() => {
                                     const mapUrl = `https://www.google.com/maps/search/?api=1&query=${ps.shopLat},${ps.shopLng}`;
-                                    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-                                      window.open(mapUrl, '_blank');
-                                    }
+                                    openExternalUrl(mapUrl);
                                   }}
                                 >
                                   <Ionicons name="navigate-outline" size={13} color="#01579b" />
@@ -7785,11 +8102,78 @@ export default function App() {
             ) : null}
           </View>
         )}
+        </>
+        )}
       </ScrollView>
 
-      {/* Floating Voice-First Kannada/English Assistant (Citizen Portal Only) */}
-      {page === 'CITIZEN' && (
-        <View style={styles.voiceFabContainer} pointerEvents="box-none">
+      {/* Fixed Native-Style Bottom Navigation Bar (Smartphones width < 768) */}
+      {!isDesktop && !showRoleSelector && (
+        <View style={styles.bottomNavBar}>
+          <TouchableOpacity
+            style={styles.bottomNavItem}
+            onPress={() => navigateTo('CITIZEN')}
+            accessibilityLabel={t.citizenPortalLink}
+          >
+            <Ionicons
+              name={page === 'CITIZEN' ? 'people' : 'people-outline'}
+              size={22}
+              color={page === 'CITIZEN' ? '#1b5e20' : '#64748b'}
+            />
+            <Text style={[styles.bottomNavLabel, page === 'CITIZEN' && styles.bottomNavLabelActive]}>
+              {t.navCitizenShort}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomNavItem}
+            onPress={() => navigateTo('OWNER')}
+            accessibilityLabel={t.ownerPortalLink}
+          >
+            <Ionicons
+              name={page === 'OWNER' ? 'storefront' : 'storefront-outline'}
+              size={22}
+              color={page === 'OWNER' ? '#1b5e20' : '#64748b'}
+            />
+            <Text style={[styles.bottomNavLabel, page === 'OWNER' && styles.bottomNavLabelActive]}>
+              {t.navOwnerShort}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomNavItem}
+            onPress={() => navigateTo('INSPECTOR')}
+            accessibilityLabel={t.inspectorPortalLink}
+          >
+            <Ionicons
+              name={page === 'INSPECTOR' ? 'analytics' : 'analytics-outline'}
+              size={22}
+              color={page === 'INSPECTOR' ? '#1b5e20' : '#64748b'}
+            />
+            <Text style={[styles.bottomNavLabel, page === 'INSPECTOR' && styles.bottomNavLabelActive]}>
+              {t.navInspectorShort}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bottomNavItem}
+            onPress={() => navigateTo('PUBLIC')}
+            accessibilityLabel={t.publicWallLink}
+          >
+            <Ionicons
+              name={page === 'PUBLIC' ? 'globe' : 'globe-outline'}
+              size={22}
+              color={page === 'PUBLIC' ? '#1b5e20' : '#64748b'}
+            />
+            <Text style={[styles.bottomNavLabel, page === 'PUBLIC' && styles.bottomNavLabelActive]}>
+              {t.navPublicShort}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Floating Voice-First Kannada/English Assistant (Citizen Portal Only, Positioned Above Bottom Nav on Phones) */}
+      {page === 'CITIZEN' && !showRoleSelector && (
+        <View style={[styles.voiceFabContainer, { bottom: isDesktop ? 24 : 84 }]} pointerEvents="box-none">
           {voiceFeedbackMsg ? (
             <View style={styles.voiceToast}>
               <View style={styles.rowBetween}>
@@ -8233,6 +8617,57 @@ export default function App() {
                   )}
                 </View>
 
+                {/* Official Printable & Shareable Receipt Buttons inside Owner Verification Modal */}
+                <View style={[styles.receiptActionRow, { width: '100%', marginBottom: 8 }]}>
+                  {Platform.OS === 'web' && (
+                    <TouchableOpacity
+                      style={[styles.photoOutlineBtn, { flex: 1, justifyContent: 'center' }]}
+                      onPress={() => {
+                        const hashShort = lastScannedReceipt.txHashShort || (lastScannedReceipt.txHash ? String(lastScannedReceipt.txHash).slice(0, 12) : 'OFFLINE-ED25519');
+                        const ok = printOfficialReceiptWeb(
+                          `Counter Receipt - ${lastScannedReceipt.rationCardNo}`,
+                          'FPS Counter Delivery Receipt',
+                          [
+                            { label: 'Fair Price Shop / ಅಂಗಡಿ', value: `${lastScannedReceipt.shopName || shopSession?.shop_name || ownerShopId} (${ownerShopId})` },
+                            { label: 'Receipt ID', value: lastScannedReceipt.receiptId || 'VERIFIED' },
+                            { label: 'Ration Card / ಪಡಿತರ ಚೀಟಿ', value: `${lastScannedReceipt.rationCardNo} (${lastScannedReceipt.cardType || 'PDS'})` },
+                            { label: 'Collector / ಪಡೆದವರು', value: lastScannedReceipt.collectedBy },
+                            { label: 'Rice / ಅಕ್ಕಿ', value: `${lastScannedReceipt.riceKg} kg` },
+                            { label: 'Ragi / ರಾಗಿ', value: `${lastScannedReceipt.ragiKg} kg` },
+                            { label: 'Date & Time / ದಿನಾಂಕ', value: lastScannedReceipt.dispensedAt ? new Date(lastScannedReceipt.dispensedAt).toLocaleString() : new Date().toLocaleString() }
+                          ],
+                          hashShort
+                        );
+                        if (!ok) notify('info', 'Allow popups to open the print dialog, or use Share Receipt.');
+                      }}
+                    >
+                      <Ionicons name="print-outline" size={15} color="#1b5e20" />
+                      <Text style={styles.photoOutlineText}>{t.printReceiptBtn}</Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    style={[styles.photoBtn, { flex: 1, justifyContent: 'center', backgroundColor: '#0277bd' }]}
+                    onPress={() => {
+                      const text = buildOfficialReceiptText({
+                        shopName: lastScannedReceipt.shopName || shopSession?.shop_name || 'Fair Price Shop',
+                        fpsCode: ownerShopId,
+                        receiptId: lastScannedReceipt.receiptId,
+                        rationCardNo: lastScannedReceipt.rationCardNo,
+                        cardType: lastScannedReceipt.cardType,
+                        collectorName: lastScannedReceipt.collectedBy,
+                        riceKg: Number(lastScannedReceipt.riceKg || 0),
+                        ragiKg: Number(lastScannedReceipt.ragiKg || 0),
+                        dispensedAt: lastScannedReceipt.dispensedAt,
+                        txHashShort: lastScannedReceipt.txHashShort || (lastScannedReceipt.txHash ? String(lastScannedReceipt.txHash).slice(0, 12) : 'OFFLINE-ED25519')
+                      });
+                      shareOfficialReceipt(`Counter Receipt - ${lastScannedReceipt.rationCardNo}`, text, notify);
+                    }}
+                  >
+                    <Ionicons name="share-social-outline" size={15} color="#fff" />
+                    <Text style={styles.photoBtnText}>{t.shareReceiptBtn}</Text>
+                  </TouchableOpacity>
+                </View>
+
                 <TouchableOpacity style={styles.primaryBtn} onPress={() => setScanVerifyModalOpen(false)}>
                   <Ionicons name="checkmark-done-outline" size={20} color="#fff" />
                   <Text style={styles.btnText}>{t.confirmHandoverBtn}</Text>
@@ -8523,6 +8958,58 @@ export default function App() {
                 </Text>
               </View>
 
+              <View style={[styles.receiptActionRow, { marginBottom: 4 }]}>
+                {Platform.OS === 'web' && (
+                  <TouchableOpacity
+                    style={[styles.photoOutlineBtn, { flex: 1, justifyContent: 'center' }]}
+                    onPress={() => {
+                      const c = closingCertData.certificate;
+                      const ok = printOfficialReceiptWeb(
+                        `Carry-Forward Certificate - ${c.shopId}`,
+                        'Signed Month-End Audit Certificate',
+                        [
+                          { label: 'Certificate ID', value: c.certificateId },
+                          { label: 'Fair Price Shop / ಅಂಗಡಿ', value: `${c.shopName} (${c.shopId})` },
+                          { label: 'Billing Cycle / ತಿಂಗಳು', value: c.billingMonth },
+                          { label: 'Rice Closing / ಉಳಿದ ಅಕ್ಕಿ', value: `${c.openingRiceKg} - ${c.dispensedRiceKg} = ${c.closingRiceKg} kg` },
+                          { label: 'Ragi Closing / ಉಳಿದ ರಾಗಿ', value: `${c.openingRagiKg} - ${c.dispensedRagiKg} = ${c.closingRagiKg} kg` },
+                          { label: 'Total Transactions', value: `${c.totalTransactions} (ONORC: ${c.portabilityTransactions})` },
+                          { label: 'Generated At', value: new Date(c.generatedAt).toLocaleString() }
+                        ],
+                        String(c.latestChainHash || '').slice(0, 12)
+                      );
+                      if (!ok) notify('info', 'Allow popups to print, or use Share Receipt.');
+                    }}
+                  >
+                    <Ionicons name="print-outline" size={15} color="#1b5e20" />
+                    <Text style={styles.photoOutlineText}>{t.printReceiptBtn}</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={[styles.photoBtn, { flex: 1, justifyContent: 'center', backgroundColor: '#0277bd' }]}
+                  onPress={() => {
+                    const c = closingCertData.certificate;
+                    const text = [
+                      'KARNATAKA SMART PDS / ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
+                      'Month-End Carry-Forward Audit Certificate',
+                      '----------------------------------------',
+                      `Certificate ID: ${c.certificateId}`,
+                      `Shop / ಅಂಗಡಿ: ${c.shopName} (${c.shopId})`,
+                      `Billing Month: ${c.billingMonth}`,
+                      `Rice / ಅಕ್ಕಿ: ${c.openingRiceKg} Opening - ${c.dispensedRiceKg} Dispensed = ${c.closingRiceKg} kg Closing`,
+                      `Ragi / ರಾಗಿ: ${c.openingRagiKg} Opening - ${c.dispensedRagiKg} Dispensed = ${c.closingRagiKg} kg Closing`,
+                      `Transactions: ${c.totalTransactions} (ONORC Portability: ${c.portabilityTransactions})`,
+                      `SHA-256 Chain Head: ${String(c.latestChainHash || '').slice(0, 12)}`,
+                      `Generated: ${new Date(c.generatedAt).toLocaleString()}`
+                    ].join('\n');
+                    shareOfficialReceipt(`Closing Certificate - ${c.shopId}`, text, notify);
+                  }}
+                >
+                  <Ionicons name="share-social-outline" size={15} color="#fff" />
+                  <Text style={styles.photoBtnText}>{t.shareReceiptBtn}</Text>
+                </TouchableOpacity>
+              </View>
+
               {Platform.OS === 'web' && (
                 <TouchableOpacity style={styles.primaryBtn} onPress={downloadClosingCertificate}>
                   <Ionicons name="download-outline" size={18} color="#fff" />
@@ -8540,14 +9027,15 @@ export default function App() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f2f5f3' },
   header: { backgroundColor: '#1b5e20', paddingVertical: 14, paddingHorizontal: 16 },
-  headerInner: { maxWidth: 1100, width: '100%', alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  headerCompact: { paddingVertical: 10, paddingHorizontal: 12 },
+  headerInner: { maxWidth: 1180, width: '100%', alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   title: { color: '#fff', fontSize: 19, fontWeight: 'bold' },
   subtitle: { color: '#c8e6c9', fontSize: 12 },
   navPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18 },
   navPillText: { color: '#fff', fontWeight: 'bold', fontSize: 12 },
-  langBtn: { backgroundColor: '#fff', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
+  langBtn: { backgroundColor: '#fff', paddingHorizontal: 11, paddingVertical: 6, borderRadius: 16 },
   langText: { color: '#1b5e20', fontWeight: 'bold', fontSize: 12 },
-  body: { padding: 16, paddingBottom: 92, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  body: { padding: 14, paddingBottom: 92, maxWidth: 1180, width: '100%', alignSelf: 'center' },
   gridTwoCol: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   colMain: { flex: 3 },
   colSide: { flex: 2 },
@@ -8768,14 +9256,8 @@ const styles = StyleSheet.create({
   voiceFab: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#1b5e20', alignItems: 'center', justifyContent: 'center', elevation: 6 },
   voiceFabActive: { backgroundColor: '#c62828' },
 
-  // Phase 4: Multi-Shop, Inspector Portal, OCR & Guided Demo Styles
+  // Multi-Shop, Inspector Portal & OCR Styles
   navPillActive: { backgroundColor: '#fff' },
-  demoPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#0277bd', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 18 },
-  demoCard: { backgroundColor: '#e3f2fd', borderWidth: 1.5, borderColor: '#0277bd', borderRadius: 12, padding: 14, marginBottom: 14 },
-  demoCardTitle: { fontSize: 15, fontWeight: 'bold', color: '#01579b' },
-  demoStepList: { marginTop: 6, gap: 3 },
-  demoStepText: { fontSize: 12, color: '#1e293b', fontWeight: '500' },
-  demoActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#0277bd', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   ocrBox: { marginBottom: 12 },
   ocrBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#e3f2fd', borderWidth: 1.5, borderColor: '#0277bd', paddingVertical: 11, paddingHorizontal: 12, borderRadius: 8 },
   ocrBtnText: { color: '#01579b', fontWeight: 'bold', fontSize: 13 },
@@ -8900,5 +9382,45 @@ const styles = StyleSheet.create({
   memberSplitVerifyBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f3e8ff', borderWidth: 1.5, borderColor: '#7e22ce', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
   memberSplitVerifyText: { color: '#6b21a8', fontWeight: 'bold', fontSize: 11 },
   publicPrivacyBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#e8f5e9', borderWidth: 1.5, borderColor: '#2e7d32', borderRadius: 12, padding: 14, marginBottom: 14, flexWrap: 'wrap' },
-  publicPrivacyTitle: { fontSize: 14, fontWeight: 'bold', color: '#1b5e20' }
+  publicPrivacyTitle: { fontSize: 14, fontWeight: 'bold', color: '#1b5e20' },
+
+  // Production v1.0: Adaptive Nav, Connectivity, Lite Mode, Install Banner, Role Selector & Printable Receipts
+  connPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
+  connOnline: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  connOffline: { backgroundColor: '#92400e' },
+  connDot: { width: 8, height: 8, borderRadius: 4 },
+  connPillText: { color: '#fff', fontSize: 11, fontWeight: 'bold' },
+  litePill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14 },
+  litePillActive: { backgroundColor: '#dcfce7' },
+  litePillText: { color: '#fff', fontSize: 11, fontWeight: 'bold' },
+  installBanner: { backgroundColor: '#e8f5e9', borderBottomWidth: 1, borderBottomColor: '#a5d6a7', paddingVertical: 8, paddingHorizontal: 12 },
+  installBannerInner: { maxWidth: 1180, width: '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  installBannerText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#1b5e20' },
+  installActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#1b5e20', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  installActionText: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
+  roleSelectorWrap: { maxWidth: 680, width: '100%', alignSelf: 'center', paddingVertical: 10 },
+  roleHeroBox: { alignItems: 'center', marginBottom: 18, paddingHorizontal: 10 },
+  roleHeroTitle: { fontSize: 22, fontWeight: 'bold', color: '#0f172a', marginTop: 8, textAlign: 'center' },
+  roleHeroSub: { fontSize: 13, color: '#475569', textAlign: 'center', marginTop: 4, lineHeight: 19 },
+  roleGrid: { gap: 12 },
+  roleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', padding: 16, borderRadius: 14, borderWidth: 1.5, elevation: 2 },
+  roleIconCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  roleCardTitle: { fontSize: 16, fontWeight: 'bold', color: '#0f172a', marginBottom: 2 },
+  roleCardDesc: { fontSize: 12, color: '#475569', lineHeight: 17 },
+  offlineNoticeBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fef3c7', borderWidth: 1.5, borderColor: '#f59e0b', borderRadius: 12, padding: 12, marginBottom: 14 },
+  offlineNoticeText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#92400e', lineHeight: 18 },
+  bottomNavBar: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#cbd5e1',
+    paddingTop: 6,
+    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
+    paddingHorizontal: 6,
+    elevation: 10
+  },
+  bottomNavItem: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10 },
+  bottomNavLabel: { fontSize: 11, fontWeight: '600', color: '#64748b' },
+  bottomNavLabelActive: { color: '#1b5e20', fontWeight: 'bold' },
+  receiptActionRow: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }
 });
