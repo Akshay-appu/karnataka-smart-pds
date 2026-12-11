@@ -56,6 +56,12 @@ db.exec(`
     announcement_en TEXT NOT NULL,
     announcement_kn TEXT NOT NULL,
     current_serving_token INTEGER NOT NULL DEFAULT 0,
+    emergency_mode INTEGER NOT NULL DEFAULT 0,
+    emergency_title TEXT,
+    emergency_kits_total INTEGER NOT NULL DEFAULT 0,
+    emergency_kits_remaining INTEGER NOT NULL DEFAULT 0,
+    emergency_kit_desc TEXT,
+    local_ragi_sourced_kg REAL NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   );
 
@@ -222,6 +228,63 @@ db.exec(`
     updated_at TEXT NOT NULL,
     UNIQUE(shop_id, billing_month, ration_card_no)
   );
+
+  CREATE TABLE IF NOT EXISTS member_splits_v4 (
+    split_id TEXT PRIMARY KEY,
+    billing_month TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    home_shop_id TEXT NOT NULL,
+    member_name TEXT NOT NULL,
+    target_shop_id TEXT NOT NULL,
+    rice_kg REAL NOT NULL,
+    ragi_kg REAL NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ALLOCATED',
+    dispensed_at TEXT,
+    tx_hash TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS welfare_alerts_v4 (
+    alert_id TEXT PRIMARY KEY,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    ration_card_no TEXT NOT NULL,
+    head_name TEXT NOT NULL,
+    card_type TEXT NOT NULL DEFAULT 'AAY',
+    missed_months INTEGER NOT NULL DEFAULT 2,
+    reason TEXT NOT NULL,
+    reported_by TEXT,
+    status TEXT NOT NULL DEFAULT 'OPEN',
+    volunteer_note TEXT,
+    resolved_at TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS emergency_relief_v4 (
+    relief_id TEXT PRIMARY KEY,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    beneficiary_id TEXT NOT NULL,
+    beneficiary_name TEXT NOT NULL,
+    kit_desc TEXT NOT NULL,
+    dispensed_at TEXT NOT NULL,
+    tx_hash TEXT NOT NULL,
+    UNIQUE(shop_id, billing_month, beneficiary_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS farmer_millet_offers_v4 (
+    offer_id TEXT PRIMARY KEY,
+    shop_id TEXT NOT NULL,
+    billing_month TEXT NOT NULL,
+    farmer_name TEXT NOT NULL,
+    village_name TEXT NOT NULL,
+    crop_type TEXT NOT NULL DEFAULT 'RAGI',
+    quantity_kg REAL NOT NULL,
+    msp_rate_per_kg REAL NOT NULL DEFAULT 42.9,
+    status TEXT NOT NULL DEFAULT 'OFFERED',
+    created_at TEXT NOT NULL,
+    procured_at TEXT
+  );
 `);
 
 // Safe incremental schema migrations for existing v4 SQLite databases
@@ -254,6 +317,12 @@ try { db.exec('ALTER TABLE shops_v4 ADD COLUMN shop_lat REAL'); } catch {}
 try { db.exec('ALTER TABLE shops_v4 ADD COLUMN shop_lng REAL'); } catch {}
 try { db.exec("ALTER TABLE shops_v4 ADD COLUMN shift_geo_status TEXT DEFAULT 'UNVERIFIED'"); } catch {}
 try { db.exec('ALTER TABLE shops_v4 ADD COLUMN shift_distance_m REAL'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN emergency_mode INTEGER NOT NULL DEFAULT 0'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN emergency_title TEXT'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN emergency_kits_total INTEGER NOT NULL DEFAULT 0'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN emergency_kits_remaining INTEGER NOT NULL DEFAULT 0'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN emergency_kit_desc TEXT'); } catch {}
+try { db.exec('ALTER TABLE shops_v4 ADD COLUMN local_ragi_sourced_kg REAL NOT NULL DEFAULT 0'); } catch {}
 
 function hashPin(pin) {
   return crypto.createHash('sha256').update(`KARNATAKA_PDS_SALT:${String(pin).trim()}`).digest('hex');
@@ -463,6 +532,50 @@ if (!shopCountRow || shopCountRow.cnt === 0) {
   }
 }
 
+// Phase 7: Seed 2 realistic OPEN Silent Hunger Welfare Radar alerts on first boot if table is empty
+const welfareCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM welfare_alerts_v4').get();
+if (!welfareCountRow || welfareCountRow.cnt === 0) {
+  const seedNow = new Date().toISOString();
+  const insertWelfareSeed = db.prepare(`
+    INSERT INTO welfare_alerts_v4 (
+      alert_id, shop_id, billing_month, ration_card_no, head_name, card_type,
+      missed_months, reason, reported_by, status, created_at
+    ) VALUES (?, ?, '2026-12', ?, ?, ?, 2, ?, ?, 'OPEN', ?)
+  `);
+  insertWelfareSeed.run(
+    'WLF-202612-001',
+    'FPS-563114-01',
+    'KA-BGR-AAY-0108',
+    'Muniyamma (Senior Citizen, Age 74)',
+    'AAY',
+    'MISSED_CYCLES',
+    'Automated Silent Hunger Radar',
+    seedNow
+  );
+  insertWelfareSeed.run(
+    'WLF-202612-002',
+    'FPS-563114-02',
+    'KA-KGF-BPL-0294',
+    'Narayanappa (Single-Member BPL Household)',
+    'BPL',
+    'BEDRIDDEN_ASSIST',
+    'Grama-Mitra Neighbor Alert',
+    seedNow
+  );
+}
+
+// Phase 7: Seed 1 realistic local farmer Ragi offer on FPS-563114-01 if table is empty
+const farmerOfferCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM farmer_millet_offers_v4').get();
+if (!farmerOfferCountRow || farmerOfferCountRow.cnt === 0) {
+  const seedNow = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO farmer_millet_offers_v4 (
+      offer_id, shop_id, billing_month, farmer_name, village_name, crop_type,
+      quantity_kg, msp_rate_per_kg, status, created_at
+    ) VALUES ('FRM-202612-001', 'FPS-563114-01', '2026-12', 'Basavaraju S', 'Bangarapet Hobli', 'RAGI', 250, 42.9, 'OFFERED', ?)
+  `).run(seedNow);
+}
+
 function getShopRow(shopId) {
   return db.prepare('SELECT * FROM shops_v4 WHERE shop_id = ?').get(shopId);
 }
@@ -546,7 +659,9 @@ app.get('/api/shops', (_req, res) => {
            shift_verified_by, shift_verified_at, shift_geo_status, shift_distance_m,
            shop_lat, shop_lng, stock_verified_by_godown, last_challan_id,
            current_serving_token, rice_stock_total_kg, rice_stock_remaining_kg,
-           ragi_stock_total_kg, ragi_stock_remaining_kg
+           ragi_stock_total_kg, ragi_stock_remaining_kg,
+           emergency_mode, emergency_title, emergency_kits_total, emergency_kits_remaining,
+           emergency_kit_desc, local_ragi_sourced_kg
     FROM shops_v4
     ORDER BY shop_id ASC
   `).all();
@@ -738,15 +853,24 @@ app.post('/api/dealer/accept-challan', (req, res) => {
     WHERE shop_id = ?
   `).run(challan.billing_month, mode, actualRice, actualRice, actualRagi, actualRagi, challan.challan_id, msgEn, msgKn, now, shopId);
 
-  // Align any pending un-dispensed BOOKED slots with the new commodity mode
+  // Align any pending un-dispensed BOOKED slots with the new commodity mode (preserving any member splits)
   const pendingBookings = db.prepare(`
-    SELECT booking_id, card_type, member_count FROM bookings_v4
+    SELECT booking_id, ration_card_no, card_type, member_count FROM bookings_v4
     WHERE shop_id = ? AND billing_month = ? AND status = 'BOOKED'
   `).all(shopId, challan.billing_month);
   const updatePendingStmt = db.prepare('UPDATE bookings_v4 SET rice_kg = ?, ragi_kg = ? WHERE booking_id = ?');
+  const sumSplitStmt = db.prepare(`
+    SELECT COALESCE(SUM(rice_kg), 0) AS splitRice, COALESCE(SUM(ragi_kg), 0) AS splitRagi
+    FROM member_splits_v4 WHERE billing_month = ? AND ration_card_no = ?
+  `);
   for (const pb of pendingBookings) {
     const q = calculateQuota(pb.card_type, pb.member_count, mode);
-    updatePendingStmt.run(q.riceKg, q.ragiKg, pb.booking_id);
+    const sp = sumSplitStmt.get(challan.billing_month, pb.ration_card_no);
+    updatePendingStmt.run(
+      Math.max(0, Number((q.riceKg - Number(sp?.splitRice || 0)).toFixed(2))),
+      Math.max(0, Number((q.ragiKg - Number(sp?.splitRagi || 0)).toFixed(2))),
+      pb.booking_id
+    );
   }
 
   const updatedChallan = db.prepare('SELECT * FROM dispatch_challans_v4 WHERE challan_id = ?').get(challan.challan_id);
@@ -864,14 +988,23 @@ app.post('/api/inspector/overview', (req, res) => {
       WHERE shop_id = ? AND billing_month = ?
     `).get(shop.shop_id, month);
 
+    const splitDispStats = db.prepare(`
+      SELECT
+        COUNT(*) AS splitDispCount,
+        COALESCE(SUM(rice_kg), 0) AS splitRiceKg,
+        COALESCE(SUM(ragi_kg), 0) AS splitRagiKg
+      FROM member_splits_v4
+      WHERE target_shop_id = ? AND billing_month = ? AND status = 'DISPENSED'
+    `).get(shop.shop_id, month);
+
     const transparency = getTransparencySummary(shop.shop_id, month);
 
     const bookedCount = stats.bookedCount || 0;
-    const dispensedCount = stats.dispensedCount || 0;
+    const dispensedCount = (stats.dispensedCount || 0) + (splitDispStats.splitDispCount || 0);
     const partialCount = stats.partialCount || 0;
-    const portabilityCount = stats.portabilityCount || 0;
-    const riceDispensedKg = Number(stats.riceDispensedKg || 0);
-    const ragiDispensedKg = Number(stats.ragiDispensedKg || 0);
+    const portabilityCount = (stats.portabilityCount || 0) + (splitDispStats.splitDispCount || 0);
+    const riceDispensedKg = Number((Number(stats.riceDispensedKg || 0) + Number(splitDispStats.splitRiceKg || 0)).toFixed(2));
+    const ragiDispensedKg = Number((Number(stats.ragiDispensedKg || 0) + Number(splitDispStats.splitRagiKg || 0)).toFixed(2));
 
     if (shop.shift_verified_at && String(shop.shift_verified_at).startsWith(todayStr)) {
       shiftsVerifiedToday += 1;
@@ -1013,6 +1146,25 @@ app.post('/api/inspector/overview', (req, res) => {
     LIMIT 15
   `).all(month);
 
+  const welfareAlerts = db.prepare(`
+    SELECT w.*, s.shop_name, s.village_name
+    FROM welfare_alerts_v4 w
+    LEFT JOIN shops_v4 s ON s.shop_id = w.shop_id
+    ORDER BY
+      CASE w.status WHEN 'OPEN' THEN 0 WHEN 'VISIT_ASSIGNED' THEN 1 ELSE 2 END ASC,
+      w.created_at DESC
+  `).all();
+
+  const vulnerablePendingCount = welfareAlerts.filter((w) => w.status !== 'ASSISTED').length;
+
+  const farmerOffers = db.prepare(`
+    SELECT f.*, s.shop_name
+    FROM farmer_millet_offers_v4 f
+    LEFT JOIN shops_v4 s ON s.shop_id = f.shop_id
+    WHERE f.billing_month = ?
+    ORDER BY CASE WHEN f.status = 'OFFERED' THEN 0 ELSE 1 END ASC, f.created_at DESC
+  `).all(month);
+
   const overallTransparencyPercent = aggRatings > 0 ? Math.round((aggExact / aggRatings) * 100) : 100;
 
   res.json({
@@ -1025,13 +1177,17 @@ app.post('/api/inspector/overview', (req, res) => {
       totalRiceDispensedKg,
       totalRagiDispensedKg,
       overallTransparencyPercent,
-      totalAlerts
+      totalAlerts,
+      vulnerablePendingCount
     },
     shops: shopsOverview,
     reallocationSuggestions,
     grievances,
     recentChallans,
-    hamletBundles
+    hamletBundles,
+    welfareAlerts,
+    vulnerablePendingCount,
+    farmerOffers
   });
 });
 
@@ -1317,13 +1473,22 @@ app.post('/api/dealer/open-queue', (req, res) => {
   `).run(month, dDate, sTime, eTime, mode, riceTotal, riceTotal, ragiTotal, ragiTotal, shop.owner_name, now, msgEn, msgKn, now, shopId);
 
   const pendingBookings = db.prepare(`
-    SELECT booking_id, card_type, member_count FROM bookings_v4
+    SELECT booking_id, ration_card_no, card_type, member_count FROM bookings_v4
     WHERE shop_id = ? AND billing_month = ? AND status = 'BOOKED'
   `).all(shopId, month);
   const updatePendingStmt = db.prepare('UPDATE bookings_v4 SET rice_kg = ?, ragi_kg = ? WHERE booking_id = ?');
+  const sumSplitStmt2 = db.prepare(`
+    SELECT COALESCE(SUM(rice_kg), 0) AS splitRice, COALESCE(SUM(ragi_kg), 0) AS splitRagi
+    FROM member_splits_v4 WHERE billing_month = ? AND ration_card_no = ?
+  `);
   for (const pb of pendingBookings) {
     const q = calculateQuota(pb.card_type, pb.member_count, mode);
-    updatePendingStmt.run(q.riceKg, q.ragiKg, pb.booking_id);
+    const sp = sumSplitStmt2.get(month, pb.ration_card_no);
+    updatePendingStmt.run(
+      Math.max(0, Number((q.riceKg - Number(sp?.splitRice || 0)).toFixed(2))),
+      Math.max(0, Number((q.ragiKg - Number(sp?.splitRagi || 0)).toFixed(2))),
+      pb.booking_id
+    );
   }
 
   const session = sanitizeShop(getShopRow(shopId));
@@ -1397,6 +1562,13 @@ const bookNextSlotTx = db.transaction((payload) => {
   const slotEnd = addMinutesToTime(session.start_time, offsetMins + session.slot_minutes);
 
   const quota = calculateQuota(cardType, memberCount, session.commodity_mode);
+  const existingSplitRow = db.prepare(`
+    SELECT COALESCE(SUM(rice_kg), 0) AS splitRice, COALESCE(SUM(ragi_kg), 0) AS splitRagi
+    FROM member_splits_v4
+    WHERE billing_month = ? AND ration_card_no = ?
+  `).get(month, rc);
+  const netRiceKg = Math.max(0, Number((quota.riceKg - Number(existingSplitRow?.splitRice || 0)).toFixed(2)));
+  const netRagiKg = Math.max(0, Number((quota.ragiKg - Number(existingSplitRow?.splitRagi || 0)).toFixed(2)));
   const bookingId = `bk-${shopId}-${month}-${nextToken}-${Date.now()}`;
 
   db.prepare(`
@@ -1407,7 +1579,7 @@ const bookNextSlotTx = db.transaction((payload) => {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, 'BOOKED', ?)
   `).run(
     bookingId, shopId, cleanHomeShop, isPortability, month, rc, cardType || 'BPL', headName.trim(), safePhoto,
-    Math.max(1, Number(memberCount) || 1), quota.riceKg, quota.ragiKg, nextToken, slotStart, slotEnd, new Date().toISOString()
+    Math.max(1, Number(memberCount) || 1), netRiceKg, netRagiKg, nextToken, slotStart, slotEnd, new Date().toISOString()
   );
 
   const booking = db.prepare('SELECT * FROM bookings_v4 WHERE booking_id = ?').get(bookingId);
@@ -1689,6 +1861,107 @@ app.post('/api/dealer/scan-qr', (req, res) => {
     if (usedNonce) {
       return res.status(409).json({ error: 'Duplicate blocked: This QR pass has already been scanned.' });
     }
+  }
+
+  // Phase 7 #1: Member-Level Split Portability QR Dispensation
+  if (payload.t === 'MEMBER_SPLIT') {
+    const split = db.prepare('SELECT * FROM member_splits_v4 WHERE split_id = ?').get(String(payload.sid || '').trim());
+    if (!split) {
+      return res.status(404).json({ error: `Member split allocation ${payload.sid} not found.` });
+    }
+    if (String(split.target_shop_id).trim().toUpperCase() !== shopId) {
+      return res.status(403).json({
+        error: `Wrong Fair Price Shop: Member split was allocated for ${split.target_shop_id}, not ${shopId}.`
+      });
+    }
+    if (split.status === 'DISPENSED') {
+      return res.status(409).json({
+        error: `Duplicate blocked: Member split share for ${split.member_name} was already dispensed.`
+      });
+    }
+
+    const dispensedAt = new Date().toISOString();
+    const tripRice = Number(split.rice_kg || 0);
+    const tripRagi = Number(split.ragi_kg || 0);
+    const collectedByLabel = `${split.member_name} (Member Split)`;
+    const safeScalePhoto = sanitizePhoto(scaleProofPhoto);
+    const parsedScaleKg = scaleDetectedKg !== undefined && scaleDetectedKg !== null && Number.isFinite(Number(scaleDetectedKg))
+      ? Number(scaleDetectedKg)
+      : null;
+    const scaleVerFlag = scaleVerified || parsedScaleKg !== null ? 1 : 0;
+
+    const chainEntry = appendToLedgerChain({
+      shopId,
+      billingMonth: split.billing_month,
+      rationCardNo: split.ration_card_no,
+      collectedBy: collectedByLabel,
+      riceKg: tripRice,
+      ragiKg: tripRagi,
+      isPortability: true,
+      dispensedAt,
+      scaleDetectedKg: parsedScaleKg,
+      scaleVerified: scaleVerFlag,
+      scaleProofPhoto: safeScalePhoto
+    });
+
+    if (payload.nonce) {
+      db.prepare('INSERT OR IGNORE INTO used_qr_nonces_v4 (nonce, used_at) VALUES (?, ?)').run(String(payload.nonce), dispensedAt);
+    }
+
+    db.prepare(`
+      UPDATE member_splits_v4
+      SET status = 'DISPENSED', dispensed_at = ?, tx_hash = ?
+      WHERE split_id = ?
+    `).run(dispensedAt, chainEntry.txHash, split.split_id);
+
+    db.prepare(`
+      UPDATE shops_v4
+      SET rice_stock_remaining_kg = MAX(0, rice_stock_remaining_kg - ?),
+          ragi_stock_remaining_kg = MAX(0, ragi_stock_remaining_kg - ?),
+          updated_at = ?
+      WHERE shop_id = ?
+    `).run(tripRice, tripRagi, dispensedAt, shopId);
+
+    const session = sanitizeShop(getShopRow(shopId));
+    return res.json({
+      valid: true,
+      session,
+      receipt: {
+        receiptId: `SPL-${split.split_id.slice(-6)}-${Date.now().toString().slice(-4)}`,
+        seqNo: chainEntry.seqNo,
+        shopId,
+        shopName: session.shop_name,
+        homeShopId: split.home_shop_id,
+        isPortability: true,
+        isMemberSplit: true,
+        splitId: split.split_id,
+        rationCardNo: split.ration_card_no,
+        cardType: 'SPLIT',
+        headName: split.member_name,
+        beneficiaryName: split.member_name,
+        collectedBy: collectedByLabel,
+        dealerVerified: true,
+        isProxy: false,
+        proxyName: null,
+        photo: null,
+        beneficiaryPhoto: null,
+        proxyPhoto: null,
+        tokenNumber: 'SPLIT',
+        slotTime: 'Member Split Portability',
+        riceKg: tripRice,
+        ragiKg: tripRagi,
+        remainingRiceKg: 0,
+        remainingRagiKg: 0,
+        isPartial: false,
+        status: 'DISPENSED',
+        txHash: chainEntry.txHash,
+        txHashShort: chainEntry.txHashShort,
+        scaleDetectedKg: parsedScaleKg,
+        scaleVerified: scaleVerFlag === 1,
+        scaleProofPhoto: safeScalePhoto,
+        dispensedAt
+      }
+    });
   }
 
   const booking = db.prepare('SELECT * FROM bookings_v4 WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?').get(shopId, payload.mo, payload.rc);
@@ -2736,6 +3009,710 @@ app.get('/api/dealer/ledger', (req, res) => {
     ORDER BY token_number ASC
   `).all(shopId, month);
   res.json({ bookings: rows });
+});
+
+// ============================================================================
+// PHASE 7: 5 SOCIETAL IMPACT UPGRADES
+// ============================================================================
+
+// Phase 7 #1: Member-Level Split Portability (Migrant Family Quota Sharing)
+const allocateMemberSplitTx = db.transaction((params) => {
+  const { rc, homeId, targetId, cleanMember, ct, memCount, month } = params;
+  const homeShop = getShopRow(homeId);
+  const targetShop = getShopRow(targetId);
+  if (!targetShop) {
+    const err = new Error(`Destination Fair Price Shop ${targetId} not found.`);
+    err.statusCode = 404;
+    throw err;
+  }
+  if (targetId === homeId) {
+    const err = new Error('Destination shop must be different from your Home Fair Price Shop.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const commodityMode = homeShop?.commodity_mode || 'RICE_AND_RAGI';
+  const totalQuota = calculateQuota(ct, memCount, commodityMode);
+  const roundHalf = (val) => Math.round(val * 2) / 2;
+  const perMemberRice = roundHalf(totalQuota.riceKg / Math.max(1, memCount));
+  const perMemberRagi = roundHalf(totalQuota.ragiKg / Math.max(1, memCount));
+
+  if (perMemberRice <= 0 && perMemberRagi <= 0) {
+    const err = new Error('Computed per-member share is 0 kg.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const existingSplits = db.prepare(`
+    SELECT COALESCE(SUM(rice_kg), 0) AS allocRice, COALESCE(SUM(ragi_kg), 0) AS allocRagi
+    FROM member_splits_v4
+    WHERE billing_month = ? AND ration_card_no = ?
+  `).get(month, rc);
+
+  const alreadyDispensed = db.prepare(`
+    SELECT
+      COALESCE(SUM(CASE WHEN rice_dispensed_so_far > 0 THEN rice_dispensed_so_far WHEN status = 'DISPENSED' THEN rice_kg ELSE 0 END), 0) AS dispRice,
+      COALESCE(SUM(CASE WHEN ragi_dispensed_so_far > 0 THEN ragi_dispensed_so_far WHEN status = 'DISPENSED' THEN ragi_kg ELSE 0 END), 0) AS dispRagi
+    FROM bookings_v4
+    WHERE billing_month = ? AND ration_card_no = ?
+  `).get(month, rc);
+
+  const usedRice = Number(existingSplits.allocRice || 0) + Number(alreadyDispensed.dispRice || 0);
+  const usedRagi = Number(existingSplits.allocRagi || 0) + Number(alreadyDispensed.dispRagi || 0);
+
+  if (usedRice + perMemberRice > totalQuota.riceKg + 0.01 || usedRagi + perMemberRagi > totalQuota.ragiKg + 0.01) {
+    const availRice = Math.max(0, Number((totalQuota.riceKg - usedRice).toFixed(2)));
+    const availRagi = Math.max(0, Number((totalQuota.ragiKg - usedRagi).toFixed(2)));
+    const err = new Error(
+      `Monthly household cap reached. Available unallocated quota: ${availRice} kg Rice, ${availRagi} kg Ragi (needed ${perMemberRice} kg Rice, ${perMemberRagi} kg Ragi).`
+    );
+    err.statusCode = 409;
+    throw err;
+  }
+
+  const splitId = `SPL-${month.replace('-', '')}-${crypto.randomInt(100000, 999999)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO member_splits_v4 (
+      split_id, billing_month, ration_card_no, home_shop_id, member_name,
+      target_shop_id, rice_kg, ragi_kg, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ALLOCATED', ?)
+  `).run(splitId, month, rc, homeId, cleanMember, targetId, perMemberRice, perMemberRagi, now);
+
+  // Reduce remaining claimable quota on existing home shop booking if present (clamped >= dispensed so far)
+  const homeBooking = db.prepare(`
+    SELECT * FROM bookings_v4
+    WHERE shop_id = ? AND billing_month = ? AND ration_card_no = ?
+  `).get(homeId, month, rc);
+
+  if (homeBooking && homeBooking.status !== 'DISPENSED') {
+    const dispRice = Number(homeBooking.rice_dispensed_so_far || 0);
+    const dispRagi = Number(homeBooking.ragi_dispensed_so_far || 0);
+    const nextRice = Math.max(dispRice, Number((Number(homeBooking.rice_kg || 0) - perMemberRice).toFixed(2)));
+    const nextRagi = Math.max(dispRagi, Number((Number(homeBooking.ragi_kg || 0) - perMemberRagi).toFixed(2)));
+    db.prepare(`
+      UPDATE bookings_v4
+      SET rice_kg = ?, ragi_kg = ?
+      WHERE booking_id = ?
+    `).run(nextRice, nextRagi, homeBooking.booking_id);
+  }
+
+  const split = db.prepare(`
+    SELECT m.*, s.shop_name AS target_shop_name, s.village_name AS target_village_name
+    FROM member_splits_v4 m
+    LEFT JOIN shops_v4 s ON s.shop_id = m.target_shop_id
+    WHERE m.split_id = ?
+  `).get(splitId);
+
+  return { split };
+});
+
+app.post('/api/split-portability/allocate', (req, res) => {
+  const { rationCardNo, homeShopId, targetShopId, memberName, cardType, memberCount, billingMonth } = req.body;
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const homeId = String(homeShopId || DEFAULT_SHOP_ID).trim().toUpperCase();
+  const targetId = String(targetShopId || '').trim().toUpperCase();
+  const cleanMember = String(memberName || '').trim();
+  const month = billingMonth || '2026-12';
+  const ct = cardType || 'BPL';
+  const memCount = Math.max(1, Number(memberCount) || 1);
+
+  if (!rc || !cleanMember || !targetId) {
+    return res.status(400).json({ error: 'Ration card number, member name, and destination shop are required.' });
+  }
+
+  try {
+    const result = allocateMemberSplitTx({ rc, homeId, targetId, cleanMember, ct, memCount, month });
+    res.status(201).json(result);
+  } catch (err) {
+    res.status(err.statusCode || 400).json({ error: err.message });
+  }
+});
+
+app.get('/api/split-portability/list/:rationCardNo', (req, res) => {
+  const rc = String(req.params.rationCardNo || '').trim().toUpperCase();
+  const month = req.query.month || '2026-12';
+  const splits = db.prepare(`
+    SELECT m.*, s.shop_name AS target_shop_name, s.village_name AS target_village_name
+    FROM member_splits_v4 m
+    LEFT JOIN shops_v4 s ON s.shop_id = m.target_shop_id
+    WHERE m.ration_card_no = ? AND m.billing_month = ?
+    ORDER BY m.created_at DESC
+  `).all(rc, month);
+  res.json({ splits });
+});
+
+app.post('/api/auth/issue-split-qr', (req, res) => {
+  const { splitId, rationCardNo, livenessPassed } = req.body;
+  if (!livenessPassed) {
+    return res.status(400).json({ error: 'Live face verification is required before generating a Member Split QR pass.' });
+  }
+  const sid = String(splitId || '').trim();
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  if (!sid || !rc) {
+    return res.status(400).json({ error: 'Split ID and Ration Card Number are required.' });
+  }
+
+  const split = db.prepare('SELECT * FROM member_splits_v4 WHERE split_id = ?').get(sid);
+  if (!split) {
+    return res.status(404).json({ error: `Member split ${sid} not found.` });
+  }
+  if (String(split.ration_card_no).trim().toUpperCase() !== rc) {
+    return res.status(403).json({ error: 'Ration card number does not match this member split allocation.' });
+  }
+  if (split.status !== 'ALLOCATED') {
+    return res.status(409).json({ error: `Member split share has already been ${split.status}.` });
+  }
+
+  const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+  const nonce = crypto.randomBytes(6).toString('hex');
+  const payload = {
+    t: 'MEMBER_SPLIT',
+    v: 4,
+    sid: split.split_id,
+    rc: split.ration_card_no,
+    mem: split.member_name,
+    shop: split.target_shop_id,
+    hshop: split.home_shop_id,
+    mo: split.billing_month,
+    q: { rice: split.rice_kg, ragi: split.ragi_kg },
+    exp: expiresAt,
+    nonce
+  };
+
+  const sig = crypto.sign(null, Buffer.from(JSON.stringify(payload)), keyRow.private_key_pem).toString('base64');
+  res.json({
+    qrString: JSON.stringify({ payload, sig }),
+    expiresAt: new Date(expiresAt).toISOString(),
+    split
+  });
+});
+
+// Phase 7 #2: "Silent Hunger" Welfare Radar (Protecting Vulnerable Households)
+app.post('/api/welfare/flag', (req, res) => {
+  const { shopId, billingMonth, rationCardNo, headName, cardType, reason, reportedBy } = req.body;
+  const resolvedShop = String(shopId || DEFAULT_SHOP_ID).trim().toUpperCase();
+  const rc = String(rationCardNo || '').trim().toUpperCase();
+  const cleanHead = String(headName || '').trim();
+  const cleanReason = String(reason || 'NEIGHBOR_FLAG').trim().toUpperCase();
+  const allowedReasons = ['MISSED_CYCLES', 'NEIGHBOR_FLAG', 'BEDRIDDEN_ASSIST'];
+
+  if (!rc || !cleanHead) {
+    return res.status(400).json({ error: 'Vulnerable household Ration Card Number and Head of Family Name are required.' });
+  }
+  if (!allowedReasons.includes(cleanReason)) {
+    return res.status(400).json({ error: 'Reason must be MISSED_CYCLES, NEIGHBOR_FLAG, or BEDRIDDEN_ASSIST.' });
+  }
+  const shop = getShopRow(resolvedShop);
+  if (!shop) {
+    return res.status(404).json({ error: `Fair Price Shop ${resolvedShop} not found.` });
+  }
+
+  const month = billingMonth || '2026-12';
+  const alertId = `WLF-${month.replace('-', '')}-${crypto.randomInt(100000, 999999)}`;
+  const ct = ['AAY', 'BPL', 'APL'].includes(String(cardType || '').toUpperCase())
+    ? String(cardType).toUpperCase()
+    : 'AAY';
+  const missedMonths = cleanReason === 'MISSED_CYCLES' ? 2 : 1;
+  const reporter = reportedBy && String(reportedBy).trim() ? String(reportedBy).trim() : 'Village Neighbor / Volunteer';
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO welfare_alerts_v4 (
+      alert_id, shop_id, billing_month, ration_card_no, head_name, card_type,
+      missed_months, reason, reported_by, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)
+  `).run(alertId, resolvedShop, month, rc, cleanHead, ct, missedMonths, cleanReason, reporter, now);
+
+  const alert = db.prepare(`
+    SELECT w.*, s.shop_name, s.village_name
+    FROM welfare_alerts_v4 w
+    LEFT JOIN shops_v4 s ON s.shop_id = w.shop_id
+    WHERE w.alert_id = ?
+  `).get(alertId);
+
+  res.status(201).json({ alert });
+});
+
+app.get('/api/welfare/radar', (req, res) => {
+  const shopFilter = req.query.shopId ? String(req.query.shopId).trim().toUpperCase() : null;
+  const alerts = shopFilter
+    ? db.prepare(`
+        SELECT w.*, s.shop_name, s.village_name
+        FROM welfare_alerts_v4 w
+        LEFT JOIN shops_v4 s ON s.shop_id = w.shop_id
+        WHERE w.shop_id = ?
+        ORDER BY CASE w.status WHEN 'OPEN' THEN 0 WHEN 'VISIT_ASSIGNED' THEN 1 ELSE 2 END ASC, w.created_at DESC
+      `).all(shopFilter)
+    : db.prepare(`
+        SELECT w.*, s.shop_name, s.village_name
+        FROM welfare_alerts_v4 w
+        LEFT JOIN shops_v4 s ON s.shop_id = w.shop_id
+        ORDER BY CASE w.status WHEN 'OPEN' THEN 0 WHEN 'VISIT_ASSIGNED' THEN 1 ELSE 2 END ASC, w.created_at DESC
+      `).all();
+
+  const openCount = alerts.filter((a) => a.status !== 'ASSISTED').length;
+  res.json({ alerts, openCount });
+});
+
+app.post('/api/welfare/update', (req, res) => {
+  const { alertId, status, volunteerNote, pin, biometricVerified, shopId, inspectorPin } = req.body;
+  const isInspector = Boolean(inspectorPin && verifyInspectorPin(inspectorPin));
+  const resolvedShop = String(shopId || DEFAULT_SHOP_ID).trim().toUpperCase();
+  const isOwner = !isInspector && Boolean(verifyOwnerAuth(resolvedShop, pin, biometricVerified));
+
+  if (!isInspector && !isOwner) {
+    return res.status(401).json({ error: 'Authorized FPS Owner (PIN + Biometric) or Taluk Food Inspector PIN required.' });
+  }
+
+  const cleanAlertId = String(alertId || '').trim();
+  const cleanStatus = String(status || '').trim().toUpperCase();
+  if (!cleanAlertId || !['OPEN', 'VISIT_ASSIGNED', 'ASSISTED'].includes(cleanStatus)) {
+    return res.status(400).json({ error: 'Valid alertId and status (OPEN, VISIT_ASSIGNED, ASSISTED) are required.' });
+  }
+
+  const existing = db.prepare('SELECT * FROM welfare_alerts_v4 WHERE alert_id = ?').get(cleanAlertId);
+  if (!existing) {
+    return res.status(404).json({ error: `Welfare alert ${cleanAlertId} not found.` });
+  }
+  if (isOwner && existing.shop_id !== resolvedShop) {
+    return res.status(403).json({ error: `Alert ${cleanAlertId} belongs to ${existing.shop_id}, not ${resolvedShop}.` });
+  }
+
+  const now = new Date().toISOString();
+  const noteVal = volunteerNote !== undefined && volunteerNote !== null && String(volunteerNote).trim()
+    ? String(volunteerNote).trim().slice(0, 280)
+    : existing.volunteer_note;
+  const resolvedAt = cleanStatus === 'ASSISTED' ? now : existing.resolved_at;
+
+  db.prepare(`
+    UPDATE welfare_alerts_v4
+    SET status = ?, volunteer_note = ?, resolved_at = ?
+    WHERE alert_id = ?
+  `).run(cleanStatus, noteVal, resolvedAt, cleanAlertId);
+
+  const updated = db.prepare(`
+    SELECT w.*, s.shop_name, s.village_name
+    FROM welfare_alerts_v4 w
+    LEFT JOIN shops_v4 s ON s.shop_id = w.shop_id
+    WHERE w.alert_id = ?
+  `).get(cleanAlertId);
+
+  res.json({ updated: true, alert: updated });
+});
+
+// Phase 7 #3: One-Click Disaster & Emergency Relief Mode
+app.post('/api/inspector/emergency-toggle', (req, res) => {
+  const { inspectorPin, shopId, enabled, title, kitsTotal, kitDesc } = req.body;
+  if (!verifyInspectorPin(inspectorPin)) {
+    return res.status(401).json({ error: 'Invalid Taluk Food Inspector Access PIN.' });
+  }
+
+  const target = String(shopId || 'ALL').trim().toUpperCase();
+  const isEnable = Boolean(enabled);
+  const now = new Date().toISOString();
+
+  const targetShops = target === 'ALL'
+    ? db.prepare('SELECT * FROM shops_v4 ORDER BY shop_id ASC').all()
+    : [getShopRow(target)].filter(Boolean);
+
+  if (targetShops.length === 0) {
+    return res.status(404).json({ error: `Fair Price Shop ${target} not found.` });
+  }
+
+  const cleanTitle = String(title || 'Taluk Flood & Disaster Emergency Relief').trim();
+  const kitsNum = Math.max(1, Number(kitsTotal) || 100);
+  const cleanDesc = String(kitDesc || '10 kg Rice + 2 kg Tur Dal + 1L Cooking Oil Emergency Relief Kit').trim();
+
+  const updateEmergencyOn = db.prepare(`
+    UPDATE shops_v4
+    SET emergency_mode = 1,
+        emergency_title = ?,
+        emergency_kits_total = ?,
+        emergency_kits_remaining = ?,
+        emergency_kit_desc = ?,
+        status = 'OPEN',
+        announcement_en = ?,
+        announcement_kn = ?,
+        updated_at = ?
+    WHERE shop_id = ?
+  `);
+
+  const updateEmergencyOff = db.prepare(`
+    UPDATE shops_v4
+    SET emergency_mode = 0,
+        announcement_en = ?,
+        announcement_kn = ?,
+        updated_at = ?
+    WHERE shop_id = ?
+  `);
+
+  for (const s of targetShops) {
+    if (isEnable) {
+      const msgEn = `EMERGENCY RELIEF ACTIVE (${cleanTitle}): ${kitsNum} free relief kits available (${cleanDesc}). Present any ID at this Fair Price Shop immediately.`;
+      const msgKn = `ತುರ್ತು ಪರಿಹಾರ ವಿತರಣೆ ಸಕ್ರಿಯ (${cleanTitle}): ${kitsNum} ಉಚಿತ ಪರಿಹಾರ ಕಿಟ್‌ಗಳು ಲಭ್ಯ (${cleanDesc}). ತಕ್ಷಣ ಈ ನ್ಯಾಯಬೆಲೆ ಅಂಗಡಿಗೆ ಭೇಟಿ ನೀಡಿ.`;
+      updateEmergencyOn.run(cleanTitle, kitsNum, kitsNum, cleanDesc, msgEn, msgKn, now, s.shop_id);
+    } else {
+      const mode = s.commodity_mode === 'RICE_ONLY' ? 'RICE_ONLY' : 'RICE_AND_RAGI';
+      const msgEn = mode === 'RICE_ONLY'
+        ? `Regular distribution resumed (Rice Only: ${Math.round(Number(s.rice_stock_remaining_kg || 0))} kg Rice remaining). Book your 5-minute slot.`
+        : `Regular distribution resumed (${Math.round(Number(s.rice_stock_remaining_kg || 0))} kg Rice, ${Math.round(Number(s.ragi_stock_remaining_kg || 0))} kg Ragi remaining). Book your 5-minute slot.`;
+      const msgKn = mode === 'RICE_ONLY'
+        ? `ಸಾಮಾನ್ಯ ಪಡಿತರ ವಿತರಣೆ ಪುನರಾರಂಭವಾಗಿದೆ (ಅಕ್ಕಿ ಮಾತ್ರ: ${Math.round(Number(s.rice_stock_remaining_kg || 0))} ಕೆಜಿ ಅಕ್ಕಿ ಲಭ್ಯ). ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.`
+        : `ಸಾಮಾನ್ಯ ಪಡಿತರ ವಿತರಣೆ ಪುನರಾರಂಭವಾಗಿದೆ (${Math.round(Number(s.rice_stock_remaining_kg || 0))} ಕೆಜಿ ಅಕ್ಕಿ, ${Math.round(Number(s.ragi_stock_remaining_kg || 0))} ಕೆಜಿ ರಾಗಿ ಲಭ್ಯ). ನಿಮ್ಮ 5 ನಿಮಿಷದ ಸ್ಲಾಟ್ ಬುಕ್ ಮಾಡಿ.`;
+      updateEmergencyOff.run(msgEn, msgKn, now, s.shop_id);
+    }
+  }
+
+  const refreshedShops = targetShops.map((s) => sanitizeShop(getShopRow(s.shop_id)));
+  res.json({
+    updated: true,
+    enabled: isEnable,
+    affectedCount: refreshedShops.length,
+    shops: refreshedShops
+  });
+});
+
+app.post('/api/dealer/dispense-relief', (req, res) => {
+  const { pin, biometricVerified, beneficiaryId, beneficiaryName, billingMonth } = req.body;
+  const shopId = resolveShopId(req);
+  const shop = verifyOwnerAuth(shopId, pin, biometricVerified);
+  if (!shop) {
+    return res.status(401).json({ error: 'Owner PIN + Biometric shift unlock required to dispense emergency relief kits.' });
+  }
+
+  if (Number(shop.emergency_mode || 0) !== 1) {
+    return res.status(400).json({ error: 'Emergency Relief Mode is not currently active for this Fair Price Shop.' });
+  }
+  if (Number(shop.emergency_kits_remaining || 0) <= 0) {
+    return res.status(409).json({ error: 'All allocated Emergency Relief Kits have been dispensed at this shop.' });
+  }
+
+  const benId = String(beneficiaryId || '').trim().toUpperCase();
+  const benName = String(beneficiaryName || '').trim();
+  const month = billingMonth || shop.billing_month || '2026-12';
+  if (!benId || !benName) {
+    return res.status(400).json({ error: 'Beneficiary ID (Ration Card / Phone / Aadhaar Last-4) and Full Name are required.' });
+  }
+
+  const duplicate = db.prepare(`
+    SELECT relief_id, dispensed_at FROM emergency_relief_v4
+    WHERE shop_id = ? AND billing_month = ? AND beneficiary_id = ?
+  `).get(shopId, month, benId);
+  if (duplicate) {
+    return res.status(409).json({
+      error: `Duplicate blocked: Emergency Relief Kit already dispensed to ${benId} (${duplicate.relief_id}).`
+    });
+  }
+
+  const now = new Date().toISOString();
+  const kitDesc = shop.emergency_kit_desc || 'Emergency Relief Kit';
+  const reliefId = `RLF-${month.replace('-', '')}-${crypto.randomInt(100000, 999999)}`;
+
+  const chainEntry = appendToLedgerChain({
+    shopId,
+    billingMonth: month,
+    rationCardNo: benId,
+    collectedBy: `${benName} (Emergency Relief)`,
+    riceKg: 0,
+    ragiKg: 0,
+    isPortability: false,
+    dispensedAt: now
+  });
+
+  db.prepare(`
+    INSERT INTO emergency_relief_v4 (
+      relief_id, shop_id, billing_month, beneficiary_id, beneficiary_name, kit_desc, dispensed_at, tx_hash
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(reliefId, shopId, month, benId, benName, kitDesc, now, chainEntry.txHash);
+
+  db.prepare(`
+    UPDATE shops_v4
+    SET emergency_kits_remaining = MAX(0, emergency_kits_remaining - 1),
+        updated_at = ?
+    WHERE shop_id = ?
+  `).run(now, shopId);
+
+  const relief = db.prepare('SELECT * FROM emergency_relief_v4 WHERE relief_id = ?').get(reliefId);
+  const session = sanitizeShop(getShopRow(shopId));
+  res.status(201).json({
+    relief,
+    txHashShort: chainEntry.txHashShort,
+    session
+  });
+});
+
+// Phase 7 #4: Hyperlocal Farmer-to-FPS Millet & Ragi Sourcing Bridge
+app.post('/api/farmer/offer-millet', (req, res) => {
+  const { shopId, billingMonth, farmerName, villageName, cropType, quantityKg, mspRatePerKg } = req.body;
+  const resolvedShop = String(shopId || DEFAULT_SHOP_ID).trim().toUpperCase();
+  const shop = getShopRow(resolvedShop);
+  if (!shop) {
+    return res.status(404).json({ error: `Fair Price Shop ${resolvedShop} not found.` });
+  }
+
+  const cleanFarmer = String(farmerName || '').trim();
+  const cleanVillage = String(villageName || '').trim();
+  const crop = String(cropType || 'RAGI').trim().toUpperCase() === 'JOWAR' ? 'JOWAR' : 'RAGI';
+  const qty = Number(quantityKg);
+  const msp = Number.isFinite(Number(mspRatePerKg)) && Number(mspRatePerKg) > 0 ? Number(mspRatePerKg) : 42.9;
+  const month = billingMonth || '2026-12';
+
+  if (!cleanFarmer || !cleanVillage) {
+    return res.status(400).json({ error: 'Farmer Full Name and Village Name are required.' });
+  }
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return res.status(400).json({ error: 'Harvest quantity (kg) must be greater than 0.' });
+  }
+
+  const offerId = `FRM-${month.replace('-', '')}-${crypto.randomInt(100000, 999999)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(`
+    INSERT INTO farmer_millet_offers_v4 (
+      offer_id, shop_id, billing_month, farmer_name, village_name, crop_type,
+      quantity_kg, msp_rate_per_kg, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OFFERED', ?)
+  `).run(offerId, resolvedShop, month, cleanFarmer, cleanVillage, crop, Number(qty.toFixed(2)), Number(msp.toFixed(2)), now);
+
+  const offer = db.prepare(`
+    SELECT f.*, s.shop_name
+    FROM farmer_millet_offers_v4 f
+    LEFT JOIN shops_v4 s ON s.shop_id = f.shop_id
+    WHERE f.offer_id = ?
+  `).get(offerId);
+
+  res.status(201).json({ offer });
+});
+
+app.get('/api/farmer/offers', (req, res) => {
+  const shopFilter = req.query.shopId ? String(req.query.shopId).trim().toUpperCase() : null;
+  const month = req.query.month ? String(req.query.month).trim() : null;
+
+  let query = `
+    SELECT f.*, s.shop_name
+    FROM farmer_millet_offers_v4 f
+    LEFT JOIN shops_v4 s ON s.shop_id = f.shop_id
+    WHERE 1 = 1
+  `;
+  const args = [];
+  if (shopFilter) {
+    query += ' AND f.shop_id = ?';
+    args.push(shopFilter);
+  }
+  if (month) {
+    query += ' AND f.billing_month = ?';
+    args.push(month);
+  }
+  query += " ORDER BY CASE WHEN f.status = 'OFFERED' THEN 0 ELSE 1 END ASC, f.created_at DESC";
+
+  const offers = db.prepare(query).all(...args);
+  res.json({ offers });
+});
+
+app.post('/api/inspector/procure-local-millet', (req, res) => {
+  const { inspectorPin, offerId } = req.body;
+  if (!verifyInspectorPin(inspectorPin)) {
+    return res.status(401).json({ error: 'Invalid Taluk Food Inspector Access PIN.' });
+  }
+  const cleanId = String(offerId || '').trim();
+  if (!cleanId) {
+    return res.status(400).json({ error: 'Offer ID is required.' });
+  }
+
+  const offer = db.prepare('SELECT * FROM farmer_millet_offers_v4 WHERE offer_id = ?').get(cleanId);
+  if (!offer) {
+    return res.status(404).json({ error: `Farmer millet offer ${cleanId} not found.` });
+  }
+  if (offer.status === 'PROCURED_TO_FPS') {
+    return res.status(409).json({ error: `Offer ${cleanId} was already procured into ${offer.shop_id}.` });
+  }
+
+  const now = new Date().toISOString();
+  const procureTx = db.transaction(() => {
+    db.prepare(`
+      UPDATE farmer_millet_offers_v4
+      SET status = 'PROCURED_TO_FPS', procured_at = ?
+      WHERE offer_id = ?
+    `).run(now, offer.offer_id);
+
+    db.prepare(`
+      UPDATE shops_v4
+      SET local_ragi_sourced_kg = COALESCE(local_ragi_sourced_kg, 0) + ?,
+          ragi_stock_total_kg = COALESCE(ragi_stock_total_kg, 0) + ?,
+          ragi_stock_remaining_kg = COALESCE(ragi_stock_remaining_kg, 0) + ?,
+          commodity_mode = 'RICE_AND_RAGI',
+          stock_verified_by_godown = 1,
+          updated_at = ?
+      WHERE shop_id = ?
+    `).run(offer.quantity_kg, offer.quantity_kg, offer.quantity_kg, now, offer.shop_id);
+  });
+
+  procureTx();
+
+  const updatedOffer = db.prepare(`
+    SELECT f.*, s.shop_name
+    FROM farmer_millet_offers_v4 f
+    LEFT JOIN shops_v4 s ON s.shop_id = f.shop_id
+    WHERE f.offer_id = ?
+  `).get(offer.offer_id);
+  const updatedShop = sanitizeShop(getShopRow(offer.shop_id));
+
+  res.json({
+    procured: true,
+    offer: updatedOffer,
+    shop: updatedShop
+  });
+});
+
+// Phase 7 #5: Public "Grama Sabha" Civic Transparency Wall (Zero-Login, Strictly Privacy-Safe)
+app.get('/api/public/transparency-wall', (req, res) => {
+  const month = req.query.month ? String(req.query.month).trim() : '2026-12';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const allShops = db.prepare('SELECT * FROM shops_v4 ORDER BY shop_id ASC').all();
+
+  let verifiedShifts = 0;
+  let totalDispensed = 0;
+  let totalRiceDispensedKg = 0;
+  let totalRagiDispensedKg = 0;
+  let totalLocalRagiSourcedKg = 0;
+  let aggRatings = 0;
+  let aggExact = 0;
+  let aggWitnessTotal = 0;
+  let aggWitnessVerified = 0;
+  let grievancesTotal = 0;
+  let grievancesResolved = 0;
+  let emergencyActiveShops = 0;
+
+  const publicShops = allShops.map((s) => {
+    const bookingAgg = db.prepare(`
+      SELECT
+        SUM(CASE WHEN status = 'DISPENSED' THEN 1 ELSE 0 END) AS dispensedCount,
+        COALESCE(SUM(CASE WHEN rice_dispensed_so_far > 0 THEN rice_dispensed_so_far WHEN status = 'DISPENSED' THEN rice_kg ELSE 0 END), 0) AS riceDispensedKg,
+        COALESCE(SUM(CASE WHEN ragi_dispensed_so_far > 0 THEN ragi_dispensed_so_far WHEN status = 'DISPENSED' THEN ragi_kg ELSE 0 END), 0) AS ragiDispensedKg
+      FROM bookings_v4
+      WHERE shop_id = ? AND billing_month = ?
+    `).get(s.shop_id, month);
+
+    const splitAgg = db.prepare(`
+      SELECT
+        COUNT(*) AS splitCount,
+        COALESCE(SUM(rice_kg), 0) AS splitRiceKg,
+        COALESCE(SUM(ragi_kg), 0) AS splitRagiKg
+      FROM member_splits_v4
+      WHERE target_shop_id = ? AND billing_month = ? AND status = 'DISPENSED'
+    `).get(s.shop_id, month);
+
+    const transparency = getTransparencySummary(s.shop_id, month);
+
+    const witnessAgg = db.prepare(`
+      SELECT
+        COUNT(*) AS totalEntries,
+        SUM(CASE WHEN witness_status IN ('CONFIRMED', 'DISPUTED') THEN 1 ELSE 0 END) AS witnessedCount
+      FROM ledger_chain_v4
+      WHERE shop_id = ? AND billing_month = ?
+    `).get(s.shop_id, month);
+
+    const grvAgg = db.prepare(`
+      SELECT
+        COUNT(*) AS totalCount,
+        SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) AS resolvedCount
+      FROM grievances_v4
+      WHERE shop_id = ? AND billing_month = ?
+    `).get(s.shop_id, month);
+
+    const shopLatestChain = db.prepare(`
+      SELECT tx_hash FROM ledger_chain_v4 WHERE shop_id = ? ORDER BY seq_no DESC LIMIT 1
+    `).get(s.shop_id);
+
+    const shiftVerifiedToday = Boolean(s.shift_verified_at && String(s.shift_verified_at).startsWith(todayStr));
+    const shopDispCount = (bookingAgg.dispensedCount || 0) + (splitAgg.splitCount || 0);
+    const shopRiceDisp = Number((Number(bookingAgg.riceDispensedKg || 0) + Number(splitAgg.splitRiceKg || 0)).toFixed(2));
+    const shopRagiDisp = Number((Number(bookingAgg.ragiDispensedKg || 0) + Number(splitAgg.splitRagiKg || 0)).toFixed(2));
+    const localRagiKg = Number(s.local_ragi_sourced_kg || 0);
+    const shopGrvTotal = grvAgg.totalCount || 0;
+    const shopGrvResolved = grvAgg.resolvedCount || 0;
+    const shopWitnessTotal = witnessAgg.totalEntries || 0;
+    const shopWitnessVerified = witnessAgg.witnessedCount || 0;
+    const shopWitnessPct = shopWitnessTotal > 0 ? Math.round((shopWitnessVerified / shopWitnessTotal) * 100) : 0;
+    const isEmergency = Number(s.emergency_mode || 0) === 1;
+
+    if (shiftVerifiedToday) verifiedShifts += 1;
+    totalDispensed += shopDispCount;
+    totalRiceDispensedKg = Number((totalRiceDispensedKg + shopRiceDisp).toFixed(2));
+    totalRagiDispensedKg = Number((totalRagiDispensedKg + shopRagiDisp).toFixed(2));
+    totalLocalRagiSourcedKg = Number((totalLocalRagiSourcedKg + localRagiKg).toFixed(2));
+    aggRatings += transparency.totalRatings;
+    aggExact += transparency.exactWeightCount;
+    aggWitnessTotal += shopWitnessTotal;
+    aggWitnessVerified += shopWitnessVerified;
+    grievancesTotal += shopGrvTotal;
+    grievancesResolved += shopGrvResolved;
+    if (isEmergency) emergencyActiveShops += 1;
+
+    return {
+      shopId: s.shop_id,
+      shopName: s.shop_name,
+      villageName: s.village_name,
+      talukName: s.taluk_name,
+      status: s.status,
+      commodityMode: s.commodity_mode,
+      shopLat: s.shop_lat,
+      shopLng: s.shop_lng,
+      riceStockTotalKg: Number(s.rice_stock_total_kg || 0),
+      riceStockRemainingKg: Number(s.rice_stock_remaining_kg || 0),
+      ragiStockTotalKg: Number(s.ragi_stock_total_kg || 0),
+      ragiStockRemainingKg: Number(s.ragi_stock_remaining_kg || 0),
+      localRagiSourcedKg: localRagiKg,
+      stockVerifiedByGodown: Number(s.stock_verified_by_godown || 0) === 1,
+      lastChallanId: s.last_challan_id || null,
+      shiftVerifiedToday,
+      shiftGeoStatus: s.shift_geo_status || 'UNVERIFIED',
+      dispensedCount: shopDispCount,
+      riceDispensedKg: shopRiceDisp,
+      ragiDispensedKg: shopRagiDisp,
+      transparencyScorePercent: transparency.scorePercent,
+      totalRatings: transparency.totalRatings,
+      witnessCoveragePercent: shopWitnessPct,
+      grievancesTotal: shopGrvTotal,
+      grievancesResolved: shopGrvResolved,
+      grievanceResolutionPercent: shopGrvTotal > 0 ? Math.round((shopGrvResolved / shopGrvTotal) * 100) : 100,
+      latestShopHashShort: shopLatestChain ? String(shopLatestChain.tx_hash).slice(0, 12) : GENESIS_HASH.slice(0, 12),
+      emergencyMode: isEmergency,
+      emergencyTitle: isEmergency ? s.emergency_title : null,
+      emergencyKitsTotal: isEmergency ? Number(s.emergency_kits_total || 0) : 0,
+      emergencyKitsRemaining: isEmergency ? Number(s.emergency_kits_remaining || 0) : 0,
+      emergencyKitDesc: isEmergency ? s.emergency_kit_desc : null
+    };
+  });
+
+  const ledgerCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM ledger_chain_v4').get();
+  const latestGlobalChain = db.prepare('SELECT tx_hash FROM ledger_chain_v4 ORDER BY seq_no DESC LIMIT 1').get();
+
+  const avgTransparencyPercent = aggRatings > 0 ? Math.round((aggExact / aggRatings) * 100) : 100;
+  const avgWitnessCoveragePercent = aggWitnessTotal > 0 ? Math.round((aggWitnessVerified / aggWitnessTotal) * 100) : 0;
+
+  res.json({
+    billingMonth: month,
+    generatedAt: new Date().toISOString(),
+    totals: {
+      totalShops: allShops.length,
+      verifiedShifts,
+      totalDispensed,
+      totalRiceDispensedKg,
+      totalRagiDispensedKg,
+      totalLocalRagiSourcedKg,
+      avgTransparencyPercent,
+      avgWitnessCoveragePercent,
+      grievancesTotal,
+      grievancesResolved,
+      emergencyActiveShops,
+      ledgerEntriesCount: ledgerCountRow?.cnt || 0,
+      latestLedgerHashShort: latestGlobalChain ? String(latestGlobalChain.tx_hash).slice(0, 12) : GENESIS_HASH.slice(0, 12)
+    },
+    shops: publicShops
+  });
 });
 
 const PORT = process.env.PORT || 4000;

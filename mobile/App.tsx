@@ -87,6 +87,12 @@ interface ShopSummary {
   rice_stock_remaining_kg?: number;
   ragi_stock_total_kg?: number;
   ragi_stock_remaining_kg?: number;
+  emergency_mode?: number;
+  emergency_title?: string | null;
+  emergency_kits_total?: number;
+  emergency_kits_remaining?: number;
+  emergency_kit_desc?: string | null;
+  local_ragi_sourced_kg?: number;
 }
 
 interface PassbookEntry {
@@ -281,7 +287,36 @@ const TEXT = {
     demandAnganwadi: 'Redirect Surplus kg to Anganwadi / Govt School',
     demandSaveBtn: 'Lock Monthly Preference',
     loadDemandBtn: 'Load Pre-Dispatch Village Demand',
-    hamletTransitTitle: 'Active Hamlet Last-Mile Deliveries'
+    hamletTransitTitle: 'Active Hamlet Last-Mile Deliveries',
+    // Phase 7: Societal Impact Upgrades & 3-Tab Rural Citizen UI
+    publicWallLink: 'Public Wall',
+    publicWallHeader: 'Grama Sabha Public Transparency Wall',
+    publicPrivacyBanner: 'Public Civic Audit — Zero Personal Citizen Data Exposed.',
+    tabMyRation: 'My Ration',
+    tabCommunity: 'Community',
+    tabRecords: 'Records',
+    emergencyActiveTitle: 'Emergency Relief Active',
+    emergencyDispenseTitle: 'Emergency Relief Fast-Dispense Counter',
+    emergencyDispenseBtn: 'Dispense Emergency Relief Kit',
+    emergencyControlTitle: 'Disaster & Emergency Relief Control',
+    emergencyActivateBtn: 'Activate Emergency Relief Mode',
+    emergencyDeactivateBtn: 'Deactivate Emergency Relief Mode',
+    memberSplitTitle: 'Migrant Family Split Portability',
+    memberSplitAllocateBtn: 'Allocate Member Share',
+    memberSplitQrBtn: 'Generate 24h Split QR Pass',
+    memberSplitBadge: 'MIGRANT MEMBER SPLIT SHARE',
+    welfareFlagTitle: 'Silent Hunger Doorstep Assistance Flag',
+    welfareFlagBtn: 'Protect Household & Request Outreach',
+    welfareRadarTitle: 'Silent Hunger Welfare Radar',
+    welfareAssignBtn: 'Protect & Assign Welfare Visit',
+    welfareAssistedBtn: 'Mark Assisted',
+    ownerWelfareTitle: 'Doorstep Welfare Outreach List',
+    farmerOfferTitle: 'Local Farmer Ragi / Millet Direct Offer',
+    farmerOfferBtn: 'Submit MSP Harvest Offer for Village FPS',
+    farmerBridgeTitle: 'Hyperlocal Farmer-to-FPS Millet Bridge',
+    farmerProcureBtn: 'Procure Local Harvest to FPS',
+    localTalukRagiBadge: 'Locally Grown Taluk Ragi',
+    recordsToolsTitle: 'Smart Card & Device Backup Tools'
   },
   kn: {
     appTitle: 'ಕರ್ನಾಟಕ ಸ್ಮಾರ್ಟ್ ಪಡಿತರ',
@@ -453,7 +488,36 @@ const TEXT = {
     demandAnganwadi: 'ಹೆಚ್ಚುವರಿ ಧಾನ್ಯ ಅಂಗನವಾಡಿ / ಸರ್ಕಾರಿ ಶಾಲೆಗೆ ನೀಡಿ',
     demandSaveBtn: 'ಮಾಸಿಕ ಆಯ್ಕೆ ಲಾಕ್ ಮಾಡಿ',
     loadDemandBtn: 'ಗ್ರಾಮದ ಪೂರ್ವ-ಬೇಡಿಕೆ ಲೋಡ್ ಮಾಡಿ',
-    hamletTransitTitle: 'ಸಕ್ರಿಯ ಹಳ್ಳಿ ಕೊನೆಯ-ಮೈಲಿ ವಿತರಣೆಗಳು'
+    hamletTransitTitle: 'ಸಕ್ರಿಯ ಹಳ್ಳಿ ಕೊನೆಯ-ಮೈಲಿ ವಿತರಣೆಗಳು',
+    // Phase 7: Societal Impact Upgrades & 3-Tab Rural Citizen UI
+    publicWallLink: 'ಸಾರ್ವಜನಿಕ ಫಲಕ',
+    publicWallHeader: 'ಗ್ರಾಮ ಸಭಾ ಸಾರ್ವಜನಿಕ ಪಾರದರ್ಶಕತೆ ಫಲಕ',
+    publicPrivacyBanner: 'ಸಾರ್ವಜನಿಕ ನಾಗರಿಕ ಆಡಿಟ್ — ಯಾವುದೇ ವೈಯಕ್ತಿಕ ನಾಗರಿಕ ಮಾಹಿತಿ ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ.',
+    tabMyRation: 'ನನ್ನ ಪಡಿತರ',
+    tabCommunity: 'ಸಮುದಾಯ',
+    tabRecords: 'ದಾಖಲೆಗಳು',
+    emergencyActiveTitle: 'ತುರ್ತು ಪರಿಹಾರ ವಿತರಣೆ ಸಕ್ರಿಯ',
+    emergencyDispenseTitle: 'ತುರ್ತು ಪರಿಹಾರ ಕಿಟ್ ತ್ವರಿತ ವಿತರಣೆ',
+    emergencyDispenseBtn: 'ತುರ್ತು ಪರಿಹಾರ ಕಿಟ್ ವಿತರಿಸಿ',
+    emergencyControlTitle: 'ವಿಪತ್ತು ಮತ್ತು ತುರ್ತು ಪರಿಹಾರ ನಿಯಂತ್ರಣ',
+    emergencyActivateBtn: 'ತುರ್ತು ಪರಿಹಾರ ಮೋಡ್ ಸಕ್ರಿಯಗೊಳಿಸಿ',
+    emergencyDeactivateBtn: 'ತುರ್ತು ಪರಿಹಾರ ಮೋಡ್ ನಿಲ್ಲಿಸಿ',
+    memberSplitTitle: 'ವಲಸೆ ಕುಟುಂಬ ಸದಸ್ಯರ ಭಾಗಶಃ ಪೋರ್ಟಬಿಲಿಟಿ',
+    memberSplitAllocateBtn: 'ಸದಸ್ಯರ ಪಾಲು ಹಂಚಿಕೆ ಮಾಡಿ',
+    memberSplitQrBtn: '24 ಗಂಟೆಯ ಸ್ಪ್ಲಿಟ್ QR ಪಾಸ್ ಪಡೆಯಿರಿ',
+    memberSplitBadge: 'ವಲಸೆ ಸದಸ್ಯರ ಭಾಗಶಃ ಪಡಿತರ ಪಾಲು',
+    welfareFlagTitle: 'ಮೌನ ಹಸಿವು ಮನೆಬಾಗಿಲು ಸಹಾಯ ವರದಿ',
+    welfareFlagBtn: 'ಕುಟುಂಬವನ್ನು ರಕ್ಷಿಸಿ ಮತ್ತು ಸಹಾಯ ವಿನಂತಿಸಿ',
+    welfareRadarTitle: 'ಮೌನ ಹಸಿವು ಕಲ್ಯಾಣ ರಾಡಾರ್',
+    welfareAssignBtn: 'ರಕ್ಷಿಸಿ ಮತ್ತು ಭೇಟಿ ನಿಯೋಜಿಸಿ',
+    welfareAssistedBtn: 'ಸಹಾಯ ಪೂರ್ಣಗೊಂಡಿದೆ',
+    ownerWelfareTitle: 'ಮನೆಬಾಗಿಲು ಕಲ್ಯಾಣ ಭೇಟಿ ಪಟ್ಟಿ',
+    farmerOfferTitle: 'ಸ್ಥಳೀಯ ರೈತರ ರಾಗಿ / ಸಿರಿಧಾನ್ಯ ನೇರ ಕೊಡುಗೆ',
+    farmerOfferBtn: 'ಗ್ರಾಮ FPS ಗೆ MSP ಬೆಳೆ ಕೊಡುಗೆ ಸಲ್ಲಿಸಿ',
+    farmerBridgeTitle: 'ಸ್ಥಳೀಯ ರೈತರಿಂದ FPS ಸಿರಿಧಾನ್ಯ ಸೇತುವೆ',
+    farmerProcureBtn: 'ಸ್ಥಳೀಯ ಬೆಳೆಯನ್ನು FPS ದಾಸ್ತಾನಿಗೆ ಖರೀದಿಸಿ',
+    localTalukRagiBadge: 'ಸ್ಥಳೀಯ ತಾಲೂಕು ರಾಗಿ',
+    recordsToolsTitle: 'ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್ ಮತ್ತು ಬ್ಯಾಕಪ್ ಸಾಧನಗಳು'
   }
 };
 
@@ -753,22 +817,31 @@ export default function App() {
   const [lang, setLang] = useState<'en' | 'kn'>('en');
   const t = TEXT[lang];
 
-  const parsePageFromHash = (): 'CITIZEN' | 'OWNER' | 'INSPECTOR' => {
+  const parsePageFromHash = (): 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC' => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const h = window.location.hash.toLowerCase();
+      if (h.includes('public')) return 'PUBLIC';
       if (h.includes('inspector')) return 'INSPECTOR';
       if (h.includes('owner')) return 'OWNER';
     }
     return 'CITIZEN';
   };
 
-  const [page, setPage] = useState<'CITIZEN' | 'OWNER' | 'INSPECTOR'>(parsePageFromHash);
+  const [page, setPage] = useState<'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC'>(parsePageFromHash);
+  const [citizenTab, setCitizenTab] = useState<'my_ration' | 'community' | 'records'>('my_ration');
 
-  const navigateTo = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR') => {
+  const navigateTo = (target: 'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC') => {
     setPage(target);
     setBanner(null);
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.location.hash = target === 'OWNER' ? '#/owner' : target === 'INSPECTOR' ? '#/inspector' : '#/';
+      window.location.hash =
+        target === 'OWNER'
+          ? '#/owner'
+          : target === 'INSPECTOR'
+            ? '#/inspector'
+            : target === 'PUBLIC'
+              ? '#/public'
+              : '#/';
     }
   };
 
@@ -889,6 +962,46 @@ export default function App() {
   const [myDemandPref, setMyDemandPref] = useState<any>(null);
   const [inspectorDemandSummary, setInspectorDemandSummary] = useState<any>(null);
 
+  // Phase 7: 5 Societal Impact Upgrades State
+  // 1. Member-Level Split Portability
+  const [memberSplits, setMemberSplits] = useState<any[]>([]);
+  const [splitMemberName, setSplitMemberName] = useState('');
+  const [splitTargetShopId, setSplitTargetShopId] = useState('FPS-563114-02');
+  const [splitQrToken, setSplitQrToken] = useState('');
+  const [splitQrExpiresAt, setSplitQrExpiresAt] = useState('');
+  const [splitQrMeta, setSplitQrMeta] = useState<any>(null);
+  const [pendingFaceSplit, setPendingFaceSplit] = useState<any>(null);
+  // 2. Silent Hunger Welfare Radar
+  const [welfareFlagOpen, setWelfareFlagOpen] = useState(false);
+  const [welfareCardNo, setWelfareCardNo] = useState('');
+  const [welfareHeadName, setWelfareHeadName] = useState('');
+  const [welfareCardType, setWelfareCardType] = useState<'AAY' | 'BPL' | 'APL'>('AAY');
+  const [welfareReason, setWelfareReason] = useState<'MISSED_CYCLES' | 'NEIGHBOR_FLAG' | 'BEDRIDDEN_ASSIST'>('BEDRIDDEN_ASSIST');
+  const [welfareReportedBy, setWelfareReportedBy] = useState('');
+  const [ownerWelfareOpen, setOwnerWelfareOpen] = useState(false);
+  const [ownerWelfareAlerts, setOwnerWelfareAlerts] = useState<any[]>([]);
+  const [welfareNoteMap, setWelfareNoteMap] = useState<Record<string, string>>({});
+  // 3. Disaster & Emergency Relief Mode
+  const [reliefBenId, setReliefBenId] = useState('');
+  const [reliefBenName, setReliefBenName] = useState('');
+  const [lastReliefReceipt, setLastReliefReceipt] = useState<any>(null);
+  const [emergencyControlOpen, setEmergencyControlOpen] = useState(false);
+  const [emergencyTargetShop, setEmergencyTargetShop] = useState('ALL');
+  const [emergencyTitleInput, setEmergencyTitleInput] = useState('Kolar Flood & Monsoon Emergency Relief');
+  const [emergencyKitsInput, setEmergencyKitsInput] = useState('100');
+  const [emergencyKitDescInput, setEmergencyKitDescInput] = useState('10 kg Rice + 2 kg Tur Dal + 1L Oil Free Relief Kit');
+  // 4. Hyperlocal Farmer-to-FPS Millet Bridge
+  const [farmerOfferOpen, setFarmerOfferOpen] = useState(false);
+  const [farmerNameInput, setFarmerNameInput] = useState('');
+  const [farmerVillageInput, setFarmerVillageInput] = useState('');
+  const [farmerCropType, setFarmerCropType] = useState<'RAGI' | 'JOWAR'>('RAGI');
+  const [farmerQtyInput, setFarmerQtyInput] = useState('150');
+  const [farmerMspInput, setFarmerMspInput] = useState('42.90');
+  const [shopFarmerOffers, setShopFarmerOffers] = useState<any[]>([]);
+  // 5. Public Grama Sabha Transparency Wall
+  const [publicWallData, setPublicWallData] = useState<any>(null);
+  const [publicWallLoading, setPublicWallLoading] = useState(false);
+
   // Citizen Permanent Profile
   const [profile, setProfile] = useState<SavedProfile | null>(null);
   const [editingProfile, setEditingProfile] = useState(true);
@@ -966,7 +1079,7 @@ export default function App() {
   const [offlineDispensed, setOfflineDispensed] = useState<string[]>([]);
   const scanLockRef = useRef(false);
   const profileRcRef = useRef<string | null>(null);
-  const pageRef = useRef<'CITIZEN' | 'OWNER' | 'INSPECTOR'>(page);
+  const pageRef = useRef<'CITIZEN' | 'OWNER' | 'INSPECTOR' | 'PUBLIC'>(page);
   const activeShopIdRef = useRef<string>(DEFAULT_SHOP_ID);
   const inspectorUnlockedRef = useRef(false);
   const inspectorPinRef = useRef('9999');
@@ -1135,6 +1248,10 @@ export default function App() {
 
   // Re-fetch live status when switching portals or changing selected shop
   useEffect(() => {
+    if (page === 'PUBLIC') {
+      fetchPublicTransparencyWall(false);
+      return;
+    }
     if (page === 'INSPECTOR') {
       if (inspectorUnlocked) {
         fetchInspectorOverview(inspectorPin, true);
@@ -1142,10 +1259,22 @@ export default function App() {
       return;
     }
     refreshQueueStatus(activePortalShopId);
+    if (page === 'OWNER' && ownerUnlocked) {
+      fetchOwnerWelfareAlerts(ownerShopId);
+    }
     if (page === 'CITIZEN' && profile?.rationCardNo) {
       refreshMyBooking(profile.rationCardNo, activeCitizenShopId);
     }
   }, [page, activePortalShopId]);
+
+  // Dedicated 15-second auto-refresh for Public Grama Sabha Transparency Wall (#/public)
+  useEffect(() => {
+    if (page !== 'PUBLIC') return;
+    const pubTimer = setInterval(() => {
+      fetchPublicTransparencyWall(true);
+    }, 15000);
+    return () => clearInterval(pubTimer);
+  }, [page]);
 
   const recordDispensedToPassbook = async (bk: any, sess?: any) => {
     if (!bk || bk.status !== 'DISPENSED') return;
@@ -1712,6 +1841,310 @@ export default function App() {
     }
   };
 
+  // Phase 7: Public Transparency Wall, Member Split Portability, Welfare Radar, Emergency Relief & Farmer Millet Bridge
+  const fetchPublicTransparencyWall = async (silent = false) => {
+    if (!silent) setPublicWallLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/public/transparency-wall?month=${BILLING_MONTH}`);
+      if (res.ok) {
+        const data = await res.json();
+        setPublicWallData(data);
+      }
+    } catch {}
+    finally {
+      if (!silent) setPublicWallLoading(false);
+    }
+  };
+
+  const fetchMemberSplits = async (rc: string) => {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/split-portability/list/${encodeURIComponent(rc)}?month=${BILLING_MONTH}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMemberSplits(data.splits || []);
+      }
+    } catch {}
+  };
+
+  const allocateMemberSplit = async () => {
+    if (!profile) return;
+    const homeShop = profile.shopId || shopIdInput || DEFAULT_SHOP_ID;
+    const chosenMember = splitMemberName.trim() || profile.members[0]?.name || profile.headName;
+    if (!chosenMember) {
+      notify('error', 'Select or enter the migrating family member name.');
+      return;
+    }
+    if (!splitTargetShopId || splitTargetShopId === homeShop) {
+      notify('error', 'Select a destination Fair Price Shop different from your Home Shop.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/split-portability/allocate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rationCardNo: profile.rationCardNo,
+          homeShopId: homeShop,
+          targetShopId: splitTargetShopId,
+          memberName: chosenMember,
+          cardType: profile.cardType,
+          memberCount: profile.members.length,
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not allocate member split share');
+      await fetchMemberSplits(profile.rationCardNo);
+      await refreshMyBooking(profile.rationCardNo, homeShop);
+      notify(
+        'success',
+        `Allocated ${data.split.rice_kg} kg Rice, ${data.split.ragi_kg} kg Ragi for ${data.split.member_name} at ${data.split.target_shop_id}.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openSplitFaceVerification = (splitObj: any) => {
+    setPendingFaceSplit(splitObj);
+    setFaceModalOpen(true);
+  };
+
+  const submitWelfareFlag = async () => {
+    if (!welfareCardNo.trim() || !welfareHeadName.trim()) {
+      notify('error', 'Enter the vulnerable household Ration Card Number and Head of Family Name.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/welfare/flag`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: activeCitizenShopId,
+          billingMonth: BILLING_MONTH,
+          rationCardNo: welfareCardNo.trim().toUpperCase(),
+          headName: welfareHeadName.trim(),
+          cardType: welfareCardType,
+          reason: welfareReason,
+          reportedBy: welfareReportedBy.trim() || profile?.headName || 'Village Neighbor'
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit welfare protection flag');
+      setWelfareCardNo('');
+      setWelfareHeadName('');
+      setWelfareReportedBy('');
+      notify(
+        'success',
+        `Silent Hunger Protection Flag ${data.alert.alert_id} logged. Card protected from cancellation and routed for doorstep outreach.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchOwnerWelfareAlerts = async (shopOverride?: string) => {
+    const sid = shopOverride || ownerShopId;
+    try {
+      const res = await fetch(`${API_BASE}/api/welfare/radar?shopId=${encodeURIComponent(sid)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setOwnerWelfareAlerts(data.alerts || []);
+      }
+    } catch {}
+  };
+
+  const updateWelfareAlert = async (
+    alertId: string,
+    status: 'VISIT_ASSIGNED' | 'ASSISTED',
+    role: 'OWNER' | 'INSPECTOR'
+  ) => {
+    const note = (welfareNoteMap[alertId] || '').trim();
+    setLoading(true);
+    try {
+      const payload: any = {
+        alertId,
+        status,
+        volunteerNote: note || (status === 'VISIT_ASSIGNED' ? 'Doorstep welfare visit scheduled.' : 'Household assisted and ration ensured.')
+      };
+      if (role === 'INSPECTOR') {
+        payload.inspectorPin = inspectorPin.trim();
+      } else {
+        payload.shopId = ownerShopId;
+        payload.pin = ownerPin.trim();
+        payload.biometricVerified = true;
+      }
+      const res = await fetch(`${API_BASE}/api/welfare/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not update welfare outreach status');
+      setWelfareNoteMap(prev => ({ ...prev, [alertId]: '' }));
+      if (role === 'INSPECTOR') {
+        await fetchInspectorOverview(inspectorPin, true);
+      } else {
+        await fetchOwnerWelfareAlerts(ownerShopId);
+      }
+      notify('success', `Welfare alert ${alertId} updated to ${status}.`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleEmergencyReliefMode = async (enabled: boolean) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/emergency-toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inspectorPin: inspectorPin.trim(),
+          shopId: emergencyTargetShop,
+          enabled,
+          title: emergencyTitleInput.trim() || 'Taluk Disaster Emergency Relief',
+          kitsTotal: Number(emergencyKitsInput) || 100,
+          kitDesc: emergencyKitDescInput.trim() || '10 kg Rice + 2 kg Dal + 1L Oil Relief Kit'
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not update emergency relief mode');
+      await fetchShopsList();
+      await fetchInspectorOverview(inspectorPin, true);
+      notify(
+        enabled ? 'info' : 'success',
+        enabled
+          ? `Emergency Relief Mode ACTIVATED on ${data.affectedCount} shop(s). Announcement banners updated.`
+          : `Emergency Relief Mode DEACTIVATED on ${data.affectedCount} shop(s). Regular distribution resumed.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const dispenseEmergencyReliefKit = async () => {
+    if (!reliefBenId.trim() || !reliefBenName.trim()) {
+      notify('error', 'Enter Beneficiary ID (Ration Card / Phone / Aadhaar Last-4) and Full Name.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/dealer/dispense-relief`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: ownerShopId,
+          pin: ownerPin.trim(),
+          biometricVerified: true,
+          beneficiaryId: reliefBenId.trim().toUpperCase(),
+          beneficiaryName: reliefBenName.trim(),
+          billingMonth: BILLING_MONTH
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not dispense emergency relief kit');
+      setLastReliefReceipt({ ...data.relief, txHashShort: data.txHashShort });
+      if (data.session) setShopSession(data.session);
+      setReliefBenId('');
+      setReliefBenName('');
+      await refreshQueueStatus(ownerShopId);
+      playConfirmationChime();
+      notify('success', `Emergency Relief Kit dispensed to ${data.relief.beneficiary_name} (SHA-256: ${data.txHashShort}).`);
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchShopFarmerOffers = async (shopOverride?: string) => {
+    const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/farmer/offers?shopId=${encodeURIComponent(sid)}&month=${BILLING_MONTH}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setShopFarmerOffers(data.offers || []);
+      }
+    } catch {}
+  };
+
+  const submitFarmerMilletOffer = async () => {
+    if (!farmerNameInput.trim() || !farmerVillageInput.trim() || Number(farmerQtyInput) <= 0) {
+      notify('error', 'Enter Farmer Full Name, Village Name, and valid Harvest Quantity (kg).');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/farmer/offer-millet`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shopId: activeCitizenShopId,
+          billingMonth: BILLING_MONTH,
+          farmerName: farmerNameInput.trim(),
+          villageName: farmerVillageInput.trim(),
+          cropType: farmerCropType,
+          quantityKg: Number(farmerQtyInput),
+          mspRatePerKg: Number(farmerMspInput) || 42.9
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit local farmer harvest offer');
+      setFarmerNameInput('');
+      setFarmerVillageInput('');
+      await fetchShopFarmerOffers(activeCitizenShopId);
+      notify(
+        'success',
+        `Farmer offer ${data.offer.offer_id} (${data.offer.quantity_kg} kg ${data.offer.crop_type} at Rs ${data.offer.msp_rate_per_kg}/kg) listed for ${activeCitizenShopId}.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const procureLocalFarmerMillet = async (offerId: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/inspector/procure-local-millet`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inspectorPin: inspectorPin.trim(),
+          offerId
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not procure local millet harvest');
+      await fetchShopsList();
+      await fetchInspectorOverview(inspectorPin, true);
+      notify(
+        'success',
+        `Procured ${data.offer.quantity_kg} kg local ${data.offer.crop_type} from ${data.offer.farmer_name} directly into ${data.offer.shop_id} stock.`
+      );
+    } catch (e: any) {
+      notify('error', e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const refreshMyBooking = async (rc: string, shopOverride?: string) => {
     const sid = shopOverride || activeCitizenShopId || DEFAULT_SHOP_ID;
     try {
@@ -1732,6 +2165,8 @@ export default function App() {
           fetchPendingWitness(rc, sid);
         }
         fetchMyDemandPreference(rc, sid);
+        fetchMemberSplits(rc);
+        fetchShopFarmerOffers(sid);
         if (data.booking && data.booking.status === 'DISPENSED') {
           recordDispensedToPassbook(data.booking, data.session);
         }
@@ -2136,6 +2571,7 @@ export default function App() {
   // Automatic 10-second live polling for Queue Status, Citizen Receipts & Inspector Dashboard
   useEffect(() => {
     const timer = setInterval(() => {
+      if (pageRef.current === 'PUBLIC') return;
       if (pageRef.current === 'INSPECTOR') {
         if (inspectorUnlockedRef.current) {
           fetchInspectorOverview(inspectorPinRef.current, true);
@@ -2608,6 +3044,7 @@ export default function App() {
       notify('error', 'Enter the Authorized Proxy Helper full name before verifying face.');
       return;
     }
+    setPendingFaceSplit(null);
     setFaceModalOpen(true);
   };
 
@@ -2615,6 +3052,39 @@ export default function App() {
     stopWebCameraStream();
     setFaceModalOpen(false);
     if (!profile) return;
+
+    // If authenticating a Member-Level Split Portability share
+    if (pendingFaceSplit) {
+      const splitTarget = pendingFaceSplit;
+      setPendingFaceSplit(null);
+      setLoading(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/issue-split-qr`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            splitId: splitTarget.split_id,
+            rationCardNo: profile.rationCardNo,
+            livenessPassed: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to generate Member Split QR pass');
+        setSplitQrToken(data.qrString);
+        setSplitQrExpiresAt(data.expiresAt);
+        setSplitQrMeta(data.split);
+        notify(
+          'success',
+          `Face verified! 24h Member Split QR Pass issued for ${splitTarget.member_name} at ${splitTarget.target_shop_id}.`
+        );
+      } catch (e: any) {
+        notify('error', e.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
     setLoading(true);
     try {
@@ -2925,6 +3395,7 @@ export default function App() {
       }
       await refreshQueueStatus(ownerShopId);
       await fetchOwnerGrievances(ownerShopId, ownerPin.trim());
+      await fetchOwnerWelfareAlerts(ownerShopId);
       const geoMsg =
         data.geoStatus === 'ON_SITE'
           ? `GPS On-Site (${data.distanceMeters}m)`
@@ -3232,24 +3703,31 @@ export default function App() {
           }
 
           const cachedEntry = queueList.find(q => q.ration_card_no === parsed.payload.rc);
+          const isMemberSplitOffline = parsed.payload.t === 'MEMBER_SPLIT';
           const isProxyOffline = Boolean(parsed.payload.px || cachedEntry?.is_proxy);
           const proxyNameOffline = parsed.payload.px || cachedEntry?.proxy_name || null;
           const beneficiaryPhotoOffline = cachedEntry?.collector_photo || cachedEntry?.head_photo || null;
           const offlineReceipt = {
-            receiptId: `OFFLINE-${parsed.payload.tok}-${Date.now().toString().slice(-4)}`,
+            receiptId: `OFFLINE-${isMemberSplitOffline ? 'SPLIT' : parsed.payload.tok}-${Date.now().toString().slice(-4)}`,
             rationCardNo: parsed.payload.rc,
-            cardType: parsed.payload.ct,
+            cardType: isMemberSplitOffline ? 'SPLIT' : parsed.payload.ct,
             beneficiaryName: parsed.payload.mem,
-            collectedBy: isProxyOffline && proxyNameOffline ? `${parsed.payload.mem} (Proxy: ${proxyNameOffline})` : parsed.payload.mem,
+            collectedBy: isMemberSplitOffline
+              ? `${parsed.payload.mem} (Member Split)`
+              : isProxyOffline && proxyNameOffline
+                ? `${parsed.payload.mem} (Proxy: ${proxyNameOffline})`
+                : parsed.payload.mem,
             isProxy: isProxyOffline,
-            isPortability: Boolean(parsed.payload.port || cachedEntry?.is_portability),
+            isMemberSplit: isMemberSplitOffline,
+            homeShopId: parsed.payload.hshop || cachedEntry?.home_shop_id || ownerShopId,
+            isPortability: isMemberSplitOffline || Boolean(parsed.payload.port || cachedEntry?.is_portability),
             isPartial: Boolean(parsed.payload.part),
             proxyName: proxyNameOffline,
             photo: beneficiaryPhotoOffline,
             beneficiaryPhoto: beneficiaryPhotoOffline,
             proxyPhoto: isProxyOffline ? (cachedEntry?.proxy_photo || null) : null,
-            tokenNumber: parsed.payload.tok,
-            slotTime: parsed.payload.slot,
+            tokenNumber: isMemberSplitOffline ? 'SPLIT' : parsed.payload.tok,
+            slotTime: isMemberSplitOffline ? 'Member Split Portability' : parsed.payload.slot,
             riceKg: parsed.payload.q.rice,
             ragiKg: parsed.payload.q.ragi,
             mode: 'OFFLINE VERIFIED (QUEUED FOR SYNC)'
@@ -3572,7 +4050,13 @@ export default function App() {
             <MaterialCommunityIcons name="shield-check" size={28} color="#fff" />
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>
-                {page === 'OWNER' ? t.ownerHeader : page === 'INSPECTOR' ? t.inspectorHeader : t.appTitle}
+                {page === 'OWNER'
+                  ? t.ownerHeader
+                  : page === 'INSPECTOR'
+                    ? t.inspectorHeader
+                    : page === 'PUBLIC'
+                      ? t.publicWallHeader
+                      : t.appTitle}
               </Text>
               <Text style={styles.subtitle}>{t.appSub}</Text>
             </View>
@@ -3601,6 +4085,14 @@ export default function App() {
             >
               <Ionicons name="analytics-outline" size={14} color={page === 'INSPECTOR' ? '#1b5e20' : '#fff'} />
               <Text style={[styles.navPillText, page === 'INSPECTOR' && { color: '#1b5e20' }]}>{t.inspectorPortalLink}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.navPill, page === 'PUBLIC' && styles.navPillActive]}
+              onPress={() => navigateTo('PUBLIC')}
+            >
+              <Ionicons name="globe-outline" size={14} color={page === 'PUBLIC' ? '#1b5e20' : '#fff'} />
+              <Text style={[styles.navPillText, page === 'PUBLIC' && { color: '#1b5e20' }]}>{t.publicWallLink}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -3667,6 +4159,10 @@ export default function App() {
                 <Ionicons name="analytics-outline" size={15} color="#1b5e20" />
                 <Text style={styles.photoOutlineText}>{t.inspectorPortalLink}</Text>
               </TouchableOpacity>
+              <TouchableOpacity style={styles.photoOutlineBtn} onPress={() => navigateTo('PUBLIC')}>
+                <Ionicons name="globe-outline" size={15} color="#1b5e20" />
+                <Text style={styles.photoOutlineText}>{t.publicWallLink}</Text>
+              </TouchableOpacity>
               {demoActive && (
                 <TouchableOpacity style={styles.photoRemoveBtn} onPress={resetDemoMode}>
                   <Ionicons name="refresh-outline" size={15} color="#b71c1c" />
@@ -3678,7 +4174,7 @@ export default function App() {
         )}
 
         {/* Live Shop Session Status Bar + Stock Meter + Transparency Score */}
-        {page !== 'INSPECTOR' && shopSession && (() => {
+        {page !== 'INSPECTOR' && page !== 'PUBLIC' && shopSession && (() => {
           const riceTot = Number(shopSession.rice_stock_total_kg || 500);
           const riceRem = Math.max(0, Number(shopSession.rice_stock_remaining_kg ?? riceTot));
           const ricePct = riceTot > 0 ? Math.min(100, Math.round((riceRem / riceTot) * 100)) : 0;
@@ -3769,10 +4265,18 @@ export default function App() {
 
               {/* Color-Coded Live Stock Meter */}
               <View style={styles.stockMeterCard}>
-                <View style={[styles.rowBetween, { marginBottom: 6 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={[styles.rowBetween, { marginBottom: 6, flexWrap: 'wrap' }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <MaterialCommunityIcons name="scale-balance" size={15} color="#334155" />
                     <Text style={styles.stockMeterHeading}>{t.liveStockTitle}</Text>
+                    {Number(shopSession.local_ragi_sourced_kg || 0) > 0 && (
+                      <View style={styles.localRagiPill}>
+                        <Ionicons name="leaf-outline" size={12} color="#1b5e20" />
+                        <Text style={styles.localRagiPillText}>
+                          {t.localTalukRagiBadge}: {Math.round(Number(shopSession.local_ragi_sourced_kg))} kg
+                        </Text>
+                      </View>
+                    )}
                   </View>
                   <View style={styles.modeTag}>
                     <Text style={styles.modeTagText}>
@@ -3820,12 +4324,11 @@ export default function App() {
           );
         })()}
 
-        {/* PAGE 1: CITIZEN PORTAL */}
+        {/* PAGE 1: CITIZEN PORTAL (Simplified 3-Tab Rural UI once profile is saved) */}
         {page === 'CITIZEN' ? (
-          <View style={isWide ? styles.gridTwoCol : undefined}>
-            <View style={isWide ? styles.colMain : undefined}>
-              {editingProfile || !profile ? (
-                <View style={styles.card}>
+          editingProfile || !profile ? (
+            <View style={{ maxWidth: 680, width: '100%', alignSelf: 'center' }}>
+              <View style={styles.card}>
                   <View style={styles.cardHeaderRow}>
                     <Ionicons name="person-add-outline" size={20} color="#1b5e20" />
                     <Text style={styles.cardTitle}>{t.setupTitle}</Text>
@@ -4008,54 +4511,145 @@ export default function App() {
                     </TouchableOpacity>
                   )}
                 </View>
-              ) : (
-                <View>
-                  {/* Color-Coded Digital Smart Ration Card */}
-                  <View style={[styles.smartCard, { borderColor: activeTheme.border }]}>
-                    <View style={[styles.smartCardBanner, { backgroundColor: activeTheme.primary }]}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                        <MaterialCommunityIcons name="card-account-details-outline" size={20} color="#fff" />
-                        <Text style={styles.smartCardBannerTitle}>
-                          {lang === 'kn' ? activeTheme.labelKn : activeTheme.labelEn}
+              </View>
+            ) : (
+              <View>
+                {/* High-Contrast 3-Tab Rural Citizen Switcher */}
+                <View style={styles.citizenTabBar}>
+                  <TouchableOpacity
+                    style={[styles.citizenTabBtn, citizenTab === 'my_ration' && styles.citizenTabBtnActive]}
+                    onPress={() => setCitizenTab('my_ration')}
+                  >
+                    <Ionicons
+                      name="basket-outline"
+                      size={18}
+                      color={citizenTab === 'my_ration' ? '#fff' : '#1b5e20'}
+                    />
+                    <Text style={[styles.citizenTabText, citizenTab === 'my_ration' && styles.citizenTabTextActive]}>
+                      {t.tabMyRation}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.citizenTabBtn, citizenTab === 'community' && styles.citizenTabBtnActive]}
+                    onPress={() => setCitizenTab('community')}
+                  >
+                    <Ionicons
+                      name="people-outline"
+                      size={18}
+                      color={citizenTab === 'community' ? '#fff' : '#1b5e20'}
+                    />
+                    <Text style={[styles.citizenTabText, citizenTab === 'community' && styles.citizenTabTextActive]}>
+                      {t.tabCommunity}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.citizenTabBtn, citizenTab === 'records' && styles.citizenTabBtnActive]}
+                    onPress={() => setCitizenTab('records')}
+                  >
+                    <Ionicons
+                      name="document-text-outline"
+                      size={18}
+                      color={citizenTab === 'records' ? '#fff' : '#1b5e20'}
+                    />
+                    <Text style={[styles.citizenTabText, citizenTab === 'records' && styles.citizenTabTextActive]}>
+                      {t.tabRecords}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* TAB 1: MY RATION (Effortless Daily Routine for Rural Citizens & Elders) */}
+                {citizenTab === 'my_ration' && (
+                  <View style={{ maxWidth: 760, width: '100%', alignSelf: 'center' }}>
+                    {/* Emergency Relief Active Banner (Only when emergency_mode === 1) */}
+                    {Number(shopSession?.emergency_mode || 0) === 1 && (
+                      <View style={styles.emergencyBanner}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap', marginBottom: 6 }]}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="alert-circle" size={22} color="#b71c1c" />
+                            <Text style={styles.emergencyBannerTitle}>
+                              {t.emergencyActiveTitle}: {shopSession.emergency_title || 'Disaster Relief'}
+                            </Text>
+                          </View>
+                          <View style={styles.emergencyKitBadge}>
+                            <Text style={styles.emergencyKitBadgeText}>
+                              {shopSession.emergency_kits_remaining ?? 0} / {shopSession.emergency_kits_total ?? 0} Kits Left
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={styles.emergencyBannerBody}>
+                          {shopSession.emergency_kit_desc || 'Emergency Food Relief Kit available immediately at this Fair Price Shop.'}
                         </Text>
+                        {shopSession.shop_lat != null && shopSession.shop_lng != null && (
+                          <TouchableOpacity
+                            style={[styles.directionsPill, { alignSelf: 'flex-start', marginTop: 8 }]}
+                            onPress={() => {
+                              const mapUrl = `https://www.google.com/maps/search/?api=1&query=${shopSession.shop_lat},${shopSession.shop_lng}`;
+                              if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                                window.open(mapUrl, '_blank');
+                              }
+                            }}
+                          >
+                            <Ionicons name="navigate-outline" size={14} color="#01579b" />
+                            <Text style={styles.directionsPillText}>{t.getDirectionsBtn}</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
-                      <TouchableOpacity style={styles.smartCardEditBtn} onPress={() => setEditingProfile(true)}>
-                        <Ionicons name="create-outline" size={14} color="#fff" />
-                        <Text style={styles.smartCardEditText}>{t.editProfileBtn}</Text>
-                      </TouchableOpacity>
-                    </View>
+                    )}
 
-                    <View style={styles.smartCardBody}>
-                      {profile.headPhoto ? (
-                        <Image source={{ uri: profile.headPhoto }} style={[styles.smartCardPhoto, { borderColor: activeTheme.border }]} />
-                      ) : (
-                        <TouchableOpacity
-                          style={[styles.smartCardPhotoPlaceholder, { borderColor: activeTheme.border }]}
-                          onPress={() => setEditingProfile(true)}
-                        >
-                          <Ionicons name="camera-outline" size={28} color={activeTheme.primary} />
-                          <Text style={{ fontSize: 10, color: activeTheme.primary, fontWeight: 'bold', marginTop: 2 }}>Add Photo</Text>
+                    {/* Color-Coded Digital Smart Ration Card */}
+                    <View style={[styles.smartCard, { borderColor: activeTheme.border }]}>
+                      <View style={[styles.smartCardBanner, { backgroundColor: activeTheme.primary }]}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                          <MaterialCommunityIcons name="card-account-details-outline" size={20} color="#fff" />
+                          <Text style={styles.smartCardBannerTitle}>
+                            {lang === 'kn' ? activeTheme.labelKn : activeTheme.labelEn}
+                          </Text>
+                        </View>
+                        <TouchableOpacity style={styles.smartCardEditBtn} onPress={() => setEditingProfile(true)}>
+                          <Ionicons name="create-outline" size={14} color="#fff" />
+                          <Text style={styles.smartCardEditText}>{t.editProfileBtn}</Text>
                         </TouchableOpacity>
-                      )}
+                      </View>
 
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.smartCardName}>{profile.headName}</Text>
-                        <Text style={styles.smartCardNo}>Card No: {profile.rationCardNo}</Text>
-                        <View style={styles.smartCardBadges}>
-                          <View style={[styles.catBadge, { backgroundColor: activeTheme.soft }]}>
-                            <Text style={[styles.catBadgeText, { color: activeTheme.primary }]}>{profile.cardType}</Text>
-                          </View>
-                          <View style={styles.catBadgeNeutral}>
-                            <Ionicons name="people-outline" size={13} color="#374151" />
-                            <Text style={styles.catBadgeNeutralText}>{profile.members.length} Member(s)</Text>
-                          </View>
-                          <View style={styles.catBadgeNeutral}>
-                            <Ionicons name="storefront-outline" size={13} color="#374151" />
-                            <Text style={styles.catBadgeNeutralText}>{profile.shopId || DEFAULT_SHOP_ID}</Text>
+                      <View style={styles.smartCardBody}>
+                        {profile.headPhoto ? (
+                          <Image source={{ uri: profile.headPhoto }} style={[styles.smartCardPhoto, { borderColor: activeTheme.border }]} />
+                        ) : (
+                          <TouchableOpacity
+                            style={[styles.smartCardPhotoPlaceholder, { borderColor: activeTheme.border }]}
+                            onPress={() => setEditingProfile(true)}
+                          >
+                            <Ionicons name="camera-outline" size={28} color={activeTheme.primary} />
+                            <Text style={{ fontSize: 10, color: activeTheme.primary, fontWeight: 'bold', marginTop: 2 }}>Add Photo</Text>
+                          </TouchableOpacity>
+                        )}
+
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.smartCardName}>{profile.headName}</Text>
+                          <Text style={styles.smartCardNo}>Card No: {profile.rationCardNo}</Text>
+                          <View style={styles.smartCardBadges}>
+                            <View style={[styles.catBadge, { backgroundColor: activeTheme.soft }]}>
+                              <Text style={[styles.catBadgeText, { color: activeTheme.primary }]}>{profile.cardType}</Text>
+                            </View>
+                            <View style={styles.catBadgeNeutral}>
+                              <Ionicons name="people-outline" size={13} color="#374151" />
+                              <Text style={styles.catBadgeNeutralText}>{profile.members.length} Member(s)</Text>
+                            </View>
+                            <View style={styles.catBadgeNeutral}>
+                              <Ionicons name="storefront-outline" size={13} color="#374151" />
+                              <Text style={styles.catBadgeNeutralText}>{profile.shopId || DEFAULT_SHOP_ID}</Text>
+                            </View>
+                            {Number(shopSession?.local_ragi_sourced_kg || 0) > 0 && (
+                              <View style={styles.localRagiPill}>
+                                <Ionicons name="leaf-outline" size={12} color="#1b5e20" />
+                                <Text style={styles.localRagiPillText}>{t.localTalukRagiBadge}</Text>
+                              </View>
+                            )}
                           </View>
                         </View>
                       </View>
-                    </View>
 
                     <View style={[styles.smartCardQuotaBar, { backgroundColor: activeTheme.soft }]}>
                       <View>
@@ -4118,7 +4712,7 @@ export default function App() {
 
                   {/* Slot Booking + ONORC Portability + Split-Trip + Face Auth + QR Pass Card */}
                   <View style={styles.card}>
-                    {/* ONORC Cross-Shop Portability Controls */}
+                    {/* Active ONORC Portability Banner (if collecting away from Home Shop) */}
                     {portabilityShopId && portabilityShopId !== (profile.shopId || DEFAULT_SHOP_ID) ? (
                       <View style={styles.portabilityActiveBar}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
@@ -4135,16 +4729,6 @@ export default function App() {
                         </TouchableOpacity>
                       </View>
                     ) : null}
-
-                    {(!booking || booking.status === 'BOOKED') && (
-                      <TouchableOpacity
-                        style={styles.onorcBtn}
-                        onPress={() => setPortabilityPickerOpen(true)}
-                      >
-                        <Ionicons name="swap-horizontal-outline" size={16} color="#01579b" />
-                        <Text style={styles.onorcBtnText}>{t.onorcSwitchBtn}</Text>
-                      </TouchableOpacity>
-                    )}
 
                     {!booking ? (
                       <TouchableOpacity style={styles.primaryBtn} onPress={() => bookAutoQueueSlot()}>
@@ -4598,354 +5182,771 @@ export default function App() {
                         </View>
                       </View>
                     )}
-
-                    <TouchableOpacity style={styles.driveBtn} onPress={backupProfileToDriveFile}>
-                      <Ionicons name="cloud-download-outline" size={18} color="#333" />
-                      <Text style={styles.driveBtnText}>{t.driveBackupBtn}</Text>
-                    </TouchableOpacity>
                   </View>
                 </View>
-              )}
-            </View>
-
-            {/* Side Column: Neighbor / Elder Helper + Digital Ration Passbook */}
-            <View style={isWide ? styles.colSide : undefined}>
-              <View style={styles.card}>
-                <TouchableOpacity style={styles.rowBetween} onPress={() => setElderOpen(!elderOpen)}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                    <Ionicons name="people-circle-outline" size={22} color="#1b5e20" />
-                    <Text style={styles.cardTitle}>{t.elderHelpBtn}</Text>
-                  </View>
-                  <Ionicons name={elderOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
-                </TouchableOpacity>
-                {elderOpen && (
-                  <View style={{ marginTop: 10 }}>
-                    <TextInput style={styles.input} placeholder="Neighbor / Elder Ration Card No." value={elderCardNo} onChangeText={setElderCardNo} autoCapitalize="characters" />
-                    <TextInput style={styles.input} placeholder="Neighbor / Elder Full Name" value={elderName} onChangeText={setElderName} />
-                    <View style={styles.chipRow}>
-                      {(['AAY', 'BPL', 'APL'] as const).map(ct => (
-                        <TouchableOpacity key={ct} style={[styles.typeChip, elderType === ct && styles.typeChipActive]} onPress={() => setElderType(ct)}>
-                          <Text style={[styles.typeChipText, elderType === ct && { color: '#fff' }]}>{ct}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                    <TouchableOpacity style={styles.primaryBtn} onPress={bookNeighborElderSlot}>
-                      <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
-                      <Text style={styles.btnText}>Assign Next 5-Min Slot</Text>
-                    </TouchableOpacity>
-                    {elderResult && (
-                      <Text style={[styles.slotConfirmedTitle, { marginTop: 8 }]}>
-                        Assigned Token #{elderResult.token_number}: {elderResult.slot_start} – {elderResult.slot_end}
-                      </Text>
-                    )}
-                  </View>
                 )}
-              </View>
 
-              {/* Collapsible 12-Month Digital Ration Passbook & Quota Breakdown */}
-              <View style={styles.card}>
-                <TouchableOpacity style={styles.rowBetween} onPress={() => setPassbookOpen(!passbookOpen)}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                    <Ionicons name="book-outline" size={20} color="#1b5e20" />
-                    <Text style={styles.cardTitle}>{t.passbookTitle}</Text>
-                  </View>
-                  <Ionicons name={passbookOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
-                </TouchableOpacity>
-                <Text style={[styles.meta, { marginTop: 4, marginBottom: passbookOpen ? 10 : 0 }]}>
-                  {passbook.length} verified receipt(s) saved locally
-                </Text>
-
-                {passbookOpen && (
-                  <View>
-                    <View style={styles.formulaBox}>
-                      <Text style={styles.formulaLabel}>{t.quotaFormulaHeading}</Text>
-                      <Text style={styles.formulaVal}>{getQuotaFormulaText()}</Text>
-                    </View>
-
-                    <Text style={[styles.label, { marginTop: 10 }]}>{t.passbookHistoryHeading}</Text>
-                    {passbook.length === 0 ? (
-                      <Text style={styles.meta}>{t.passbookEmpty}</Text>
-                    ) : (
-                      passbook.map((item, idx) => (
-                        <View key={`${item.billingMonth}-${item.rationCardNo}-${idx}`} style={styles.passbookRow}>
-                          <View style={styles.rowBetween}>
-                            <Text style={styles.passbookMonth}>{item.billingMonth} • {item.cardType}</Text>
-                            <Text style={styles.passbookDate}>
-                              {new Date(item.dispensedAt).toLocaleDateString()}
-                            </Text>
-                          </View>
-                          <Text style={styles.passbookCollector}>
-                            Collector: {item.collectedBy}
-                            {item.isProxy && item.proxyName && !item.collectedBy.includes(item.proxyName)
-                              ? ` (Proxy: ${item.proxyName})`
-                              : ''}
-                          </Text>
-                          <Text style={styles.passbookWeights}>
-                            {item.riceKg} kg Rice  |  {item.ragiKg} kg Ragi
-                          </Text>
-                        </View>
-                      ))
-                    )}
-                  </View>
-                )}
-              </View>
-
-              {/* Collapsible Grama-Mitra Hamlet Collective Pickup Card */}
-              <View style={styles.card}>
-                <TouchableOpacity style={styles.rowBetween} onPress={() => setHamletOpen(!hamletOpen)}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                    <MaterialCommunityIcons name="truck-outline" size={20} color="#1b5e20" />
-                    <Text style={styles.cardTitle}>{t.hamletCardTitle}</Text>
-                  </View>
-                  <Ionicons name={hamletOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
-                </TouchableOpacity>
-                <Text style={[styles.meta, { marginTop: 4, marginBottom: hamletOpen ? 10 : 0 }]}>
-                  Collective last-mile village pickup with private 4-digit doorstep PINs.
-                </Text>
-
-                {hamletOpen && (
-                  <View>
-                    <View style={styles.chipRow}>
-                      <TouchableOpacity
-                        style={[styles.typeChip, hamletTab === 'JOIN' && styles.typeChipActive]}
-                        onPress={() => setHamletTab('JOIN')}
-                      >
-                        <Text style={[styles.typeChipText, hamletTab === 'JOIN' && { color: '#fff' }]}>
-                          {t.hamletJoinTab}
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.typeChip, hamletTab === 'CREATE' && styles.typeChipActive]}
-                        onPress={() => setHamletTab('CREATE')}
-                      >
-                        <Text style={[styles.typeChipText, hamletTab === 'CREATE' && { color: '#fff' }]}>
-                          {t.hamletCreateTab}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    {hamletTab === 'JOIN' ? (
-                      <View>
-                        <TextInput
-                          style={styles.input}
-                          placeholder="Enter Hamlet Join Code (e.g. HML-4829)"
-                          value={hamletJoinCodeInput}
-                          onChangeText={setHamletJoinCodeInput}
-                          autoCapitalize="characters"
-                        />
-                        <TouchableOpacity style={styles.primaryBtn} onPress={joinHamletGroup}>
-                          <Ionicons name="people-outline" size={18} color="#fff" />
-                          <Text style={styles.btnText}>{t.hamletJoinBtn}</Text>
-                        </TouchableOpacity>
-
-                        {myDoorstepPin ? (
-                          <View style={styles.doorstepPinCard}>
-                            <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#92400e', textTransform: 'uppercase' }}>
-                              Your Private Doorstep Delivery PIN
-                            </Text>
-                            <Text style={styles.doorstepPinValue}>{myDoorstepPin}</Text>
-                            <Text style={styles.meta}>
-                              Share this 4-digit PIN with the volunteer carrier ONLY after grain reaches your doorstep.
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    ) : (
-                      <View>
-                        <TextInput
-                          style={styles.input}
-                          placeholder="Remote Hamlet / Village Name"
-                          value={hamletNameInput}
-                          onChangeText={setHamletNameInput}
-                        />
-                        <TextInput
-                          style={styles.input}
-                          placeholder="Volunteer Carrier Full Name"
-                          value={carrierNameInput}
-                          onChangeText={setCarrierNameInput}
-                        />
-                        <TextInput
-                          style={styles.input}
-                          placeholder="Carrier Phone (Optional)"
-                          value={carrierPhoneInput}
-                          onChangeText={setCarrierPhoneInput}
-                          keyboardType="phone-pad"
-                        />
-                        <TouchableOpacity style={styles.primaryBtn} onPress={createHamletGroup}>
-                          <Ionicons name="add-circle-outline" size={18} color="#fff" />
-                          <Text style={styles.btnText}>{t.hamletCreateBtn}</Text>
-                        </TouchableOpacity>
-                      </View>
-                    )}
-
-                    {activeHamletBundle && (
-                      <View style={styles.hamletStatusBox}>
-                        <View style={styles.rowBetween}>
-                          <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
-                            {activeHamletBundle.hamlet_name} • {activeHamletBundle.join_code}
-                          </Text>
-                          <TouchableOpacity
-                            style={styles.smallOutlineBtn}
-                            onPress={() => refreshHamletStatus(activeHamletBundle.join_code)}
-                          >
-                            <Ionicons name="refresh-outline" size={13} color="#1b5e20" />
-                            <Text style={styles.smallOutlineText}>Refresh</Text>
-                          </TouchableOpacity>
+                {/* TAB 2: COMMUNITY (Migrant Split Portability, ONORC, Hamlet Pickup, Elder Assist, Silent Hunger Flag, Demand & Farmer Bridge) */}
+                {citizenTab === 'community' && (
+                  <View style={isWide ? styles.gridTwoCol : undefined}>
+                    <View style={isWide ? styles.colMain : undefined}>
+                      {/* Migrant Family Split Portability Card */}
+                      <View style={styles.card}>
+                        <View style={styles.cardHeaderRow}>
+                          <Ionicons name="git-branch-outline" size={20} color="#01579b" />
+                          <Text style={styles.cardTitle}>{t.memberSplitTitle}</Text>
                         </View>
                         <Text style={styles.meta}>
-                          Carrier: {activeHamletBundle.carrier_name} • Status: {activeHamletBundle.status} • Joined: {activeHamletItems.length}
+                          Share 1 migrating family member's monthly Rice/Ragi portion to a different city/taluk Fair Price Shop without splitting your ration card.
                         </Text>
 
-                        {activeHamletBundle.status === 'COLLECTING' && activeHamletItems.length > 0 && (
-                          <TouchableOpacity style={styles.accentBtn} onPress={issueHamletMasterQr}>
-                            <Ionicons name="qr-code-outline" size={17} color="#fff" />
-                            <Text style={styles.btnText}>{t.hamletIssueQrBtn}</Text>
-                          </TouchableOpacity>
+                        <Text style={styles.label}>Select Migrating Family Member</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                          {profile.members.map(m => {
+                            const active = (splitMemberName || profile.members[0]?.name) === m.name;
+                            return (
+                              <TouchableOpacity
+                                key={m.id}
+                                style={[
+                                  styles.smallOutlineBtn,
+                                  active && { backgroundColor: '#01579b', borderColor: '#01579b' }
+                                ]}
+                                onPress={() => setSplitMemberName(m.name)}
+                              >
+                                <Ionicons name="person-outline" size={13} color={active ? '#fff' : '#01579b'} />
+                                <Text style={[styles.smallOutlineText, { color: active ? '#fff' : '#01579b' }]}>
+                                  {m.name}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="Or type migrating member name"
+                          value={splitMemberName}
+                          onChangeText={setSplitMemberName}
+                        />
+
+                        <Text style={styles.label}>Destination Fair Price Shop (Away from Home Shop)</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                          {shopsList
+                            .filter(s => s.shop_id !== (profile.shopId || DEFAULT_SHOP_ID))
+                            .map(s => {
+                              const selected = splitTargetShopId === s.shop_id;
+                              return (
+                                <TouchableOpacity
+                                  key={s.shop_id}
+                                  style={[
+                                    styles.smallOutlineBtn,
+                                    selected && { backgroundColor: '#1b5e20', borderColor: '#1b5e20' }
+                                  ]}
+                                  onPress={() => setSplitTargetShopId(s.shop_id)}
+                                >
+                                  <Text style={[styles.smallOutlineText, selected && { color: '#fff' }]}>
+                                    {s.shop_id} • {s.village_name}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                        </View>
+
+                        <TouchableOpacity style={styles.accentBtn} onPress={allocateMemberSplit}>
+                          <Ionicons name="share-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.memberSplitAllocateBtn}</Text>
+                        </TouchableOpacity>
+
+                        {memberSplits.length > 0 && (
+                          <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#e2e8f0' }}>
+                            <Text style={styles.label}>Active Member Split Shares ({memberSplits.length})</Text>
+                            {memberSplits.map(sp => (
+                              <View key={sp.split_id} style={styles.splitShareCard}>
+                                <View style={styles.rowBetween}>
+                                  <Text style={{ fontWeight: 'bold', fontSize: 13, color: '#0f172a' }}>
+                                    {sp.member_name} • {sp.target_shop_id}
+                                  </Text>
+                                  <View
+                                    style={[
+                                      styles.grievanceStatusPill,
+                                      { backgroundColor: sp.status === 'DISPENSED' ? '#dcfce7' : '#e0f2fe' }
+                                    ]}
+                                  >
+                                    <Text style={styles.grievanceStatusText}>{sp.status}</Text>
+                                  </View>
+                                </View>
+                                <Text style={styles.meta}>
+                                  {sp.target_shop_name || sp.target_shop_id} • Share: {sp.rice_kg} kg Rice | {sp.ragi_kg} kg Ragi
+                                </Text>
+                                {sp.tx_hash && (
+                                  <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#1b5e20', marginBottom: 4 }}>
+                                    SHA-256 Proof: {String(sp.tx_hash).slice(0, 12)}
+                                  </Text>
+                                )}
+                                {sp.status === 'ALLOCATED' && (
+                                  <TouchableOpacity
+                                    style={[styles.photoBtn, { backgroundColor: '#0277bd', alignSelf: 'flex-start', marginTop: 4 }]}
+                                    onPress={() => openSplitFaceVerification(sp)}
+                                  >
+                                    <Ionicons name="qr-code-outline" size={15} color="#fff" />
+                                    <Text style={styles.photoBtnText}>{t.memberSplitQrBtn}</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            ))}
+                          </View>
                         )}
 
-                        {hamletMasterQr ? (
+                        {splitQrToken ? (
                           <View style={styles.qrBox}>
-                            <QRCode value={hamletMasterQr} size={170} />
-                            <Text style={styles.qrHint}>Master Hamlet Bundle QR ({activeHamletBundle.join_code})</Text>
+                            <QRCode value={splitQrToken} size={190} />
+                            <Text style={styles.qrHint}>
+                              {t.memberSplitBadge}: {splitQrMeta?.member_name} ({splitQrMeta?.target_shop_id})
+                            </Text>
+                            <Text style={styles.meta}>
+                              Share: {splitQrMeta?.rice_kg} kg Rice | {splitQrMeta?.ragi_kg} kg Ragi • Exp: {new Date(splitQrExpiresAt).toLocaleString()}
+                            </Text>
                             {Platform.OS === 'web' && (
                               <TouchableOpacity
                                 style={styles.smallOutlineBtn}
                                 onPress={() => {
                                   if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                                    navigator.clipboard.writeText(hamletMasterQr);
-                                    notify('success', 'Master Hamlet Bundle QR copied to clipboard.');
+                                    navigator.clipboard.writeText(splitQrToken);
+                                    notify('success', 'Member Split QR token copied to clipboard.');
                                   }
                                 }}
                               >
-                                <Ionicons name="copy-outline" size={13} color="#1b5e20" />
-                                <Text style={styles.smallOutlineText}>Copy Bundle QR</Text>
+                                <Ionicons name="copy-outline" size={14} color="#1b5e20" />
+                                <Text style={styles.smallOutlineText}>Copy Split QR</Text>
                               </TouchableOpacity>
                             )}
                           </View>
                         ) : null}
+                      </View>
 
-                        {activeHamletItems.map(it => (
-                          <View key={it.ration_card_no} style={styles.hamletItemRow}>
-                            <View style={styles.rowBetween}>
-                              <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#111' }}>
-                                {it.head_name} ({it.ration_card_no})
-                              </Text>
-                              <Text style={{ fontSize: 11, fontWeight: 'bold', color: it.delivery_status === 'DOORSTEP_DELIVERED' ? '#1b5e20' : '#0277bd' }}>
-                                {it.delivery_status}
-                              </Text>
-                            </View>
-                            <Text style={styles.meta}>
-                              {it.rice_kg} kg Rice | {it.ragi_kg} kg Ragi
+                      {/* ONORC Cross-Shop Portability Card */}
+                      <View style={styles.card}>
+                        <View style={styles.cardHeaderRow}>
+                          <Ionicons name="swap-horizontal-outline" size={20} color="#01579b" />
+                          <Text style={styles.cardTitle}>{t.onorcSwitchBtn}</Text>
+                        </View>
+                        <Text style={styles.meta}>
+                          Collect your entire household's ration from any open Fair Price Shop across the Taluk or State under One Nation One Ration Card.
+                        </Text>
+                        {portabilityShopId && portabilityShopId !== (profile.shopId || DEFAULT_SHOP_ID) ? (
+                          <View style={styles.portabilityActiveBar}>
+                            <Text style={styles.portabilityActiveText}>
+                              {t.onorcActiveTag}: {portabilityShopId}
                             </Text>
-                            {it.delivery_status === 'IN_TRANSIT' && (
-                              <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                            <TouchableOpacity
+                              style={styles.smallOutlineBtn}
+                              onPress={() => switchPortabilityShop(profile.shopId || DEFAULT_SHOP_ID)}
+                            >
+                              <Text style={styles.smallOutlineText}>{t.onorcReturnHome}</Text>
+                            </TouchableOpacity>
+                          </View>
+                        ) : null}
+                        <TouchableOpacity
+                          style={[styles.onorcBtn, { marginBottom: 0 }]}
+                          onPress={() => setPortabilityPickerOpen(true)}
+                        >
+                          <Ionicons name="storefront-outline" size={16} color="#01579b" />
+                          <Text style={styles.onorcBtnText}>{t.onorcSwitchBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {/* Collapsible Grama-Mitra Hamlet Collective Pickup Card */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setHamletOpen(!hamletOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <MaterialCommunityIcons name="truck-outline" size={20} color="#1b5e20" />
+                            <Text style={styles.cardTitle}>{t.hamletCardTitle}</Text>
+                          </View>
+                          <Ionicons name={hamletOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        <Text style={[styles.meta, { marginTop: 4, marginBottom: hamletOpen ? 10 : 0 }]}>
+                          Collective last-mile village pickup with private 4-digit doorstep PINs.
+                        </Text>
+
+                        {hamletOpen && (
+                          <View>
+                            <View style={styles.chipRow}>
+                              <TouchableOpacity
+                                style={[styles.typeChip, hamletTab === 'JOIN' && styles.typeChipActive]}
+                                onPress={() => setHamletTab('JOIN')}
+                              >
+                                <Text style={[styles.typeChipText, hamletTab === 'JOIN' && { color: '#fff' }]}>
+                                  {t.hamletJoinTab}
+                                </Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={[styles.typeChip, hamletTab === 'CREATE' && styles.typeChipActive]}
+                                onPress={() => setHamletTab('CREATE')}
+                              >
+                                <Text style={[styles.typeChipText, hamletTab === 'CREATE' && { color: '#fff' }]}>
+                                  {t.hamletCreateTab}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+
+                            {hamletTab === 'JOIN' ? (
+                              <View>
                                 <TextInput
-                                  style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 8 }]}
-                                  placeholder="4-digit Doorstep PIN"
-                                  value={doorstepPinMap[it.ration_card_no] || ''}
-                                  onChangeText={v => setDoorstepPinMap(prev => ({ ...prev, [it.ration_card_no]: v }))}
-                                  keyboardType="numeric"
-                                  maxLength={4}
+                                  style={styles.input}
+                                  placeholder="Enter Hamlet Join Code (e.g. HML-4829)"
+                                  value={hamletJoinCodeInput}
+                                  onChangeText={setHamletJoinCodeInput}
+                                  autoCapitalize="characters"
                                 />
-                                <TouchableOpacity
-                                  style={styles.photoBtn}
-                                  onPress={() => confirmHamletDoorstepDelivery(it.ration_card_no)}
-                                >
-                                  <Text style={styles.photoBtnText}>Verify PIN</Text>
+                                <TouchableOpacity style={styles.primaryBtn} onPress={joinHamletGroup}>
+                                  <Ionicons name="people-outline" size={18} color="#fff" />
+                                  <Text style={styles.btnText}>{t.hamletJoinBtn}</Text>
+                                </TouchableOpacity>
+
+                                {myDoorstepPin ? (
+                                  <View style={styles.doorstepPinCard}>
+                                    <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#92400e', textTransform: 'uppercase' }}>
+                                      Your Private Doorstep Delivery PIN
+                                    </Text>
+                                    <Text style={styles.doorstepPinValue}>{myDoorstepPin}</Text>
+                                    <Text style={styles.meta}>
+                                      Share this 4-digit PIN with the volunteer carrier ONLY after grain reaches your doorstep.
+                                    </Text>
+                                  </View>
+                                ) : null}
+                              </View>
+                            ) : (
+                              <View>
+                                <TextInput
+                                  style={styles.input}
+                                  placeholder="Remote Hamlet / Village Name"
+                                  value={hamletNameInput}
+                                  onChangeText={setHamletNameInput}
+                                />
+                                <TextInput
+                                  style={styles.input}
+                                  placeholder="Volunteer Carrier Full Name"
+                                  value={carrierNameInput}
+                                  onChangeText={setCarrierNameInput}
+                                />
+                                <TextInput
+                                  style={styles.input}
+                                  placeholder="Carrier Phone (Optional)"
+                                  value={carrierPhoneInput}
+                                  onChangeText={setCarrierPhoneInput}
+                                  keyboardType="phone-pad"
+                                />
+                                <TouchableOpacity style={styles.primaryBtn} onPress={createHamletGroup}>
+                                  <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                                  <Text style={styles.btnText}>{t.hamletCreateBtn}</Text>
                                 </TouchableOpacity>
                               </View>
                             )}
+
+                            {activeHamletBundle && (
+                              <View style={styles.hamletStatusBox}>
+                                <View style={styles.rowBetween}>
+                                  <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
+                                    {activeHamletBundle.hamlet_name} • {activeHamletBundle.join_code}
+                                  </Text>
+                                  <TouchableOpacity
+                                    style={styles.smallOutlineBtn}
+                                    onPress={() => refreshHamletStatus(activeHamletBundle.join_code)}
+                                  >
+                                    <Ionicons name="refresh-outline" size={13} color="#1b5e20" />
+                                    <Text style={styles.smallOutlineText}>Refresh</Text>
+                                  </TouchableOpacity>
+                                </View>
+                                <Text style={styles.meta}>
+                                  Carrier: {activeHamletBundle.carrier_name} • Status: {activeHamletBundle.status} • Joined: {activeHamletItems.length}
+                                </Text>
+
+                                {activeHamletBundle.status === 'COLLECTING' && activeHamletItems.length > 0 && (
+                                  <TouchableOpacity style={styles.accentBtn} onPress={issueHamletMasterQr}>
+                                    <Ionicons name="qr-code-outline" size={17} color="#fff" />
+                                    <Text style={styles.btnText}>{t.hamletIssueQrBtn}</Text>
+                                  </TouchableOpacity>
+                                )}
+
+                                {hamletMasterQr ? (
+                                  <View style={styles.qrBox}>
+                                    <QRCode value={hamletMasterQr} size={170} />
+                                    <Text style={styles.qrHint}>Master Hamlet Bundle QR ({activeHamletBundle.join_code})</Text>
+                                    {Platform.OS === 'web' && (
+                                      <TouchableOpacity
+                                        style={styles.smallOutlineBtn}
+                                        onPress={() => {
+                                          if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                            navigator.clipboard.writeText(hamletMasterQr);
+                                            notify('success', 'Master Hamlet Bundle QR copied to clipboard.');
+                                          }
+                                        }}
+                                      >
+                                        <Ionicons name="copy-outline" size={13} color="#1b5e20" />
+                                        <Text style={styles.smallOutlineText}>Copy Bundle QR</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                  </View>
+                                ) : null}
+
+                                {activeHamletItems.map(it => (
+                                  <View key={it.ration_card_no} style={styles.hamletItemRow}>
+                                    <View style={styles.rowBetween}>
+                                      <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#111' }}>
+                                        {it.head_name} ({it.ration_card_no})
+                                      </Text>
+                                      <Text style={{ fontSize: 11, fontWeight: 'bold', color: it.delivery_status === 'DOORSTEP_DELIVERED' ? '#1b5e20' : '#0277bd' }}>
+                                        {it.delivery_status}
+                                      </Text>
+                                    </View>
+                                    <Text style={styles.meta}>
+                                      {it.rice_kg} kg Rice | {it.ragi_kg} kg Ragi
+                                    </Text>
+                                    {it.delivery_status === 'IN_TRANSIT' && (
+                                      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                                        <TextInput
+                                          style={[styles.input, { flex: 1, marginBottom: 0, paddingVertical: 8 }]}
+                                          placeholder="4-digit Doorstep PIN"
+                                          value={doorstepPinMap[it.ration_card_no] || ''}
+                                          onChangeText={v => setDoorstepPinMap(prev => ({ ...prev, [it.ration_card_no]: v }))}
+                                          keyboardType="numeric"
+                                          maxLength={4}
+                                        />
+                                        <TouchableOpacity
+                                          style={styles.photoBtn}
+                                          onPress={() => confirmHamletDoorstepDelivery(it.ration_card_no)}
+                                        >
+                                          <Text style={styles.photoBtnText}>Verify PIN</Text>
+                                        </TouchableOpacity>
+                                      </View>
+                                    )}
+                                  </View>
+                                ))}
+                              </View>
+                            )}
                           </View>
-                        ))}
+                        )}
                       </View>
-                    )}
+                    </View>
+
+                    <View style={isWide ? styles.colSide : undefined}>
+                      {/* Assist Neighbor or Elder Card */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setElderOpen(!elderOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="people-circle-outline" size={22} color="#1b5e20" />
+                            <Text style={styles.cardTitle}>{t.elderHelpBtn}</Text>
+                          </View>
+                          <Ionicons name={elderOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        {elderOpen && (
+                          <View style={{ marginTop: 10 }}>
+                            <TextInput style={styles.input} placeholder="Neighbor / Elder Ration Card No." value={elderCardNo} onChangeText={setElderCardNo} autoCapitalize="characters" />
+                            <TextInput style={styles.input} placeholder="Neighbor / Elder Full Name" value={elderName} onChangeText={setElderName} />
+                            <View style={styles.chipRow}>
+                              {(['AAY', 'BPL', 'APL'] as const).map(ct => (
+                                <TouchableOpacity key={ct} style={[styles.typeChip, elderType === ct && styles.typeChipActive]} onPress={() => setElderType(ct)}>
+                                  <Text style={[styles.typeChipText, elderType === ct && { color: '#fff' }]}>{ct}</Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                            <TouchableOpacity style={styles.primaryBtn} onPress={bookNeighborElderSlot}>
+                              <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                              <Text style={styles.btnText}>Assign Next 5-Min Slot</Text>
+                            </TouchableOpacity>
+                            {elderResult && (
+                              <Text style={[styles.slotConfirmedTitle, { marginTop: 8 }]}>
+                                Assigned Token #{elderResult.token_number}: {elderResult.slot_start} – {elderResult.slot_end}
+                              </Text>
+                            )}
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Silent Hunger Doorstep Assistance Flag Card */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setWelfareFlagOpen(!welfareFlagOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="shield-half-outline" size={20} color="#b45309" />
+                            <Text style={styles.cardTitle}>{t.welfareFlagTitle}</Text>
+                          </View>
+                          <Ionicons name={welfareFlagOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        <Text style={[styles.meta, { marginTop: 4, marginBottom: welfareFlagOpen ? 10 : 0 }]}>
+                          Flag a bedridden, senior, or missed-cycle family so their ration card is protected from wrongful cancellation and assigned doorstep outreach.
+                        </Text>
+
+                        {welfareFlagOpen && (
+                          <View>
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Vulnerable Household Ration Card No."
+                              value={welfareCardNo}
+                              onChangeText={setWelfareCardNo}
+                              autoCapitalize="characters"
+                            />
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Head of Family Name"
+                              value={welfareHeadName}
+                              onChangeText={setWelfareHeadName}
+                            />
+                            <View style={styles.chipRow}>
+                              {(['AAY', 'BPL', 'APL'] as const).map(ct => (
+                                <TouchableOpacity
+                                  key={ct}
+                                  style={[styles.typeChip, welfareCardType === ct && styles.typeChipActive]}
+                                  onPress={() => setWelfareCardType(ct)}
+                                >
+                                  <Text style={[styles.typeChipText, welfareCardType === ct && { color: '#fff' }]}>{ct}</Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                            <Text style={styles.label}>Assistance Reason</Text>
+                            {([
+                              { key: 'BEDRIDDEN_ASSIST', label: 'Bedridden / Elder Needs Doorstep Delivery' },
+                              { key: 'MISSED_CYCLES', label: 'Missed Monthly Cycles (Protect Card)' },
+                              { key: 'NEIGHBOR_FLAG', label: 'Neighbor Urgent Food Welfare Alert' }
+                            ] as const).map(opt => (
+                              <TouchableOpacity
+                                key={opt.key}
+                                style={[styles.memberRow, welfareReason === opt.key && styles.memberSelected]}
+                                onPress={() => setWelfareReason(opt.key)}
+                              >
+                                <Ionicons
+                                  name={welfareReason === opt.key ? 'radio-button-on' : 'radio-button-off'}
+                                  size={18}
+                                  color="#b45309"
+                                />
+                                <Text style={{ fontWeight: '600', flex: 1, fontSize: 12 }}>{opt.label}</Text>
+                              </TouchableOpacity>
+                            ))}
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Your Name / Volunteer Role (Optional)"
+                              value={welfareReportedBy}
+                              onChangeText={setWelfareReportedBy}
+                            />
+                            <TouchableOpacity
+                              style={[styles.primaryBtn, { backgroundColor: '#b45309' }]}
+                              onPress={submitWelfareFlag}
+                            >
+                              <Ionicons name="shield-checkmark-outline" size={18} color="#fff" />
+                              <Text style={styles.btnText}>{t.welfareFlagBtn}</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Pre-Dispatch Allotment Preference & Anganwadi Redirect Card */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setDemandOpen(!demandOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="heart-outline" size={20} color="#1b5e20" />
+                            <Text style={styles.cardTitle}>{t.demandCardTitle}</Text>
+                          </View>
+                          <Ionicons name={demandOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        <Text style={[styles.meta, { marginTop: 4, marginBottom: demandOpen ? 10 : 0 }]}>
+                          {myDemandPref
+                            ? `Locked: ${myDemandPref.preference_type} (${myDemandPref.requested_rice_kg} kg Rice, ${myDemandPref.requested_ragi_kg} kg Ragi)`
+                            : 'Help the Taluk Inspector load exact Rice/Ragi demand or redirect surplus to local Anganwadi.'}
+                        </Text>
+
+                        {demandOpen && (
+                          <View>
+                            {([
+                              { key: 'STANDARD', label: t.demandStandard },
+                              { key: 'RAGI_MILLET_SWAP', label: t.demandRagiSwap },
+                              { key: 'ANGANWADI_REDIRECT', label: t.demandAnganwadi }
+                            ] as const).map(opt => (
+                              <TouchableOpacity
+                                key={opt.key}
+                                style={[styles.memberRow, demandPrefType === opt.key && styles.memberSelected]}
+                                onPress={() => setDemandPrefType(opt.key)}
+                              >
+                                <Ionicons
+                                  name={demandPrefType === opt.key ? 'radio-button-on' : 'radio-button-off'}
+                                  size={18}
+                                  color="#1b5e20"
+                                />
+                                <Text style={{ fontWeight: '600', flex: 1, fontSize: 13 }}>{opt.label}</Text>
+                              </TouchableOpacity>
+                            ))}
+
+                            {demandPrefType === 'ANGANWADI_REDIRECT' && (
+                              <View style={{ marginTop: 6 }}>
+                                <TextInput
+                                  style={styles.input}
+                                  placeholder="Surplus Rice to Redirect (kg, e.g. 2)"
+                                  value={demandRedirectKg}
+                                  onChangeText={setDemandRedirectKg}
+                                  keyboardType="numeric"
+                                />
+                                <TextInput
+                                  style={styles.input}
+                                  placeholder="Local Anganwadi / Govt Primary School Name"
+                                  value={demandCenterInput}
+                                  onChangeText={setDemandCenterInput}
+                                />
+                              </View>
+                            )}
+
+                            <TouchableOpacity style={styles.primaryBtn} onPress={submitDemandPreference}>
+                              <Ionicons name="lock-closed-outline" size={17} color="#fff" />
+                              <Text style={styles.btnText}>{t.demandSaveBtn}</Text>
+                            </TouchableOpacity>
+
+                            {myDemandPref?.certificate_id && (
+                              <View style={styles.nutritionCertCard}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                                  <Ionicons name="ribbon" size={18} color="#1b5e20" />
+                                  <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
+                                    Village Nutrition Contribution Certificate
+                                  </Text>
+                                </View>
+                                <Text style={styles.receiptLine}>Certificate ID: {myDemandPref.certificate_id}</Text>
+                                <Text style={styles.receiptLine}>
+                                  Redirected: {myDemandPref.redirect_kg} kg to {myDemandPref.recipient_center}
+                                </Text>
+                                <Text style={styles.meta}>
+                                  SHA-256 Proof: {String(myDemandPref.cert_hash || '').slice(0, 16)}...
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Local Farmer Ragi / Millet Direct Offer Card */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setFarmerOfferOpen(!farmerOfferOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="leaf-outline" size={20} color="#1b5e20" />
+                            <Text style={styles.cardTitle}>{t.farmerOfferTitle}</Text>
+                          </View>
+                          <Ionicons name={farmerOfferOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        <Text style={[styles.meta, { marginTop: 4, marginBottom: farmerOfferOpen ? 10 : 0 }]}>
+                          Local taluk farmers can list surplus Ragi or Jowar harvest at MSP directly for {activeCitizenShopId}.
+                        </Text>
+
+                        {farmerOfferOpen && (
+                          <View>
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Farmer Full Name"
+                              value={farmerNameInput}
+                              onChangeText={setFarmerNameInput}
+                            />
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Village / Hobli Name"
+                              value={farmerVillageInput}
+                              onChangeText={setFarmerVillageInput}
+                            />
+                            <View style={styles.chipRow}>
+                              {(['RAGI', 'JOWAR'] as const).map(cr => (
+                                <TouchableOpacity
+                                  key={cr}
+                                  style={[styles.typeChip, farmerCropType === cr && styles.typeChipActive]}
+                                  onPress={() => setFarmerCropType(cr)}
+                                >
+                                  <Text style={[styles.typeChipText, farmerCropType === cr && { color: '#fff' }]}>{cr}</Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                            <View style={{ flexDirection: 'row', gap: 8 }}>
+                              <TextInput
+                                style={[styles.input, { flex: 1 }]}
+                                placeholder="Quantity (kg)"
+                                value={farmerQtyInput}
+                                onChangeText={setFarmerQtyInput}
+                                keyboardType="numeric"
+                              />
+                              <TextInput
+                                style={[styles.input, { flex: 1 }]}
+                                placeholder="MSP Rs/kg (e.g. 42.90)"
+                                value={farmerMspInput}
+                                onChangeText={setFarmerMspInput}
+                                keyboardType="decimal-pad"
+                              />
+                            </View>
+                            <TouchableOpacity style={styles.primaryBtn} onPress={submitFarmerMilletOffer}>
+                              <Ionicons name="leaf-outline" size={17} color="#fff" />
+                              <Text style={styles.btnText}>{t.farmerOfferBtn}</Text>
+                            </TouchableOpacity>
+
+                            {shopFarmerOffers.length > 0 && (
+                              <View style={{ marginTop: 10 }}>
+                                <Text style={styles.label}>Village Harvest Offers ({shopFarmerOffers.length})</Text>
+                                {shopFarmerOffers.map(fo => (
+                                  <View key={fo.offer_id} style={styles.hamletItemRow}>
+                                    <View style={styles.rowBetween}>
+                                      <Text style={{ fontWeight: 'bold', fontSize: 12, color: '#111' }}>
+                                        {fo.farmer_name} ({fo.village_name})
+                                      </Text>
+                                      <View
+                                        style={[
+                                          styles.grievanceStatusPill,
+                                          { backgroundColor: fo.status === 'PROCURED_TO_FPS' ? '#dcfce7' : '#fef3c7' }
+                                        ]}
+                                      >
+                                        <Text style={styles.grievanceStatusText}>{fo.status}</Text>
+                                      </View>
+                                    </View>
+                                    <Text style={styles.meta}>
+                                      {fo.quantity_kg} kg {fo.crop_type} @ Rs {fo.msp_rate_per_kg}/kg MSP
+                                    </Text>
+                                  </View>
+                                ))}
+                              </View>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                )}
+
+                {/* TAB 3: RECORDS (Passbook, Tracked Grievance Status, Smart Card PNG & Drive Backup/Restore) */}
+                {citizenTab === 'records' && (
+                  <View style={isWide ? styles.gridTwoCol : undefined}>
+                    <View style={isWide ? styles.colMain : undefined}>
+                      {/* 12-Month Digital Ration Passbook & Quota Breakdown */}
+                      <View style={styles.card}>
+                        <TouchableOpacity style={styles.rowBetween} onPress={() => setPassbookOpen(!passbookOpen)}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                            <Ionicons name="book-outline" size={20} color="#1b5e20" />
+                            <Text style={styles.cardTitle}>{t.passbookTitle}</Text>
+                          </View>
+                          <Ionicons name={passbookOpen ? 'chevron-down' : 'chevron-up'} size={20} color="#333" />
+                        </TouchableOpacity>
+                        <Text style={[styles.meta, { marginTop: 4, marginBottom: 10 }]}>
+                          {passbook.length} verified receipt(s) saved locally
+                        </Text>
+
+                        {!passbookOpen && (
+                          <View>
+                            <View style={styles.formulaBox}>
+                              <Text style={styles.formulaLabel}>{t.quotaFormulaHeading}</Text>
+                              <Text style={styles.formulaVal}>{getQuotaFormulaText()}</Text>
+                            </View>
+
+                            <Text style={[styles.label, { marginTop: 10 }]}>{t.passbookHistoryHeading}</Text>
+                            {passbook.length === 0 ? (
+                              <Text style={styles.meta}>{t.passbookEmpty}</Text>
+                            ) : (
+                              passbook.map((item, idx) => (
+                                <View key={`${item.billingMonth}-${item.rationCardNo}-${idx}`} style={styles.passbookRow}>
+                                  <View style={styles.rowBetween}>
+                                    <Text style={styles.passbookMonth}>{item.billingMonth} • {item.cardType}</Text>
+                                    <Text style={styles.passbookDate}>
+                                      {new Date(item.dispensedAt).toLocaleDateString()}
+                                    </Text>
+                                  </View>
+                                  <Text style={styles.passbookCollector}>
+                                    Collector: {item.collectedBy}
+                                    {item.isProxy && item.proxyName && !item.collectedBy.includes(item.proxyName)
+                                      ? ` (Proxy: ${item.proxyName})`
+                                      : ''}
+                                  </Text>
+                                  <Text style={styles.passbookWeights}>
+                                    {item.riceKg} kg Rice  |  {item.ragiKg} kg Ragi
+                                  </Text>
+                                </View>
+                              ))
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    </View>
+
+                    <View style={isWide ? styles.colSide : undefined}>
+                      {/* Tracked Grievance Status Card */}
+                      <View style={styles.card}>
+                        <View style={styles.cardHeaderRow}>
+                          <Ionicons name="shield-checkmark-outline" size={20} color="#b45309" />
+                          <Text style={styles.cardTitle}>{t.grievanceTicketTitle}</Text>
+                        </View>
+                        {myGrievance ? (
+                          <View style={styles.grievanceTrackCard}>
+                            <View style={styles.rowBetween}>
+                              <Text style={styles.grievanceTrackTitle}>
+                                {myGrievance.ticket_id} • {myGrievance.issue_type}
+                              </Text>
+                              <View
+                                style={[
+                                  styles.grievanceStatusPill,
+                                  myGrievance.status === 'RESOLVED'
+                                    ? { backgroundColor: '#dcfce7' }
+                                    : myGrievance.status === 'DEALER_RESPONDED'
+                                      ? { backgroundColor: '#dbeafe' }
+                                      : { backgroundColor: '#fef3c7' }
+                                ]}
+                              >
+                                <Text style={styles.grievanceStatusText}>{myGrievance.status}</Text>
+                              </View>
+                            </View>
+                            {myGrievance.citizen_note ? (
+                              <Text style={[styles.meta, { marginTop: 4 }]}>Your Note: {myGrievance.citizen_note}</Text>
+                            ) : null}
+                            {myGrievance.dealer_response ? (
+                              <Text style={styles.grievanceReplyLine}>
+                                Dealer Response: {myGrievance.dealer_response}
+                              </Text>
+                            ) : (
+                              <Text style={styles.meta}>Dealer Response: Pending</Text>
+                            )}
+                            {myGrievance.inspector_resolution ? (
+                              <Text style={[styles.grievanceReplyLine, { color: '#1b5e20' }]}>
+                                Inspector Resolution: {myGrievance.inspector_resolution}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ) : (
+                          <Text style={styles.meta}>
+                            No weight or fair-pricing grievance tickets logged for {BILLING_MONTH}. Submit a check on your digital receipt if needed.
+                          </Text>
+                        )}
+                      </View>
+
+                      {/* Smart Card PNG, Google Drive Backup/Restore & Edit Profile Tools */}
+                      <View style={styles.card}>
+                        <View style={styles.cardHeaderRow}>
+                          <Ionicons name="folder-open-outline" size={20} color="#1b5e20" />
+                          <Text style={styles.cardTitle}>{t.recordsToolsTitle}</Text>
+                        </View>
+                        <Text style={styles.meta}>
+                          Export your color-coded Smart Ration Card or save an encrypted JSON backup with your photo and 12-month passbook.
+                        </Text>
+
+                        <TouchableOpacity style={styles.primaryBtn} onPress={downloadSmartRationCardPng}>
+                          <Ionicons name="download-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.downloadCardBtn} (PNG)</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.driveBtn} onPress={backupProfileToDriveFile}>
+                          <Ionicons name="cloud-download-outline" size={18} color="#333" />
+                          <Text style={styles.driveBtnText}>{t.driveBackupBtn}</Text>
+                        </TouchableOpacity>
+
+                        {Platform.OS === 'web' && (
+                          <TouchableOpacity style={styles.driveBtn} onPress={restoreProfileFromWebFile}>
+                            <Ionicons name="cloud-upload-outline" size={18} color="#333" />
+                            <Text style={styles.driveBtnText}>{t.driveRestoreBtn}</Text>
+                          </TouchableOpacity>
+                        )}
+
+                        <TouchableOpacity style={[styles.secondaryBtn, { marginTop: 10, marginBottom: 0 }]} onPress={() => setEditingProfile(true)}>
+                          <Ionicons name="create-outline" size={18} color="#1b5e20" />
+                          <Text style={styles.secondaryBtnText}>{t.editProfileBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
                   </View>
                 )}
               </View>
-
-              {/* Collapsible Pre-Dispatch Allotment Preference & Anganwadi Redirect Card */}
-              {profile && (
-                <View style={styles.card}>
-                  <TouchableOpacity style={styles.rowBetween} onPress={() => setDemandOpen(!demandOpen)}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                      <Ionicons name="heart-outline" size={20} color="#1b5e20" />
-                      <Text style={styles.cardTitle}>{t.demandCardTitle}</Text>
-                    </View>
-                    <Ionicons name={demandOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
-                  </TouchableOpacity>
-                  <Text style={[styles.meta, { marginTop: 4, marginBottom: demandOpen ? 10 : 0 }]}>
-                    {myDemandPref
-                      ? `Locked: ${myDemandPref.preference_type} (${myDemandPref.requested_rice_kg} kg Rice, ${myDemandPref.requested_ragi_kg} kg Ragi)`
-                      : 'Help the Taluk Inspector load exact Rice/Ragi demand or redirect surplus to local Anganwadi.'}
-                  </Text>
-
-                  {demandOpen && (
-                    <View>
-                      {([
-                        { key: 'STANDARD', label: t.demandStandard },
-                        { key: 'RAGI_MILLET_SWAP', label: t.demandRagiSwap },
-                        { key: 'ANGANWADI_REDIRECT', label: t.demandAnganwadi }
-                      ] as const).map(opt => (
-                        <TouchableOpacity
-                          key={opt.key}
-                          style={[styles.memberRow, demandPrefType === opt.key && styles.memberSelected]}
-                          onPress={() => setDemandPrefType(opt.key)}
-                        >
-                          <Ionicons
-                            name={demandPrefType === opt.key ? 'radio-button-on' : 'radio-button-off'}
-                            size={18}
-                            color="#1b5e20"
-                          />
-                          <Text style={{ fontWeight: '600', flex: 1, fontSize: 13 }}>{opt.label}</Text>
-                        </TouchableOpacity>
-                      ))}
-
-                      {demandPrefType === 'ANGANWADI_REDIRECT' && (
-                        <View style={{ marginTop: 6 }}>
-                          <TextInput
-                            style={styles.input}
-                            placeholder="Surplus Rice to Redirect (kg, e.g. 2)"
-                            value={demandRedirectKg}
-                            onChangeText={setDemandRedirectKg}
-                            keyboardType="numeric"
-                          />
-                          <TextInput
-                            style={styles.input}
-                            placeholder="Local Anganwadi / Govt Primary School Name"
-                            value={demandCenterInput}
-                            onChangeText={setDemandCenterInput}
-                          />
-                        </View>
-                      )}
-
-                      <TouchableOpacity style={styles.primaryBtn} onPress={submitDemandPreference}>
-                        <Ionicons name="lock-closed-outline" size={17} color="#fff" />
-                        <Text style={styles.btnText}>{t.demandSaveBtn}</Text>
-                      </TouchableOpacity>
-
-                      {myDemandPref?.certificate_id && (
-                        <View style={styles.nutritionCertCard}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                            <Ionicons name="ribbon" size={18} color="#1b5e20" />
-                            <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 13 }}>
-                              Village Nutrition Contribution Certificate
-                            </Text>
-                          </View>
-                          <Text style={styles.receiptLine}>Certificate ID: {myDemandPref.certificate_id}</Text>
-                          <Text style={styles.receiptLine}>
-                            Redirected: {myDemandPref.redirect_kg} kg to {myDemandPref.recipient_center}
-                          </Text>
-                          <Text style={styles.meta}>
-                            SHA-256 Proof: {String(myDemandPref.cert_hash || '').slice(0, 16)}...
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                </View>
-              )}
-            </View>
-          </View>
+            )
         ) : page === 'OWNER' ? (
           /* PAGE 2: FPS OWNER PORTAL */
           <View>
@@ -5044,9 +6045,62 @@ export default function App() {
                 </View>
               </View>
             ) : (
-              <View style={isWide ? styles.gridTwoCol : undefined}>
-                <View style={isWide ? styles.colMain : undefined}>
-                  <View style={styles.card}>
+              <View>
+                {/* Emergency Relief Fast-Dispense Card (Appears automatically when emergency_mode === 1) */}
+                {Number(shopSession?.emergency_mode || 0) === 1 && (
+                  <View style={styles.emergencyOwnerCard}>
+                    <View style={[styles.rowBetween, { flexWrap: 'wrap', marginBottom: 6 }]}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                        <Ionicons name="alert-circle" size={24} color="#b71c1c" />
+                        <Text style={styles.emergencyBannerTitle}>
+                          {t.emergencyDispenseTitle}
+                        </Text>
+                      </View>
+                      <View style={styles.emergencyKitBadge}>
+                        <Text style={styles.emergencyKitBadgeText}>
+                          {shopSession.emergency_kits_remaining ?? 0} / {shopSession.emergency_kits_total ?? 0} Kits Remaining
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.emergencyBannerBody}>
+                      {shopSession.emergency_title || 'Emergency Relief'} • {shopSession.emergency_kit_desc || 'Relief Kit'}
+                    </Text>
+                    <View style={{ flexDirection: isWide ? 'row' : 'column', gap: 8, marginTop: 10 }}>
+                      <TextInput
+                        style={[styles.input, { flex: 1, marginBottom: 0, backgroundColor: '#fff' }]}
+                        placeholder="Beneficiary ID (Ration Card / Phone / Aadhaar Last-4)"
+                        value={reliefBenId}
+                        onChangeText={setReliefBenId}
+                        autoCapitalize="characters"
+                      />
+                      <TextInput
+                        style={[styles.input, { flex: 1, marginBottom: 0, backgroundColor: '#fff' }]}
+                        placeholder="Beneficiary Full Name"
+                        value={reliefBenName}
+                        onChangeText={setReliefBenName}
+                      />
+                      <TouchableOpacity
+                        style={[styles.primaryBtn, { backgroundColor: '#b71c1c', marginTop: 0, paddingHorizontal: 16 }]}
+                        onPress={dispenseEmergencyReliefKit}
+                      >
+                        <Ionicons name="medkit-outline" size={18} color="#fff" />
+                        <Text style={styles.btnText}>{t.emergencyDispenseBtn}</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {lastReliefReceipt && (
+                      <View style={[styles.hashProofPill, { marginTop: 10 }]}>
+                        <Ionicons name="checkmark-done-circle" size={15} color="#1b5e20" />
+                        <Text style={styles.hashProofText}>
+                          Dispensed {lastReliefReceipt.relief_id} to {lastReliefReceipt.beneficiary_name} ({lastReliefReceipt.beneficiary_id}) • SHA-256: {lastReliefReceipt.txHashShort}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
+
+                <View style={isWide ? styles.gridTwoCol : undefined}>
+                  <View style={isWide ? styles.colMain : undefined}>
+                    <View style={styles.card}>
                     <View style={styles.rowBetween}>
                       <View style={styles.cardHeaderRow}>
                         <Ionicons name="shield-checkmark" size={22} color="#1b5e20" />
@@ -5564,11 +6618,102 @@ export default function App() {
                       ))
                     )}
                   </View>
+
+                  {/* Collapsible Doorstep Welfare Outreach List (Silent Hunger Radar) */}
+                  <View style={styles.card}>
+                    <TouchableOpacity
+                      style={styles.rowBetween}
+                      onPress={() => {
+                        const next = !ownerWelfareOpen;
+                        setOwnerWelfareOpen(next);
+                        if (next) fetchOwnerWelfareAlerts(ownerShopId);
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                        <Ionicons name="shield-half-outline" size={20} color="#b45309" />
+                        <Text style={styles.cardTitle}>
+                          {t.ownerWelfareTitle} ({ownerWelfareAlerts.filter(a => a.status !== 'ASSISTED').length})
+                        </Text>
+                      </View>
+                      <Ionicons name={ownerWelfareOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                    </TouchableOpacity>
+                    <Text style={[styles.meta, { marginTop: 4, marginBottom: ownerWelfareOpen ? 10 : 0 }]}>
+                      Vulnerable or missed-cycle households protected for doorstep outreach at {ownerShopId}.
+                    </Text>
+
+                    {ownerWelfareOpen && (
+                      <View>
+                        {ownerWelfareAlerts.length === 0 ? (
+                          <Text style={styles.meta}>No vulnerable household welfare alerts for {ownerShopId}.</Text>
+                        ) : (
+                          ownerWelfareAlerts.map(w => (
+                            <View key={w.alert_id} style={styles.grievanceInboxCard}>
+                              <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                                <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                                  {w.head_name} ({w.card_type})
+                                </Text>
+                                <View
+                                  style={[
+                                    styles.grievanceStatusPill,
+                                    {
+                                      backgroundColor:
+                                        w.status === 'ASSISTED'
+                                          ? '#dcfce7'
+                                          : w.status === 'VISIT_ASSIGNED'
+                                            ? '#dbeafe'
+                                            : '#fef3c7'
+                                    }
+                                  ]}
+                                >
+                                  <Text style={styles.grievanceStatusText}>{w.status}</Text>
+                                </View>
+                              </View>
+                              <Text style={styles.meta}>
+                                Card: {w.ration_card_no} • Reason: {w.reason} • Missed: {w.missed_months} mo
+                              </Text>
+                              {w.volunteer_note ? (
+                                <Text style={styles.grievanceReplyLine}>Outreach Note: {w.volunteer_note}</Text>
+                              ) : null}
+                              {w.status !== 'ASSISTED' && (
+                                <View style={{ marginTop: 6 }}>
+                                  <TextInput
+                                    style={styles.input}
+                                    placeholder="Volunteer visit or doorstep delivery note"
+                                    value={welfareNoteMap[w.alert_id] || ''}
+                                    onChangeText={val => setWelfareNoteMap(prev => ({ ...prev, [w.alert_id]: val }))}
+                                  />
+                                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                                    {w.status === 'OPEN' && (
+                                      <TouchableOpacity
+                                        style={[styles.photoOutlineBtn, { flex: 1, justifyContent: 'center' }]}
+                                        onPress={() => updateWelfareAlert(w.alert_id, 'VISIT_ASSIGNED', 'OWNER')}
+                                      >
+                                        <Ionicons name="walk-outline" size={14} color="#1b5e20" />
+                                        <Text style={styles.photoOutlineText}>Visit Assigned</Text>
+                                      </TouchableOpacity>
+                                    )}
+                                    <TouchableOpacity
+                                      style={[styles.photoBtn, { flex: 1, justifyContent: 'center' }]}
+                                      onPress={() => updateWelfareAlert(w.alert_id, 'ASSISTED', 'OWNER')}
+                                    >
+                                      <Ionicons name="checkmark-done-outline" size={14} color="#fff" />
+                                      <Text style={styles.photoBtnText}>{t.welfareAssistedBtn}</Text>
+                                    </TouchableOpacity>
+                                  </View>
+                                </View>
+                              )}
+                            </View>
+                          ))
+                        )}
+                      </View>
+                    )}
+                  </View>
                 </View>
+              </View>
               </View>
             )}
           </View>
-        ) : (
+        ) : page === 'INSPECTOR' ? (
           /* PAGE 3: TALUK FOOD INSPECTOR PORTAL (#/inspector) */
           <View>
             {!inspectorUnlocked || !inspectorOverview ? (
@@ -5672,6 +6817,102 @@ export default function App() {
                       ))}
                     </View>
                   )}
+
+                {/* Phase 7 #3: One-Click Disaster & Emergency Relief Control Card */}
+                <View style={styles.card}>
+                  <TouchableOpacity
+                    style={styles.rowBetween}
+                    onPress={() => setEmergencyControlOpen(!emergencyControlOpen)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                      <Ionicons name="medkit-outline" size={22} color="#b71c1c" />
+                      <Text style={styles.cardTitle}>{t.emergencyControlTitle}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {inspectorOverview.shops.some((s: any) => Number(s.emergency_mode || 0) === 1) && (
+                        <View style={styles.emergencyKitBadge}>
+                          <Text style={styles.emergencyKitBadgeText}>ACTIVE</Text>
+                        </View>
+                      )}
+                      <Ionicons name={emergencyControlOpen ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+                    </View>
+                  </TouchableOpacity>
+                  <Text style={[styles.meta, { marginTop: 4, marginBottom: emergencyControlOpen ? 10 : 0 }]}>
+                    Convert any Fair Price Shop (or all Taluk shops) into a disaster relief center with instant SHA-256 kit tracking.
+                  </Text>
+
+                  {emergencyControlOpen && (
+                    <View>
+                      <Text style={styles.label}>Target Fair Price Shop(s)</Text>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                        <TouchableOpacity
+                          style={[
+                            styles.smallOutlineBtn,
+                            emergencyTargetShop === 'ALL' && { backgroundColor: '#b71c1c', borderColor: '#b71c1c' }
+                          ]}
+                          onPress={() => setEmergencyTargetShop('ALL')}
+                        >
+                          <Text style={[styles.smallOutlineText, emergencyTargetShop === 'ALL' && { color: '#fff' }]}>
+                            ALL SHOPS
+                          </Text>
+                        </TouchableOpacity>
+                        {shopsList.map(s => (
+                          <TouchableOpacity
+                            key={s.shop_id}
+                            style={[
+                              styles.smallOutlineBtn,
+                              emergencyTargetShop === s.shop_id && { backgroundColor: '#b71c1c', borderColor: '#b71c1c' }
+                            ]}
+                            onPress={() => setEmergencyTargetShop(s.shop_id)}
+                          >
+                            <Text style={[styles.smallOutlineText, emergencyTargetShop === s.shop_id && { color: '#fff' }]}>
+                              {s.shop_id}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Emergency Relief Title"
+                        value={emergencyTitleInput}
+                        onChangeText={setEmergencyTitleInput}
+                      />
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <TextInput
+                          style={[styles.input, { width: 120 }]}
+                          placeholder="Kit Count"
+                          value={emergencyKitsInput}
+                          onChangeText={setEmergencyKitsInput}
+                          keyboardType="numeric"
+                        />
+                        <TextInput
+                          style={[styles.input, { flex: 1 }]}
+                          placeholder="Kit Contents Description"
+                          value={emergencyKitDescInput}
+                          onChangeText={setEmergencyKitDescInput}
+                        />
+                      </View>
+
+                      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                        <TouchableOpacity
+                          style={[styles.primaryBtn, { flex: 1, backgroundColor: '#b71c1c' }]}
+                          onPress={() => toggleEmergencyReliefMode(true)}
+                        >
+                          <Ionicons name="alert-circle-outline" size={18} color="#fff" />
+                          <Text style={styles.btnText}>{t.emergencyActivateBtn}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.secondaryBtn, { flex: 1, marginTop: 8, marginBottom: 0 }]}
+                          onPress={() => toggleEmergencyReliefMode(false)}
+                        >
+                          <Ionicons name="checkmark-circle-outline" size={18} color="#1b5e20" />
+                          <Text style={styles.secondaryBtnText}>{t.emergencyDeactivateBtn}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+                </View>
 
                 {/* Collapsible Godown-to-Shop Dispatch Challan QR Generator */}
                 <View style={styles.card}>
@@ -5933,6 +7174,21 @@ export default function App() {
                               <Text style={styles.trustPillGreenText}>Godown Verified</Text>
                             </View>
                           )}
+                          {Number(s.local_ragi_sourced_kg || 0) > 0 && (
+                            <View style={styles.localRagiPill}>
+                              <Ionicons name="leaf-outline" size={12} color="#1b5e20" />
+                              <Text style={styles.localRagiPillText}>
+                                {t.localTalukRagiBadge}: {Math.round(Number(s.local_ragi_sourced_kg))} kg
+                              </Text>
+                            </View>
+                          )}
+                          {Number(s.emergency_mode || 0) === 1 && (
+                            <View style={styles.emergencyKitBadge}>
+                              <Text style={styles.emergencyKitBadgeText}>
+                                {t.emergencyActiveTitle} ({s.emergency_kits_remaining ?? 0} Kits)
+                              </Text>
+                            </View>
+                          )}
                           <View
                             style={[
                               styles.trustPillGreen,
@@ -6123,8 +7379,410 @@ export default function App() {
                     ))
                   )}
                 </View>
+
+                {/* Phase 7 #2: Silent Hunger Welfare Radar Card */}
+                <View style={styles.card}>
+                  <View style={[styles.rowBetween, { flexWrap: 'wrap', marginBottom: 6 }]}>
+                    <View style={styles.cardHeaderRow}>
+                      <Ionicons name="shield-half-outline" size={22} color="#b45309" />
+                      <Text style={styles.cardTitle}>
+                        {t.welfareRadarTitle} ({inspectorOverview.vulnerablePendingCount ?? 0} Pending)
+                      </Text>
+                    </View>
+                    <View style={styles.slaPill}>
+                      <Ionicons name="heart-outline" size={13} color="#92400e" />
+                      <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#92400e' }}>
+                        Protect Cards — Never Auto-Cancel
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.meta}>
+                    Vulnerable senior, bedridden, or missed-cycle households flagged across the taluk for protective doorstep outreach.
+                  </Text>
+
+                  {!inspectorOverview.welfareAlerts || inspectorOverview.welfareAlerts.length === 0 ? (
+                    <Text style={styles.meta}>No open Silent Hunger welfare alerts across Taluk shops.</Text>
+                  ) : (
+                    inspectorOverview.welfareAlerts.map((w: any) => (
+                      <View key={w.alert_id} style={styles.grievanceInboxCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                          <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                            {w.head_name} ({w.card_type}) • {w.shop_name || w.shop_id}
+                          </Text>
+                          <View
+                            style={[
+                              styles.grievanceStatusPill,
+                              {
+                                backgroundColor:
+                                  w.status === 'ASSISTED'
+                                    ? '#dcfce7'
+                                    : w.status === 'VISIT_ASSIGNED'
+                                      ? '#dbeafe'
+                                      : '#fef3c7'
+                              }
+                            ]}
+                          >
+                            <Text style={styles.grievanceStatusText}>{w.status}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.meta}>
+                          Alert {w.alert_id} • Card: {w.ration_card_no} • Reason: {w.reason} • Missed: {w.missed_months} mo • Flagged by: {w.reported_by || 'System'}
+                        </Text>
+                        {w.volunteer_note ? (
+                          <Text style={styles.grievanceReplyLine}>Outreach Note: {w.volunteer_note}</Text>
+                        ) : null}
+
+                        {w.status !== 'ASSISTED' && (
+                          <View style={{ marginTop: 6 }}>
+                            <TextInput
+                              style={styles.input}
+                              placeholder="Assign volunteer / Grama-Mitra doorstep note"
+                              value={welfareNoteMap[w.alert_id] || ''}
+                              onChangeText={val => setWelfareNoteMap(prev => ({ ...prev, [w.alert_id]: val }))}
+                            />
+                            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                              {w.status === 'OPEN' && (
+                                <TouchableOpacity
+                                  style={[styles.secondaryBtn, { flex: 1, marginBottom: 0 }]}
+                                  onPress={() => updateWelfareAlert(w.alert_id, 'VISIT_ASSIGNED', 'INSPECTOR')}
+                                >
+                                  <Ionicons name="walk-outline" size={16} color="#1b5e20" />
+                                  <Text style={styles.secondaryBtnText}>{t.welfareAssignBtn}</Text>
+                                </TouchableOpacity>
+                              )}
+                              <TouchableOpacity
+                                style={[styles.primaryBtn, { flex: 1, marginTop: 0, backgroundColor: '#1b5e20' }]}
+                                onPress={() => updateWelfareAlert(w.alert_id, 'ASSISTED', 'INSPECTOR')}
+                              >
+                                <Ionicons name="checkmark-done-outline" size={16} color="#fff" />
+                                <Text style={styles.btnText}>{t.welfareAssistedBtn}</Text>
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        )}
+                      </View>
+                    ))
+                  )}
+                </View>
+
+                {/* Phase 7 #4: Hyperlocal Farmer-to-FPS Millet Bridge Card */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <Ionicons name="leaf-outline" size={22} color="#1b5e20" />
+                    <Text style={styles.cardTitle}>
+                      {t.farmerBridgeTitle} ({inspectorOverview.farmerOffers?.length || 0})
+                    </Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    Route locally grown village Ragi & Jowar directly from taluk farmers at MSP into village FPS stock, eliminating long-haul transport waste.
+                  </Text>
+
+                  {inspectorDemandSummary && (
+                    <View style={styles.demandSummaryBox}>
+                      <Text style={{ fontWeight: 'bold', color: '#1b5e20', fontSize: 12 }}>
+                        Pre-Dispatch Village Ragi Demand ({inspectorDemandSummary.shopId}): {inspectorDemandSummary.totalRecommendedRagiKg} kg
+                      </Text>
+                    </View>
+                  )}
+
+                  {!inspectorOverview.farmerOffers || inspectorOverview.farmerOffers.length === 0 ? (
+                    <Text style={styles.meta}>No local farmer millet harvest offers submitted for {BILLING_MONTH}.</Text>
+                  ) : (
+                    inspectorOverview.farmerOffers.map((fo: any) => (
+                      <View key={fo.offer_id} style={styles.grievanceInboxCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                          <Text style={{ fontWeight: 'bold', color: '#111', fontSize: 13 }}>
+                            {fo.farmer_name} • {fo.village_name} ({fo.shop_name || fo.shop_id})
+                          </Text>
+                          <View
+                            style={[
+                              styles.grievanceStatusPill,
+                              { backgroundColor: fo.status === 'PROCURED_TO_FPS' ? '#dcfce7' : '#fef3c7' }
+                            ]}
+                          >
+                            <Text style={styles.grievanceStatusText}>{fo.status}</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.meta}>
+                          Offer {fo.offer_id} • {fo.quantity_kg} kg {fo.crop_type} @ Rs {fo.msp_rate_per_kg}/kg MSP (Est. Payout: Rs {Math.round(Number(fo.quantity_kg) * Number(fo.msp_rate_per_kg))})
+                        </Text>
+                        {fo.status === 'OFFERED' && (
+                          <TouchableOpacity
+                            style={[styles.primaryBtn, { marginTop: 6 }]}
+                            onPress={() => procureLocalFarmerMillet(fo.offer_id)}
+                          >
+                            <Ionicons name="leaf-outline" size={16} color="#fff" />
+                            <Text style={styles.btnText}>{t.farmerProcureBtn}</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    ))
+                  )}
+                </View>
               </View>
             )}
+          </View>
+        ) : (
+          /* PAGE 4: PUBLIC GRAMA SABHA CIVIC TRANSPARENCY WALL (#/public — Zero Login, Strictly Privacy-Safe) */
+          <View>
+            <View style={styles.publicPrivacyBanner}>
+              <Ionicons name="shield-checkmark" size={22} color="#1b5e20" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.publicPrivacyTitle}>{t.publicPrivacyBanner}</Text>
+                <Text style={[styles.meta, { marginBottom: 0 }]}>
+                  Auto-refreshes every 15s • Billing Cycle: {publicWallData?.billingMonth || BILLING_MONTH}
+                  {publicWallData?.generatedAt ? ` • Updated: ${new Date(publicWallData.generatedAt).toLocaleTimeString()}` : ''}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.smallOutlineBtn}
+                onPress={() => fetchPublicTransparencyWall(false)}
+              >
+                <Ionicons name="refresh-outline" size={14} color="#1b5e20" />
+                <Text style={styles.smallOutlineText}>Refresh</Text>
+              </TouchableOpacity>
+            </View>
+
+            {publicWallLoading && !publicWallData ? (
+              <View style={styles.card}>
+                <ActivityIndicator size="large" color="#1b5e20" />
+                <Text style={[styles.meta, { textAlign: 'center', marginTop: 8 }]}>
+                  Loading live Grama Sabha Public Transparency Wall...
+                </Text>
+              </View>
+            ) : publicWallData ? (
+              <View>
+                {/* Top 4 Aggregate Civic KPI Cards */}
+                <View style={styles.kpiGrid}>
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="cube-outline" size={22} color="#1b5e20" />
+                    <Text style={[styles.kpiVal, { color: '#1b5e20' }]}>
+                      {publicWallData.totals.totalDispensed}
+                    </Text>
+                    <Text style={styles.kpiLabel}>
+                      Total Rations Dispensed ({Math.round(publicWallData.totals.totalRiceDispensedKg)} kg Rice, {Math.round(publicWallData.totals.totalRagiDispensedKg)} kg Ragi)
+                    </Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="shield-checkmark-outline" size={22} color="#0277bd" />
+                    <Text style={[styles.kpiVal, { color: '#0277bd' }]}>
+                      {publicWallData.totals.avgTransparencyPercent}%
+                    </Text>
+                    <Text style={styles.kpiLabel}>Civic Transparency Score</Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="people-circle-outline" size={22} color="#1e40af" />
+                    <Text style={[styles.kpiVal, { color: '#1e40af' }]}>
+                      {publicWallData.totals.avgWitnessCoveragePercent}%
+                    </Text>
+                    <Text style={styles.kpiLabel}>Peer-Witnessed Deliveries</Text>
+                  </View>
+
+                  <View style={styles.kpiCard}>
+                    <Ionicons name="leaf-outline" size={22} color="#15803d" />
+                    <Text style={[styles.kpiVal, { color: '#15803d' }]}>
+                      {Math.round(publicWallData.totals.totalLocalRagiSourcedKg)} kg
+                    </Text>
+                    <Text style={styles.kpiLabel}>Local Taluk Ragi Sourced</Text>
+                  </View>
+                </View>
+
+                {/* Civic Audit Strip */}
+                <View style={styles.card}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                    <View style={styles.trustPillGreen}>
+                      <Ionicons name="finger-print-outline" size={13} color="#1b5e20" />
+                      <Text style={styles.trustPillGreenText}>
+                        Verified Shifts Today: {publicWallData.totals.verifiedShifts} / {publicWallData.totals.totalShops}
+                      </Text>
+                    </View>
+                    <View style={styles.trustPillGreen}>
+                      <Ionicons name="checkmark-done-outline" size={13} color="#1b5e20" />
+                      <Text style={styles.trustPillGreenText}>
+                        Grievances Resolved: {publicWallData.totals.grievancesResolved} / {publicWallData.totals.grievancesTotal}
+                      </Text>
+                    </View>
+                    <View style={styles.hashProofPill}>
+                      <Ionicons name="link-outline" size={13} color="#1b5e20" />
+                      <Text style={styles.hashProofText}>
+                        SHA-256 Chain ({publicWallData.totals.ledgerEntriesCount} entries) • Head: {publicWallData.totals.latestLedgerHashShort}
+                      </Text>
+                    </View>
+                    {publicWallData.totals.emergencyActiveShops > 0 && (
+                      <View style={styles.emergencyKitBadge}>
+                        <Text style={styles.emergencyKitBadgeText}>
+                          Emergency Relief Active: {publicWallData.totals.emergencyActiveShops} Shop(s)
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+
+                {/* Per-Shop Civic Scorecards */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeaderRow}>
+                    <Ionicons name="globe-outline" size={22} color="#1b5e20" />
+                    <Text style={styles.cardTitle}>
+                      Fair Price Shop Public Civic Scorecards ({publicWallData.shops.length})
+                    </Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    Real-time aggregate village audit for Grama Sabha display boards. Zero personal citizen records exposed.
+                  </Text>
+
+                  {publicWallData.shops.map((ps: any) => {
+                    const riceTot = Number(ps.riceStockTotalKg || 0);
+                    const riceRem = Math.max(0, Number(ps.riceStockRemainingKg || 0));
+                    const ricePct = riceTot > 0 ? Math.min(100, Math.round((riceRem / riceTot) * 100)) : 0;
+                    const riceColor = getStockColor(riceRem, riceTot);
+
+                    const ragiTot = Number(ps.ragiStockTotalKg || 0);
+                    const ragiRem = Math.max(0, Number(ps.ragiStockRemainingKg || 0));
+                    const ragiPct = ragiTot > 0 ? Math.min(100, Math.round((ragiRem / ragiTot) * 100)) : 0;
+                    const ragiColor = getStockColor(ragiRem, ragiTot);
+
+                    return (
+                      <View key={ps.shopId} style={styles.inspectorShopCard}>
+                        <View style={[styles.rowBetween, { flexWrap: 'wrap', marginBottom: 6 }]}>
+                          <View style={{ flex: 1, minWidth: 200 }}>
+                            <Text style={styles.inspectorShopName}>{ps.shopName}</Text>
+                            <Text style={styles.meta}>
+                              {ps.shopId} • {ps.villageName} ({ps.talukName})
+                            </Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <View style={styles.transparencyBadge}>
+                              <Ionicons name="shield-checkmark-outline" size={12} color="#1b5e20" />
+                              <Text style={styles.transparencyBadgeText}>
+                                Transparency: {ps.transparencyScorePercent}%
+                              </Text>
+                            </View>
+                            <View style={[styles.liveBadge, { backgroundColor: ps.status === 'OPEN' ? '#1b5e20' : '#64748b' }]}>
+                              <Text style={styles.liveBadgeText}>{ps.status}</Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        {/* Civic Badges Row */}
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8, alignItems: 'center' }}>
+                          {ps.stockVerifiedByGodown && (
+                            <View style={styles.trustPillGreen}>
+                              <Ionicons name="checkmark-done-circle" size={12} color="#1b5e20" />
+                              <Text style={styles.trustPillGreenText}>{t.godownVerifiedBadge}</Text>
+                            </View>
+                          )}
+                          {Number(ps.localRagiSourcedKg || 0) > 0 && (
+                            <View style={styles.localRagiPill}>
+                              <Ionicons name="leaf-outline" size={12} color="#1b5e20" />
+                              <Text style={styles.localRagiPillText}>
+                                {t.localTalukRagiBadge}: {Math.round(Number(ps.localRagiSourcedKg))} kg
+                              </Text>
+                            </View>
+                          )}
+                          <View
+                            style={[
+                              styles.geoStatusPill,
+                              ps.shiftGeoStatus === 'ON_SITE'
+                                ? styles.geoOnSite
+                                : ps.shiftGeoStatus === 'OFF_SITE'
+                                  ? styles.geoOffSite
+                                  : styles.geoUnverified
+                            ]}
+                          >
+                            <Ionicons name="location-outline" size={12} color={ps.shiftGeoStatus === 'ON_SITE' ? '#1b5e20' : '#475569'} />
+                            <Text style={{ fontSize: 10, fontWeight: 'bold', color: ps.shiftGeoStatus === 'ON_SITE' ? '#1b5e20' : ps.shiftGeoStatus === 'OFF_SITE' ? '#b71c1c' : '#475569' }}>
+                              GPS Punctuality: {ps.shiftGeoStatus}
+                            </Text>
+                          </View>
+                          <View style={styles.trustPillGreen}>
+                            <Ionicons name="people-circle-outline" size={12} color="#1b5e20" />
+                            <Text style={styles.trustPillGreenText}>
+                              Peer-Witnessed: {ps.witnessCoveragePercent}%
+                            </Text>
+                          </View>
+                          <View style={styles.catBadgeNeutral}>
+                            <Ionicons name="chatbox-ellipses-outline" size={12} color="#374151" />
+                            <Text style={styles.catBadgeNeutralText}>
+                              Grievances Resolved: {ps.grievancesResolved} / {ps.grievancesTotal}
+                            </Text>
+                          </View>
+                          <View style={styles.hashProofPill}>
+                            <Ionicons name="link-outline" size={12} color="#1b5e20" />
+                            <Text style={styles.hashProofText}>Chain Head: {ps.latestShopHashShort}</Text>
+                          </View>
+                        </View>
+
+                        {/* Emergency Relief Active Banner Inside Public Scorecard */}
+                        {ps.emergencyMode && (
+                          <View style={[styles.emergencyBanner, { marginBottom: 8, padding: 10 }]}>
+                            <View style={[styles.rowBetween, { flexWrap: 'wrap' }]}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                                <Ionicons name="alert-circle" size={18} color="#b71c1c" />
+                                <Text style={[styles.emergencyBannerTitle, { fontSize: 13 }]}>
+                                  {t.emergencyActiveTitle}: {ps.emergencyTitle || 'Disaster Relief'} ({ps.emergencyKitsRemaining} / {ps.emergencyKitsTotal} Kits Left)
+                                </Text>
+                              </View>
+                              {ps.shopLat != null && ps.shopLng != null && (
+                                <TouchableOpacity
+                                  style={styles.directionsPill}
+                                  onPress={() => {
+                                    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${ps.shopLat},${ps.shopLng}`;
+                                    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                                      window.open(mapUrl, '_blank');
+                                    }
+                                  }}
+                                >
+                                  <Ionicons name="navigate-outline" size={13} color="#01579b" />
+                                  <Text style={styles.directionsPillText}>{t.getDirectionsBtn}</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </View>
+                        )}
+
+                        {/* Rice & Ragi Stock Meters */}
+                        <View style={styles.stockRow}>
+                          <View style={{ flex: 1 }}>
+                            <View style={styles.rowBetween}>
+                              <Text style={styles.stockItemLabel}>Rice Stock</Text>
+                              <Text style={[styles.stockItemVal, { color: riceColor }]}>
+                                {Math.round(riceRem)} / {Math.round(riceTot)} kg ({ricePct}%)
+                              </Text>
+                            </View>
+                            <View style={styles.stockBarTrack}>
+                              <View style={[styles.stockBarFill, { width: `${ricePct}%`, backgroundColor: riceColor }]} />
+                            </View>
+                          </View>
+
+                          <View style={{ flex: 1 }}>
+                            {ps.commodityMode === 'RICE_AND_RAGI' && ragiTot > 0 ? (
+                              <>
+                                <View style={styles.rowBetween}>
+                                  <Text style={styles.stockItemLabel}>Ragi Stock</Text>
+                                  <Text style={[styles.stockItemVal, { color: ragiColor }]}>
+                                    {Math.round(ragiRem)} / {Math.round(ragiTot)} kg ({ragiPct}%)
+                                  </Text>
+                                </View>
+                                <View style={styles.stockBarTrack}>
+                                  <View style={[styles.stockBarFill, { width: `${ragiPct}%`, backgroundColor: ragiColor }]} />
+                                </View>
+                              </>
+                            ) : (
+                              <View style={styles.ragiOffPill}>
+                                <Ionicons name="information-circle-outline" size={14} color="#64748b" />
+                                <Text style={styles.ragiOffText}>Ragi: 0 kg ({t.riceOnlyLabel})</Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </View>
         )}
       </ScrollView>
@@ -6232,33 +7890,53 @@ export default function App() {
                 <Text style={styles.allotmentConfirmTitle}>{t.confirmAllotmentTitle}</Text>
               </View>
               <Text style={styles.allotmentCollectorLine}>
-                {selectedMember?.name || profile?.headName || 'Beneficiary'}
-                {isProxyMode && proxyNameInput.trim() ? `  •  Proxy: ${proxyNameInput.trim()}` : ''}
+                {pendingFaceSplit
+                  ? `${pendingFaceSplit.member_name} • ${t.memberSplitBadge} (${pendingFaceSplit.target_shop_id})`
+                  : `${selectedMember?.name || profile?.headName || 'Beneficiary'}${isProxyMode && proxyNameInput.trim() ? `  •  Proxy: ${proxyNameInput.trim()}` : ''}`}
               </Text>
               <View style={styles.allotmentTileRow}>
                 <View style={styles.allotmentTile}>
-                  <Text style={styles.allotmentTileLabel}>Rice (This Trip)</Text>
-                  <Text style={styles.allotmentTileVal}>{todayTripQuota.rice} kg</Text>
-                  {splitTripEnabled && todayTripQuota.rice < remainingRiceBalance && (
+                  <Text style={styles.allotmentTileLabel}>
+                    {pendingFaceSplit ? 'Rice (Member Share)' : 'Rice (This Trip)'}
+                  </Text>
+                  <Text style={styles.allotmentTileVal}>
+                    {pendingFaceSplit ? pendingFaceSplit.rice_kg : todayTripQuota.rice} kg
+                  </Text>
+                  {!pendingFaceSplit && splitTripEnabled && todayTripQuota.rice < remainingRiceBalance && (
                     <Text style={styles.allotmentTileNote}>
                       Remaining after trip: {remainingRiceBalance - todayTripQuota.rice} kg
                     </Text>
                   )}
                 </View>
-                <View style={[styles.allotmentTile, todayTripQuota.ragi === 0 && styles.allotmentTileMuted]}>
-                  <Text style={[styles.allotmentTileLabel, todayTripQuota.ragi === 0 && { color: '#64748b' }]}>
-                    Ragi (This Trip)
+                <View
+                  style={[
+                    styles.allotmentTile,
+                    (pendingFaceSplit ? Number(pendingFaceSplit.ragi_kg || 0) : todayTripQuota.ragi) === 0 && styles.allotmentTileMuted
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.allotmentTileLabel,
+                      (pendingFaceSplit ? Number(pendingFaceSplit.ragi_kg || 0) : todayTripQuota.ragi) === 0 && { color: '#64748b' }
+                    ]}
+                  >
+                    {pendingFaceSplit ? 'Ragi (Member Share)' : 'Ragi (This Trip)'}
                   </Text>
-                  <Text style={[styles.allotmentTileVal, todayTripQuota.ragi === 0 && { color: '#475569' }]}>
-                    {todayTripQuota.ragi} kg
+                  <Text
+                    style={[
+                      styles.allotmentTileVal,
+                      (pendingFaceSplit ? Number(pendingFaceSplit.ragi_kg || 0) : todayTripQuota.ragi) === 0 && { color: '#475569' }
+                    ]}
+                  >
+                    {pendingFaceSplit ? pendingFaceSplit.ragi_kg : todayTripQuota.ragi} kg
                   </Text>
-                  {todayTripQuota.ragi === 0 ? (
+                  {(pendingFaceSplit ? Number(pendingFaceSplit.ragi_kg || 0) : todayTripQuota.ragi) === 0 ? (
                     <Text style={styles.allotmentTileNote}>
-                      {remainingRagiBalance > 0
+                      {!pendingFaceSplit && remainingRagiBalance > 0
                         ? `Remaining for next trip: ${remainingRagiBalance} kg`
                         : t.ragiNotAllotted}
                     </Text>
-                  ) : splitTripEnabled && todayTripQuota.ragi < remainingRagiBalance ? (
+                  ) : !pendingFaceSplit && splitTripEnabled && todayTripQuota.ragi < remainingRagiBalance ? (
                     <Text style={styles.allotmentTileNote}>
                       Remaining after trip: {remainingRagiBalance - todayTripQuota.ragi} kg
                     </Text>
@@ -6372,6 +8050,15 @@ export default function App() {
 
               <ScrollView style={{ maxHeight: 540 }} contentContainerStyle={styles.verifyModalBody}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 6 }}>
+                  {lastScannedReceipt.isMemberSplit && (
+                    <View style={styles.memberSplitVerifyBanner}>
+                      <Ionicons name="git-branch" size={15} color="#6b21a8" />
+                      <Text style={styles.memberSplitVerifyText}>
+                        {t.memberSplitBadge}
+                        {lastScannedReceipt.homeShopId ? ` (Home: ${lastScannedReceipt.homeShopId})` : ''}
+                      </Text>
+                    </View>
+                  )}
                   {lastScannedReceipt.isProxy && (
                     <View style={styles.proxyVerifiedBanner}>
                       <Ionicons name="people" size={15} color="#92400e" />
@@ -7193,5 +8880,25 @@ const styles = StyleSheet.create({
   hamletGridPhoto: { width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#1b5e20', marginBottom: 4 },
   hamletGridPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#dcfce7', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   nutritionCertCard: { backgroundColor: '#e8f5e9', borderWidth: 1.5, borderColor: '#2e7d32', borderRadius: 10, padding: 12, marginTop: 10 },
-  demandSummaryBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#a5d6a7', borderRadius: 8, padding: 10, marginBottom: 10 }
+  demandSummaryBox: { backgroundColor: '#f1f8e9', borderWidth: 1, borderColor: '#a5d6a7', borderRadius: 8, padding: 10, marginBottom: 10 },
+
+  // Phase 7: Simplified 3-Tab Rural Citizen UI & 5 Societal Impact Upgrade Styles
+  citizenTabBar: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 12, padding: 5, marginBottom: 14, borderWidth: 1.5, borderColor: '#c8e6c9', gap: 6, elevation: 2 },
+  citizenTabBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 8, borderRadius: 9, backgroundColor: '#f1f8e9' },
+  citizenTabBtnActive: { backgroundColor: '#1b5e20' },
+  citizenTabText: { fontWeight: 'bold', fontSize: 13, color: '#1b5e20' },
+  citizenTabTextActive: { color: '#fff' },
+  emergencyBanner: { backgroundColor: '#fef2f2', borderWidth: 2, borderColor: '#dc2626', borderRadius: 12, padding: 14, marginBottom: 14 },
+  emergencyOwnerCard: { backgroundColor: '#fef2f2', borderWidth: 2, borderColor: '#dc2626', borderRadius: 12, padding: 16, marginBottom: 14, elevation: 3 },
+  emergencyBannerTitle: { fontSize: 15, fontWeight: 'bold', color: '#991b1b', flex: 1 },
+  emergencyBannerBody: { fontSize: 13, color: '#7f1d1d', lineHeight: 19, fontWeight: '500' },
+  emergencyKitBadge: { backgroundColor: '#b71c1c', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  emergencyKitBadgeText: { color: '#fff', fontSize: 11, fontWeight: 'bold' },
+  localRagiPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#dcfce7', borderWidth: 1, borderColor: '#16a34a', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
+  localRagiPillText: { fontSize: 11, fontWeight: 'bold', color: '#166534' },
+  splitShareCard: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 10, marginTop: 8 },
+  memberSplitVerifyBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f3e8ff', borderWidth: 1.5, borderColor: '#7e22ce', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
+  memberSplitVerifyText: { color: '#6b21a8', fontWeight: 'bold', fontSize: 11 },
+  publicPrivacyBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#e8f5e9', borderWidth: 1.5, borderColor: '#2e7d32', borderRadius: 12, padding: 14, marginBottom: 14, flexWrap: 'wrap' },
+  publicPrivacyTitle: { fontSize: 14, fontWeight: 'bold', color: '#1b5e20' }
 });
