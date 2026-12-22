@@ -11,6 +11,15 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import nacl from 'tweetnacl';
+import {
+  analyzeVideoFrame,
+  captureLiveSelfieFromVideo,
+  createLivenessState,
+  getFaceLandmarker,
+  resetLivenessState,
+  type LivenessStatus,
+  type LivenessTrackerState
+} from './src/faceLiveness';
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://karnataka-smart-pds.onrender.com';
 const BILLING_MONTH = '2026-12';
@@ -172,14 +181,27 @@ const TEXT = {
     confirmPinLabel: 'Confirm New Security PIN',
     saveSettingsBtn: 'Save Shop & Security Settings',
     faceModalTitle: 'Live Face Liveness Verification',
-    faceModalHint: 'Align face inside the frame to authenticate without thumbprint.',
-    livenessHold: 'Hold steady — verifying liveness...',
-    livenessReady: 'Liveness verified — ready to issue QR',
-    cameraDeniedHint: 'Camera preview unavailable — standard liveness timer active.',
+    faceModalHint: 'Position your face inside the oval, then blink once or gently turn your head.',
+    livenessLoadingModel: 'Loading on-device face verification model...',
+    livenessNoFace: 'No face detected — position your face inside the oval',
+    livenessMultiFace: 'Multiple faces detected — only one person allowed',
+    livenessAlignFace: 'Move closer and center your face inside the oval',
+    livenessFaceLocked: 'Face detected! Blink your eyes once (or gently turn your head) to verify',
+    livenessReady: 'Biometric liveness verified — live selfie captured',
+    livenessSelfieCaptured: 'Live Liveness Selfie Captured',
+    livenessErrorCameraDenied: 'Camera access denied. Allow front camera permission and retry verification.',
+    livenessErrorUnsupported: 'Live front camera is unavailable on this browser. Verification cannot proceed.',
+    livenessErrorModelFailed: 'Face detection model failed to load. Check internet connection and retry.',
+    retryVerificationBtn: 'Retry Verification',
     confirmFaceBtn: 'Complete Face Check & Issue QR',
+    confirmFaceAudioBtn: 'Complete Face Check & Issue Audio Pass',
+    confirmFaceHamletBtn: 'Complete Face Check & Join Hamlet',
     cancelBtn: 'Cancel',
     verifyModalTitle: 'Beneficiary Identity Verified',
     verifyModalHint: 'Match the photo below with the person at the counter before handing over rations.',
+    biometricLivenessVerifiedBadge: 'Biometric Liveness Verified',
+    liveSelfieLabel: 'Live Liveness Selfie',
+    registeredPhotoLabel: 'Registered Photo',
     confirmHandoverBtn: 'Confirm Handover & Next Customer',
     // Phase 3 Citizen-First Strings
     commodityModeLabel: 'Monthly Commodity Mode',
@@ -394,14 +416,27 @@ const TEXT = {
     confirmPinLabel: 'ಹೊಸ ಭದ್ರತಾ PIN ದೃಢೀಕರಿಸಿ',
     saveSettingsBtn: 'ಅಂಗಡಿ ಮತ್ತು ಭದ್ರತಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಉಳಿಸಿ',
     faceModalTitle: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ',
-    faceModalHint: 'ಹೆಬ್ಬೆಟ್ಟಿನ ಬದಲಾಗಿ ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನಲ್ಲಿ ಇರಿಸಿ.',
-    livenessHold: 'ಸ್ಥಿರವಾಗಿ ನಿಲ್ಲಿರಿ — ನೇರ ಮುಖ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ...',
-    livenessReady: 'ನೇರ ಮುಖ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿ — QR ಪಡೆಯಲು ಸಿದ್ಧ',
-    cameraDeniedHint: 'ಕ್ಯಾಮೆರಾ ಪೂರ್ವವೀಕ್ಷಣೆ ಲಭ್ಯವಿಲ್ಲ — ಪ್ರಮಾಣಿತ ದೃಢೀಕರಣ ಸಕ್ರಿಯವಾಗಿದೆ.',
+    faceModalHint: 'ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನಲ್ಲಿ ಇರಿಸಿ, ಒಮ್ಮೆ ಕಣ್ಣು ಮಿಟುಕಿಸಿ ಅಥವಾ ತಲೆಯನ್ನು ನಿಧಾನವಾಗಿ ತಿರುಗಿಸಿ.',
+    livenessLoadingModel: 'ಸಾಧನದಲ್ಲಿ ಮುಖ ಪರಿಶೀಲನಾ ಮಾದರಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
+    livenessNoFace: 'ಮುಖ ಕಂಡುಬಂದಿಲ್ಲ — ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನ ಒಳಗೆ ಇರಿಸಿ',
+    livenessMultiFace: 'ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಮುಖಗಳು ಕಂಡುಬಂದಿವೆ — ಒಬ್ಬ ವ್ಯಕ್ತಿಗೆ ಮಾತ್ರ ಅನುಮತಿ',
+    livenessAlignFace: 'ಸ್ವಲ್ಪ ಹತ್ತಿರ ಬಂದು ನಿಮ್ಮ ಮುಖವನ್ನು ಚೌಕಟ್ಟಿನ ಮಧ್ಯದಲ್ಲಿ ಇರಿಸಿ',
+    livenessFaceLocked: 'ಮುಖ ಗುರುತಿಸಲಾಗಿದೆ! ದೃಢೀಕರಿಸಲು ಒಮ್ಮೆ ಕಣ್ಣು ಮಿಟುಕಿಸಿ (ಅಥವಾ ತಲೆಯನ್ನು ನಿಧಾನವಾಗಿ ತಿರುಗಿಸಿ)',
+    livenessReady: 'ನೇರ ಮುಖ ದೃಢೀಕರಣ ಯಶಸ್ವಿ — ಲೈವ್ ಸೆಲ್ಫಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ',
+    livenessSelfieCaptured: 'ಲೈವ್ ಮುಖ ಪರಿಶೀಲನಾ ಸೆಲ್ಫಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ',
+    livenessErrorCameraDenied: 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಮುಂಭಾಗದ ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    livenessErrorUnsupported: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲೈವ್ ಮುಂಭಾಗದ ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ದೃಢೀಕರಣ ಮುಂದುವರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.',
+    livenessErrorModelFailed: 'ಮುಖ ಪತ್ತೆ ಮಾದರಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+    retryVerificationBtn: 'ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ',
     confirmFaceBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & QR ಪಡೆಯಿರಿ',
+    confirmFaceAudioBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & ಆಡಿಯೋ ಪಾಸ್ ಪಡೆಯಿರಿ',
+    confirmFaceHamletBtn: 'ಮುಖ ದೃಢೀಕರಿಸಿ & ಗುಂಪಿಗೆ ಸೇರಿ',
     cancelBtn: 'ರದ್ದುಮಾಡಿ',
     verifyModalTitle: 'ಫಲಾನುಭವಿ ಗುರುತು ದೃಢೀಕರಿಸಲಾಗಿದೆ',
     verifyModalHint: 'ಪಡಿತರ ನೀಡುವ ಮೊದಲು ಕೆಳಗಿನ ಭಾವಚಿತ್ರವನ್ನು ಕೌಂಟರ್‌ನಲ್ಲಿರುವ ವ್ಯಕ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ.',
+    biometricLivenessVerifiedBadge: 'ಬಯೋಮೆಟ್ರಿಕ್ ಲೈವ್‌ನೆಸ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ',
+    liveSelfieLabel: 'ಲೈವ್ ಮುಖ ಪರಿಶೀಲನಾ ಸೆಲ್ಫಿ',
+    registeredPhotoLabel: 'ನೋಂದಾಯಿತ ಭಾವಚಿತ್ರ',
     confirmHandoverBtn: 'ವಿತರಣೆ ದೃಢೀಕರಿಸಿ & ಮುಂದಿನ ಗ್ರಾಹಕರು',
     // Phase 3 Citizen-First Strings
     commodityModeLabel: 'ಮಾಸಿಕ ಧಾನ್ಯ ವಿತರಣಾ ವಿಧ',
@@ -1250,13 +1285,20 @@ export default function App() {
   const [qrExpiresAt, setQrExpiresAt] = useState('');
   const [faceModalOpen, setFaceModalOpen] = useState(false);
 
-  // Web Live Face Camera & 2-Second Liveness State
+  // Real On-Device MediaPipe Face Liveness & Live Selfie State
   const webVideoRef = useRef<any>(null);
   const webStreamRef = useRef<MediaStream | null>(null);
+  const livenessRafRef = useRef<number | null>(null);
+  const livenessTrackerRef = useRef<LivenessTrackerState>(createLivenessState());
   const [webCamReady, setWebCamReady] = useState(false);
-  const [webCamError, setWebCamError] = useState<string | null>(null);
+  const [livenessStatus, setLivenessStatus] = useState<LivenessStatus>('LOADING_MODEL');
+  const [livenessOvalColor, setLivenessOvalColor] = useState<string>('#dc2626');
   const [livenessProgress, setLivenessProgress] = useState(0);
   const [livenessReady, setLivenessReady] = useState(false);
+  const [livenessErrorCode, setLivenessErrorCode] = useState<'camera_denied' | 'unsupported' | 'model_failed' | null>(null);
+  const [capturedLiveSelfie, setCapturedLiveSelfie] = useState<string | null>(null);
+  const [livenessRetryNonce, setLivenessRetryNonce] = useState(0);
+  const [pendingFaceAction, setPendingFaceAction] = useState<'QR' | 'SPLIT' | 'AUDIO' | 'HAMLET'>('QR');
 
   // Neighbor / Elder Assistance
   const [elderOpen, setElderOpen] = useState(false);
@@ -1685,7 +1727,14 @@ export default function App() {
   };
 
   // Phase 6 #3: Ration-Over-Sound (DTMF Audio Pass — Issue, Synthesize, Goertzel Decode, Redeem)
-  const issueAudioTokenForKeypad = async () => {
+  const openAudioFaceVerification = () => {
+    if (!profile) return;
+    setPendingFaceSplit(null);
+    setPendingFaceAction('AUDIO');
+    setFaceModalOpen(true);
+  };
+
+  const issueAudioTokenForKeypad = async (verifiedLiveSelfie: string) => {
     if (!profile) return;
     const member = profile.members.find(m => m.id === selectedMemberId) || profile.members[0];
     setLoading(true);
@@ -1700,7 +1749,9 @@ export default function App() {
           memberName: member?.name || profile.headName,
           requestedRiceKg: splitTripEnabled ? tripRiceKg : undefined,
           requestedRagiKg: splitTripEnabled ? tripRagiKg : undefined,
-          livenessPassed: true
+          livenessPassed: true,
+          liveSelfie: verifiedLiveSelfie,
+          livenessMethod: 'MEDIAPIPE_BLINK_LIVENESS'
         })
       });
       const data = await res.json();
@@ -1991,7 +2042,21 @@ export default function App() {
     }
   };
 
-  const joinHamletGroup = async () => {
+  const openHamletJoinFaceVerification = () => {
+    if (!profile) {
+      notify('error', 'Save your household profile first before joining a hamlet pickup.');
+      return;
+    }
+    if (!hamletJoinCodeInput.trim()) {
+      notify('error', 'Enter the Hamlet Join Code (e.g. HML-4829).');
+      return;
+    }
+    setPendingFaceSplit(null);
+    setPendingFaceAction('HAMLET');
+    setFaceModalOpen(true);
+  };
+
+  const joinHamletGroup = async (verifiedLiveSelfie: string) => {
     if (!profile) {
       notify('error', 'Save your household profile first before joining a hamlet pickup.');
       return;
@@ -2013,7 +2078,9 @@ export default function App() {
           cardType: profile.cardType,
           memberCount: profile.members.length,
           billingMonth: BILLING_MONTH,
-          livenessPassed: true
+          livenessPassed: true,
+          liveSelfie: verifiedLiveSelfie,
+          livenessMethod: 'MEDIAPIPE_BLINK_LIVENESS'
         })
       });
       const data = await res.json();
@@ -2216,6 +2283,7 @@ export default function App() {
 
   const openSplitFaceVerification = (splitObj: any) => {
     setPendingFaceSplit(splitObj);
+    setPendingFaceAction('SPLIT');
     setFaceModalOpen(true);
   };
 
@@ -2785,8 +2853,18 @@ export default function App() {
     return () => clearInterval(timer);
   }, [liteMode]);
 
-  // Stop any active Web MediaStream tracks cleanly
+  // Stop any active animation loop & Web MediaStream tracks cleanly
+  const stopLivenessLoop = () => {
+    try {
+      if (livenessRafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(livenessRafRef.current);
+        livenessRafRef.current = null;
+      }
+    } catch {}
+  };
+
   const stopWebCameraStream = () => {
+    stopLivenessLoop();
     try {
       if (webStreamRef.current) {
         webStreamRef.current.getTracks().forEach(track => track.stop());
@@ -2799,68 +2877,165 @@ export default function App() {
     setWebCamReady(false);
   };
 
-  // Live Front-Camera Video Preview (Web) + 2-Second Liveness Verification Progress
+  const retryFaceVerification = () => {
+    stopWebCameraStream();
+    setLivenessRetryNonce(n => n + 1);
+  };
+
+  // Real On-Device MediaPipe Face Detection + Active Blink / Head-Turn Liveness (Fail-Closed)
   useEffect(() => {
     if (!faceModalOpen) {
       stopWebCameraStream();
+      resetLivenessState(livenessTrackerRef.current);
       setLivenessProgress(0);
       setLivenessReady(false);
-      setWebCamError(null);
+      setLivenessStatus('LOADING_MODEL');
+      setLivenessOvalColor('#dc2626');
+      setLivenessErrorCode(null);
+      setCapturedLiveSelfie(null);
       return;
     }
 
     let cancelled = false;
+    livenessTrackerRef.current = createLivenessState();
     setLivenessProgress(0);
     setLivenessReady(false);
-    setWebCamError(null);
+    setLivenessStatus('LOADING_MODEL');
+    setLivenessOvalColor('#0277bd');
+    setLivenessErrorCode(null);
+    setCapturedLiveSelfie(null);
     setWebCamReady(false);
 
-    const startedAt = Date.now();
-    const durationMs = 2000;
-    const progressTimer = setInterval(() => {
-      const elapsed = Date.now() - startedAt;
-      const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
-      setLivenessProgress(pct);
-      if (pct >= 100) {
-        setLivenessReady(true);
-        clearInterval(progressTimer);
-      }
-    }, 50);
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setLivenessStatus('ERROR');
+      setLivenessOvalColor('#dc2626');
+      setLivenessProgress(0);
+      setLivenessReady(false);
+      setLivenessErrorCode('unsupported');
+      return () => {
+        cancelled = true;
+        stopWebCameraStream();
+      };
+    }
 
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: 'user' }, audio: false })
-        .then(stream => {
-          if (cancelled) {
-            stream.getTracks().forEach(track => track.stop());
+    const startRealFaceLiveness = async () => {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+      } catch {
+        if (!cancelled) {
+          setWebCamReady(false);
+          setLivenessStatus('ERROR');
+          setLivenessOvalColor('#dc2626');
+          setLivenessProgress(0);
+          setLivenessReady(false);
+          setLivenessErrorCode('camera_denied');
+        }
+        return;
+      }
+
+      if (cancelled) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      webStreamRef.current = stream;
+      if (webVideoRef.current) {
+        webVideoRef.current.muted = true;
+        webVideoRef.current.srcObject = stream;
+        const playPromise = webVideoRef.current.play?.();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+      }
+      setWebCamReady(true);
+
+      let landmarker: any;
+      try {
+        landmarker = await getFaceLandmarker();
+      } catch {
+        if (!cancelled) {
+          setLivenessStatus('ERROR');
+          setLivenessOvalColor('#dc2626');
+          setLivenessProgress(0);
+          setLivenessReady(false);
+          setLivenessErrorCode('model_failed');
+        }
+        return;
+      }
+
+      if (cancelled) return;
+      setLivenessStatus('NO_FACE');
+      setLivenessOvalColor('#dc2626');
+      setLivenessProgress(0);
+
+      const analyzeLoop = () => {
+        if (cancelled) return;
+        const videoEl = webVideoRef.current as HTMLVideoElement | null;
+        if (videoEl && webStreamRef.current && videoEl.srcObject !== webStreamRef.current) {
+          videoEl.muted = true;
+          videoEl.srcObject = webStreamRef.current;
+          const p = videoEl.play?.();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+
+        if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+          try {
+            const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            const frame = analyzeVideoFrame(landmarker, videoEl, livenessTrackerRef.current, nowMs);
+            if (frame) {
+              setLivenessStatus(frame.status);
+              setLivenessProgress(frame.progress);
+              setLivenessOvalColor(frame.ovalColor);
+
+              if (frame.livenessPassed) {
+                const liveSnapshot = captureLiveSelfieFromVideo(videoEl);
+                if (liveSnapshot) {
+                  setCapturedLiveSelfie(liveSnapshot);
+                  setLivenessReady(true);
+                  livenessRafRef.current = null;
+                  return;
+                }
+                // Fail-closed: if live snapshot could not be captured, reset and continue
+                resetLivenessState(livenessTrackerRef.current);
+                setLivenessStatus('NO_FACE');
+                setLivenessOvalColor('#dc2626');
+                setLivenessProgress(0);
+                setLivenessReady(false);
+              } else {
+                setLivenessReady(false);
+              }
+            }
+          } catch {
+            if (!cancelled) {
+              resetLivenessState(livenessTrackerRef.current);
+              setLivenessStatus('ERROR');
+              setLivenessOvalColor('#dc2626');
+              setLivenessProgress(0);
+              setLivenessReady(false);
+              setLivenessErrorCode('model_failed');
+            }
+            livenessRafRef.current = null;
             return;
           }
-          webStreamRef.current = stream;
-          if (webVideoRef.current) {
-            webVideoRef.current.srcObject = stream;
-            const playPromise = webVideoRef.current.play?.();
-            if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(() => {});
-            }
-          }
-          setWebCamReady(true);
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setWebCamError('denied');
-            setWebCamReady(false);
-          }
-        });
-    } else if (Platform.OS === 'web') {
-      setWebCamError('unsupported');
-    }
+        }
+
+        livenessRafRef.current = requestAnimationFrame(analyzeLoop);
+      };
+
+      livenessRafRef.current = requestAnimationFrame(analyzeLoop);
+    };
+
+    startRealFaceLiveness();
 
     return () => {
       cancelled = true;
-      clearInterval(progressTimer);
       stopWebCameraStream();
     };
-  }, [faceModalOpen]);
+  }, [faceModalOpen, livenessRetryNonce]);
 
   // Ensure <video> element attaches active MediaStream even if RN-Web Modal portal mounts a tick later
   useEffect(() => {
@@ -3244,16 +3419,33 @@ export default function App() {
       return;
     }
     setPendingFaceSplit(null);
+    setPendingFaceAction('QR');
     setFaceModalOpen(true);
   };
 
   const completeFaceAndIssueQR = async () => {
+    // Strict fail-closed guard: never proceed without real MediaPipe liveness + live selfie capture
+    if (!livenessReady || !capturedLiveSelfie) {
+      return;
+    }
+    const verifiedLiveSelfie = capturedLiveSelfie;
+    const action = pendingFaceAction;
     stopWebCameraStream();
     setFaceModalOpen(false);
     if (!profile) return;
 
+    if (action === 'AUDIO') {
+      await issueAudioTokenForKeypad(verifiedLiveSelfie);
+      return;
+    }
+
+    if (action === 'HAMLET') {
+      await joinHamletGroup(verifiedLiveSelfie);
+      return;
+    }
+
     // If authenticating a Member-Level Split Portability share
-    if (pendingFaceSplit) {
+    if (action === 'SPLIT' && pendingFaceSplit) {
       const splitTarget = pendingFaceSplit;
       setPendingFaceSplit(null);
       setLoading(true);
@@ -3264,7 +3456,9 @@ export default function App() {
           body: JSON.stringify({
             splitId: splitTarget.split_id,
             rationCardNo: profile.rationCardNo,
-            livenessPassed: true
+            livenessPassed: true,
+            liveSelfie: verifiedLiveSelfie,
+            livenessMethod: 'MEDIAPIPE_BLINK_LIVENESS'
           })
         });
         const data = await res.json();
@@ -3303,7 +3497,9 @@ export default function App() {
           requestedRiceKg: splitTripEnabled ? tripRiceKg : undefined,
           requestedRagiKg: splitTripEnabled ? tripRagiKg : undefined,
           billingMonth: BILLING_MONTH,
-          livenessPassed: true
+          livenessPassed: true,
+          liveSelfie: verifiedLiveSelfie,
+          livenessMethod: 'MEDIAPIPE_BLINK_LIVENESS'
         })
       });
       const data = await res.json();
@@ -5241,7 +5437,7 @@ export default function App() {
                         </TouchableOpacity>
 
                         {/* Ration-Over-Sound (GSM-Safe DTMF Audio Pass for Keypad Phones) */}
-                        <TouchableOpacity style={styles.audioGenBtn} onPress={issueAudioTokenForKeypad}>
+                        <TouchableOpacity style={styles.audioGenBtn} onPress={openAudioFaceVerification}>
                           <Ionicons name="volume-high-outline" size={18} color="#1e40af" />
                           <Text style={styles.audioGenBtnText}>{t.audioTokenGenBtn}</Text>
                         </TouchableOpacity>
@@ -5709,7 +5905,7 @@ export default function App() {
                                   onChangeText={setHamletJoinCodeInput}
                                   autoCapitalize="characters"
                                 />
-                                <TouchableOpacity style={styles.primaryBtn} onPress={joinHamletGroup}>
+                                <TouchableOpacity style={styles.primaryBtn} onPress={openHamletJoinFaceVerification}>
                                   <Ionicons name="people-outline" size={18} color="#fff" />
                                   <Text style={styles.btnText}>{t.hamletJoinBtn}</Text>
                                 </TouchableOpacity>
@@ -8342,46 +8538,112 @@ export default function App() {
                       height: '100%',
                       objectFit: 'cover',
                       transform: 'scaleX(-1)',
-                      display: webCamReady ? 'block' : 'none'
+                      display: webCamReady && !livenessErrorCode ? 'block' : 'none'
                     }
                   })}
-                  {!webCamReady && (
+                  {(!webCamReady || livenessErrorCode) && (
                     <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
                       <Ionicons
-                        name={webCamError ? 'videocam-off-outline' : 'person-circle-outline'}
-                        size={56}
-                        color={webCamError ? '#64748b' : '#1b5e20'}
+                        name={livenessErrorCode ? 'alert-circle-outline' : 'person-circle-outline'}
+                        size={52}
+                        color={livenessErrorCode ? '#dc2626' : '#93c5fd'}
                       />
-                      <Text style={[styles.meta, { textAlign: 'center' }]}>
-                        {webCamError ? t.cameraDeniedHint : t.livenessHold}
+                      <Text
+                        style={[
+                          styles.meta,
+                          {
+                            textAlign: 'center',
+                            color: livenessErrorCode ? '#fecaca' : '#e2e8f0',
+                            fontWeight: '600'
+                          }
+                        ]}
+                      >
+                        {livenessErrorCode === 'camera_denied'
+                          ? t.livenessErrorCameraDenied
+                          : livenessErrorCode === 'unsupported'
+                          ? t.livenessErrorUnsupported
+                          : livenessErrorCode === 'model_failed'
+                          ? t.livenessErrorModelFailed
+                          : t.livenessLoadingModel}
                       </Text>
                     </View>
                   )}
                 </>
-              ) : permission?.granted ? (
-                <CameraView style={{ flex: 1, width: '100%' }} facing="front" />
               ) : (
-                <View style={{ alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="person-circle-outline" size={64} color="#1b5e20" />
-                  <Text style={styles.meta}>{t.livenessHold}</Text>
+                <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16 }}>
+                  <Ionicons name="alert-circle-outline" size={52} color="#dc2626" />
+                  <Text style={[styles.meta, { textAlign: 'center', color: '#fecaca', fontWeight: '600' }]}>
+                    {t.livenessErrorUnsupported}
+                  </Text>
                 </View>
               )}
               <View
-                style={[styles.faceOval, livenessReady && styles.faceOvalReady]}
+                style={[
+                  styles.faceOval,
+                  {
+                    borderColor: livenessOvalColor,
+                    borderWidth: livenessReady ? 4 : 3
+                  }
+                ]}
                 pointerEvents="none"
               />
             </View>
 
-            {/* 2-Second Liveness Verification Progress Indicator */}
+            {/* Real On-Device MediaPipe Liveness Verification Status & Progress */}
             <View style={styles.livenessBox}>
               <View style={styles.livenessStatusRow}>
                 <Ionicons
-                  name={livenessReady ? 'checkmark-circle' : 'scan-circle-outline'}
+                  name={
+                    livenessReady
+                      ? 'checkmark-circle'
+                      : livenessStatus === 'ERROR' || livenessStatus === 'NO_FACE'
+                      ? 'alert-circle'
+                      : livenessStatus === 'MULTI_FACE' || livenessStatus === 'ALIGN_FACE'
+                      ? 'warning'
+                      : 'scan-circle-outline'
+                  }
                   size={18}
-                  color={livenessReady ? '#1b5e20' : '#0277bd'}
+                  color={
+                    livenessReady
+                      ? '#16a34a'
+                      : livenessStatus === 'ERROR' || livenessStatus === 'NO_FACE'
+                      ? '#dc2626'
+                      : livenessStatus === 'MULTI_FACE' || livenessStatus === 'ALIGN_FACE'
+                      ? '#d97706'
+                      : '#0277bd'
+                  }
                 />
-                <Text style={[styles.livenessStatusText, livenessReady && { color: '#1b5e20' }]}>
-                  {livenessReady ? t.livenessReady : t.livenessHold}
+                <Text
+                  style={[
+                    styles.livenessStatusText,
+                    {
+                      color: livenessReady
+                        ? '#16a34a'
+                        : livenessStatus === 'ERROR' || livenessStatus === 'NO_FACE'
+                        ? '#dc2626'
+                        : livenessStatus === 'MULTI_FACE' || livenessStatus === 'ALIGN_FACE'
+                        ? '#b45309'
+                        : '#0277bd'
+                    }
+                  ]}
+                >
+                  {livenessStatus === 'ERROR'
+                    ? livenessErrorCode === 'camera_denied'
+                      ? t.livenessErrorCameraDenied
+                      : livenessErrorCode === 'unsupported'
+                      ? t.livenessErrorUnsupported
+                      : t.livenessErrorModelFailed
+                    : livenessStatus === 'LOADING_MODEL'
+                    ? t.livenessLoadingModel
+                    : livenessStatus === 'NO_FACE'
+                    ? t.livenessNoFace
+                    : livenessStatus === 'MULTI_FACE'
+                    ? t.livenessMultiFace
+                    : livenessStatus === 'ALIGN_FACE'
+                    ? t.livenessAlignFace
+                    : livenessStatus === 'FACE_LOCKED'
+                    ? t.livenessFaceLocked
+                    : t.livenessReady}
                 </Text>
                 <Text style={styles.livenessPct}>{livenessProgress}%</Text>
               </View>
@@ -8391,20 +8653,58 @@ export default function App() {
                     styles.livenessFill,
                     {
                       width: `${livenessProgress}%`,
-                      backgroundColor: livenessReady ? '#1b5e20' : '#0277bd'
+                      backgroundColor: livenessReady ? '#16a34a' : livenessOvalColor
                     }
                   ]}
                 />
               </View>
+
+              {livenessErrorCode && (
+                <View style={styles.livenessErrorBox}>
+                  <Text style={styles.livenessErrorText}>
+                    {livenessErrorCode === 'camera_denied'
+                      ? t.livenessErrorCameraDenied
+                      : livenessErrorCode === 'unsupported'
+                      ? t.livenessErrorUnsupported
+                      : t.livenessErrorModelFailed}
+                  </Text>
+                  <TouchableOpacity style={styles.livenessRetryBtn} onPress={retryFaceVerification}>
+                    <Ionicons name="refresh-outline" size={16} color="#fff" />
+                    <Text style={styles.livenessRetryBtnText}>{t.retryVerificationBtn}</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {livenessReady && capturedLiveSelfie && (
+                <View style={styles.liveSelfiePreviewBox}>
+                  <Image source={{ uri: capturedLiveSelfie }} style={styles.liveSelfieThumb} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Ionicons name="shield-checkmark" size={15} color="#16a34a" />
+                      <Text style={styles.liveSelfiePreviewTitle}>{t.livenessSelfieCaptured}</Text>
+                    </View>
+                    <Text style={styles.liveSelfiePreviewSub}>{t.biometricLivenessVerifiedBadge}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.liveSelfieRetakeBtn} onPress={retryFaceVerification}>
+                    <Ionicons name="refresh-outline" size={14} color="#1b5e20" />
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             <TouchableOpacity
-              style={[styles.primaryBtn, !livenessReady && styles.btnDisabled]}
-              disabled={!livenessReady}
+              style={[styles.primaryBtn, (!livenessReady || !capturedLiveSelfie) && styles.btnDisabled]}
+              disabled={!livenessReady || !capturedLiveSelfie}
               onPress={completeFaceAndIssueQR}
             >
               <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
-              <Text style={styles.btnText}>{t.confirmFaceBtn}</Text>
+              <Text style={styles.btnText}>
+                {pendingFaceAction === 'AUDIO'
+                  ? t.confirmFaceAudioBtn
+                  : pendingFaceAction === 'HAMLET'
+                  ? t.confirmFaceHamletBtn
+                  : t.confirmFaceBtn}
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={{ padding: 10, alignItems: 'center' }}
@@ -8463,42 +8763,88 @@ export default function App() {
                       </Text>
                     </View>
                   )}
+                  {(lastScannedReceipt.liveSelfie || lastScannedReceipt.livenessMethod) && (
+                    <View style={styles.biometricVerifiedBanner}>
+                      <Ionicons name="shield-checkmark" size={15} color="#15803d" />
+                      <Text style={styles.biometricVerifiedBannerText}>{t.biometricLivenessVerifiedBadge}</Text>
+                    </View>
+                  )}
                 </View>
 
                 <Text style={styles.verifyHintText}>{t.verifyModalHint}</Text>
 
                 {lastScannedReceipt.isProxy ? (
+                  <>
+                    <View style={styles.dualPhotoRow}>
+                      <View style={styles.dualPhotoCard}>
+                        {lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo ? (
+                          <Image
+                            source={{ uri: lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo }}
+                            style={styles.dualPhotoImg}
+                          />
+                        ) : (
+                          <View style={styles.dualPhotoPlaceholder}>
+                            <Ionicons name="person" size={44} color="#1b5e20" />
+                          </View>
+                        )}
+                        <Text style={styles.dualPhotoRole}>{t.proxyBeneficiaryLabel}</Text>
+                        <Text style={styles.dualPhotoName} numberOfLines={2}>
+                          {lastScannedReceipt.beneficiaryName || lastScannedReceipt.headName || lastScannedReceipt.collectedBy}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.dualPhotoCard, styles.dualPhotoCardProxy]}>
+                        {lastScannedReceipt.proxyPhoto ? (
+                          <Image source={{ uri: lastScannedReceipt.proxyPhoto }} style={styles.dualPhotoImgProxy} />
+                        ) : (
+                          <View style={[styles.dualPhotoPlaceholder, { borderColor: '#f59e0b' }]}>
+                            <Ionicons name="person" size={44} color="#b45309" />
+                          </View>
+                        )}
+                        <Text style={[styles.dualPhotoRole, { color: '#92400e' }]}>{t.proxyHelperLabel}</Text>
+                        <Text style={styles.dualPhotoName} numberOfLines={2}>
+                          {lastScannedReceipt.proxyName || 'Authorized Helper'}
+                        </Text>
+                      </View>
+                    </View>
+                    {lastScannedReceipt.liveSelfie ? (
+                      <View style={styles.liveSelfieVerifyStrip}>
+                        <Image source={{ uri: lastScannedReceipt.liveSelfie }} style={styles.liveSelfieVerifyThumb} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.liveSelfieVerifyTitle}>{t.liveSelfieLabel}</Text>
+                          <Text style={styles.liveSelfieVerifySub}>{t.biometricLivenessVerifiedBadge}</Text>
+                        </View>
+                        <Ionicons name="shield-checkmark" size={20} color="#15803d" />
+                      </View>
+                    ) : null}
+                  </>
+                ) : lastScannedReceipt.liveSelfie &&
+                  (lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo) &&
+                  lastScannedReceipt.liveSelfie !== (lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo) ? (
                   <View style={styles.dualPhotoRow}>
                     <View style={styles.dualPhotoCard}>
-                      {lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo ? (
-                        <Image
-                          source={{ uri: lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo }}
-                          style={styles.dualPhotoImg}
-                        />
-                      ) : (
-                        <View style={styles.dualPhotoPlaceholder}>
-                          <Ionicons name="person" size={44} color="#1b5e20" />
-                        </View>
-                      )}
-                      <Text style={styles.dualPhotoRole}>{t.proxyBeneficiaryLabel}</Text>
+                      <Image
+                        source={{ uri: lastScannedReceipt.beneficiaryPhoto || lastScannedReceipt.photo }}
+                        style={styles.dualPhotoImg}
+                      />
+                      <Text style={styles.dualPhotoRole}>{t.registeredPhotoLabel}</Text>
                       <Text style={styles.dualPhotoName} numberOfLines={2}>
                         {lastScannedReceipt.beneficiaryName || lastScannedReceipt.headName || lastScannedReceipt.collectedBy}
                       </Text>
                     </View>
 
-                    <View style={[styles.dualPhotoCard, styles.dualPhotoCardProxy]}>
-                      {lastScannedReceipt.proxyPhoto ? (
-                        <Image source={{ uri: lastScannedReceipt.proxyPhoto }} style={styles.dualPhotoImgProxy} />
-                      ) : (
-                        <View style={[styles.dualPhotoPlaceholder, { borderColor: '#f59e0b' }]}>
-                          <Ionicons name="person" size={44} color="#b45309" />
-                        </View>
-                      )}
-                      <Text style={[styles.dualPhotoRole, { color: '#92400e' }]}>{t.proxyHelperLabel}</Text>
+                    <View style={[styles.dualPhotoCard, styles.dualPhotoCardLive]}>
+                      <Image source={{ uri: lastScannedReceipt.liveSelfie }} style={styles.dualPhotoImgLive} />
+                      <Text style={[styles.dualPhotoRole, { color: '#15803d' }]}>{t.liveSelfieLabel}</Text>
                       <Text style={styles.dualPhotoName} numberOfLines={2}>
-                        {lastScannedReceipt.proxyName || 'Authorized Helper'}
+                        {t.biometricLivenessVerifiedBadge}
                       </Text>
                     </View>
+                  </View>
+                ) : lastScannedReceipt.liveSelfie ? (
+                  <View style={{ alignItems: 'center', marginBottom: 10 }}>
+                    <Image source={{ uri: lastScannedReceipt.liveSelfie }} style={[styles.verifyLargePhoto, { borderColor: '#16a34a' }]} />
+                    <Text style={[styles.dualPhotoRole, { color: '#15803d', marginTop: -4 }]}>{t.liveSelfieLabel}</Text>
                   </View>
                 ) : lastScannedReceipt.photo ? (
                   <Image source={{ uri: lastScannedReceipt.photo }} style={styles.verifyLargePhoto} />
@@ -9152,6 +9498,23 @@ const styles = StyleSheet.create({
   livenessPct: { fontSize: 12, fontWeight: 'bold', color: '#334155' },
   livenessTrack: { height: 8, backgroundColor: '#e2e8f0', borderRadius: 4, overflow: 'hidden' },
   livenessFill: { height: '100%', borderRadius: 4 },
+  livenessErrorBox: { marginTop: 8, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fca5a5', borderRadius: 10, padding: 10, gap: 8 },
+  livenessErrorText: { fontSize: 12, fontWeight: '600', color: '#b91c1c', textAlign: 'center' },
+  livenessRetryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#dc2626', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8 },
+  livenessRetryBtnText: { color: '#fff', fontSize: 12, fontWeight: 'bold' },
+  liveSelfiePreviewBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, backgroundColor: '#f0fdf4', borderWidth: 1.5, borderColor: '#86efac', borderRadius: 10, padding: 8 },
+  liveSelfieThumb: { width: 48, height: 48, borderRadius: 10, borderWidth: 2, borderColor: '#16a34a' },
+  liveSelfiePreviewTitle: { fontSize: 12, fontWeight: 'bold', color: '#15803d' },
+  liveSelfiePreviewSub: { fontSize: 11, color: '#166534', marginTop: 1 },
+  liveSelfieRetakeBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#dcfce7', borderWidth: 1, borderColor: '#86efac', alignItems: 'center', justifyContent: 'center' },
+  biometricVerifiedBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#dcfce7', borderWidth: 1.5, borderColor: '#16a34a', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16 },
+  biometricVerifiedBannerText: { color: '#15803d', fontWeight: 'bold', fontSize: 12 },
+  dualPhotoCardLive: { backgroundColor: '#f0fdf4', borderColor: '#16a34a' },
+  dualPhotoImgLive: { width: 104, height: 104, borderRadius: 12, borderWidth: 2, borderColor: '#16a34a', marginBottom: 6 },
+  liveSelfieVerifyStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', backgroundColor: '#f0fdf4', borderWidth: 1.5, borderColor: '#16a34a', borderRadius: 12, padding: 8, marginBottom: 10 },
+  liveSelfieVerifyThumb: { width: 52, height: 52, borderRadius: 10, borderWidth: 2, borderColor: '#16a34a' },
+  liveSelfieVerifyTitle: { fontSize: 12, fontWeight: 'bold', color: '#15803d' },
+  liveSelfieVerifySub: { fontSize: 11, color: '#166534' },
   btnDisabled: { opacity: 0.48 },
 
   // Owner Anti-Proxy Photo Verification Pop-Up

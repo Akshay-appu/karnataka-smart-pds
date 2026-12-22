@@ -1,4 +1,5 @@
-const CACHE_NAME = 'kpds-app-shell-v3';
+const CACHE_NAME = 'kpds-app-shell-v4';
+const MEDIAPIPE_CACHE = 'kpds-mediapipe-v1';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +8,13 @@ const SHELL_ASSETS = [
   '/icon-512.png',
   '/favicon.ico'
 ];
+
+function isMediaPipeModelAsset(urlObj) {
+  return (
+    (urlObj.hostname === 'cdn.jsdelivr.net' && urlObj.pathname.startsWith('/npm/@mediapipe/tasks-vision')) ||
+    (urlObj.hostname === 'storage.googleapis.com' && urlObj.pathname.startsWith('/mediapipe-models/face_landmarker'))
+  );
+}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -30,7 +38,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key !== CACHE_NAME && key !== MEDIAPIPE_CACHE)
             .map((key) => caches.delete(key))
         )
       )
@@ -46,6 +54,24 @@ self.addEventListener('fetch', (event) => {
   try {
     url = new URL(req.url);
   } catch {
+    return;
+  }
+
+  // Cache MediaPipe WASM & FaceLandmarker model assets in a dedicated cache for fast rural repeat loads
+  if (isMediaPipeModelAsset(url)) {
+    event.respondWith(
+      caches.open(MEDIAPIPE_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && (res.ok || res.type === 'opaque')) {
+              cache.put(req, res.clone()).catch(() => {});
+            }
+            return res;
+          });
+        })
+      )
+    );
     return;
   }
 

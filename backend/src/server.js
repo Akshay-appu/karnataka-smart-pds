@@ -302,6 +302,12 @@ try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN last_tx_hash TEXT'); } catch {
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_detected_kg REAL'); } catch {}
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_verified INTEGER NOT NULL DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN scale_proof_photo TEXT'); } catch {}
+try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN live_selfie TEXT'); } catch {}
+try { db.exec('ALTER TABLE bookings_v4 ADD COLUMN liveness_method TEXT'); } catch {}
+try { db.exec('ALTER TABLE member_splits_v4 ADD COLUMN live_selfie TEXT'); } catch {}
+try { db.exec('ALTER TABLE member_splits_v4 ADD COLUMN liveness_method TEXT'); } catch {}
+try { db.exec('ALTER TABLE audio_tokens_v4 ADD COLUMN live_selfie TEXT'); } catch {}
+try { db.exec('ALTER TABLE audio_tokens_v4 ADD COLUMN liveness_method TEXT'); } catch {}
 
 try { db.exec('ALTER TABLE ledger_chain_v4 ADD COLUMN witness_card_no TEXT'); } catch {}
 try { db.exec("ALTER TABLE ledger_chain_v4 ADD COLUMN witness_status TEXT DEFAULT 'PENDING'"); } catch {}
@@ -1719,7 +1725,9 @@ app.post('/api/auth/issue-qr', (req, res) => {
     proxyName,
     proxyPhoto,
     requestedRiceKg,
-    requestedRagiKg
+    requestedRagiKg,
+    liveSelfie,
+    livenessMethod
   } = req.body;
   const shopId = resolveShopId(req);
   if (!livenessPassed) {
@@ -1762,6 +1770,17 @@ app.post('/api/auth/issue-qr', (req, res) => {
   if (Object.prototype.hasOwnProperty.call(req.body, 'collectorPhoto')) {
     const safeCollectorPhoto = sanitizePhoto(collectorPhoto);
     db.prepare('UPDATE bookings_v4 SET collector_photo = ? WHERE booking_id = ?').run(safeCollectorPhoto, booking.booking_id);
+  }
+
+  const safeLiveSelfie = sanitizePhoto(liveSelfie);
+  const cleanLivenessMethod = livenessMethod ? String(livenessMethod).trim().slice(0, 64) : null;
+  if (safeLiveSelfie || cleanLivenessMethod) {
+    db.prepare(`
+      UPDATE bookings_v4
+      SET live_selfie = COALESCE(?, live_selfie),
+          liveness_method = COALESCE(?, liveness_method)
+      WHERE booking_id = ?
+    `).run(safeLiveSelfie, cleanLivenessMethod, booking.booking_id);
   }
 
   if (isProxy) {
@@ -1943,8 +1962,10 @@ app.post('/api/dealer/scan-qr', (req, res) => {
         dealerVerified: true,
         isProxy: false,
         proxyName: null,
-        photo: null,
-        beneficiaryPhoto: null,
+        photo: split.live_selfie || null,
+        beneficiaryPhoto: split.live_selfie || null,
+        liveSelfie: split.live_selfie || null,
+        livenessMethod: split.liveness_method || null,
         proxyPhoto: null,
         tokenNumber: 'SPLIT',
         slotTime: 'Member Split Portability',
@@ -2079,6 +2100,8 @@ app.post('/api/dealer/scan-qr', (req, res) => {
       proxyName: proxyHelperName,
       photo: beneficiaryPhoto,
       beneficiaryPhoto,
+      liveSelfie: booking.live_selfie || null,
+      livenessMethod: booking.liveness_method || null,
       proxyPhoto: isProxyCollection ? (booking.proxy_photo || null) : null,
       tokenNumber: booking.token_number,
       slotTime: `${booking.slot_start} - ${booking.slot_end}`,
@@ -2270,7 +2293,7 @@ app.post('/api/witness/confirm', (req, res) => {
 
 // Phase 6 #3: "Ration-Over-Sound" (GSM-Safe 10-Digit DTMF Audio-Modulated Tokens for Keypad Phones)
 app.post('/api/auth/issue-audio-token', (req, res) => {
-  const { rationCardNo, billingMonth, memberName, requestedRiceKg, requestedRagiKg, livenessPassed } = req.body;
+  const { rationCardNo, billingMonth, memberName, requestedRiceKg, requestedRagiKg, livenessPassed, liveSelfie, livenessMethod } = req.body;
   const shopId = resolveShopId(req);
   if (!livenessPassed) {
     return res.status(400).json({ error: 'Face verification is required before generating an audio token.' });
@@ -2305,12 +2328,23 @@ app.post('/api/auth/issue-audio-token', (req, res) => {
   const audioCode = generateDtmfAudioCode();
   const expiresAtMs = Date.now() + 15 * 60 * 1000; // 15 minutes
   const now = new Date().toISOString();
+  const safeLiveSelfie = sanitizePhoto(liveSelfie);
+  const cleanLivenessMethod = livenessMethod ? String(livenessMethod).trim().slice(0, 64) : null;
+
+  if (safeLiveSelfie || cleanLivenessMethod) {
+    db.prepare(`
+      UPDATE bookings_v4
+      SET live_selfie = COALESCE(?, live_selfie),
+          liveness_method = COALESCE(?, liveness_method)
+      WHERE booking_id = ?
+    `).run(safeLiveSelfie, cleanLivenessMethod, booking.booking_id);
+  }
 
   db.prepare(`
     INSERT INTO audio_tokens_v4 (
       audio_code, shop_id, billing_month, ration_card_no, member_name,
-      rice_kg, ragi_kg, expires_at, used, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+      rice_kg, ragi_kg, expires_at, used, live_selfie, liveness_method, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
   `).run(
     audioCode,
     shopId,
@@ -2320,6 +2354,8 @@ app.post('/api/auth/issue-audio-token', (req, res) => {
     tripRice,
     tripRagi,
     expiresAtMs,
+    safeLiveSelfie,
+    cleanLivenessMethod,
     now
   );
 
@@ -2436,6 +2472,8 @@ app.post('/api/dealer/redeem-audio-token', (req, res) => {
       proxyName: null,
       photo: beneficiaryPhoto,
       beneficiaryPhoto,
+      liveSelfie: tokenRow.live_selfie || booking.live_selfie || null,
+      livenessMethod: tokenRow.liveness_method || booking.liveness_method || null,
       proxyPhoto: null,
       tokenNumber: booking.token_number,
       slotTime: `${booking.slot_start} - ${booking.slot_end}`,
@@ -2496,7 +2534,7 @@ app.post('/api/hamlet/create', (req, res) => {
 });
 
 app.post('/api/hamlet/join', (req, res) => {
-  const { joinCode, rationCardNo, headName, headPhoto, cardType, memberCount, billingMonth, livenessPassed } = req.body;
+  const { joinCode, rationCardNo, headName, headPhoto, cardType, memberCount, billingMonth, livenessPassed, liveSelfie, livenessMethod } = req.body;
   if (!livenessPassed) {
     return res.status(400).json({ error: 'Face verification is required to join a Hamlet Collective Pickup.' });
   }
@@ -2542,6 +2580,17 @@ app.post('/api/hamlet/join', (req, res) => {
 
   const remRice = Math.max(0, Number(booking.rice_kg || 0) - Number(booking.rice_dispensed_so_far || 0));
   const remRagi = Math.max(0, Number(booking.ragi_kg || 0) - Number(booking.ragi_dispensed_so_far || 0));
+
+  const safeLiveSelfie = sanitizePhoto(liveSelfie);
+  const cleanLivenessMethod = livenessMethod ? String(livenessMethod).trim().slice(0, 64) : null;
+  if (safeLiveSelfie || cleanLivenessMethod) {
+    db.prepare(`
+      UPDATE bookings_v4
+      SET live_selfie = COALESCE(?, live_selfie),
+          liveness_method = COALESCE(?, liveness_method)
+      WHERE booking_id = ?
+    `).run(safeLiveSelfie, cleanLivenessMethod, booking.booking_id);
+  }
 
   const existingItem = db.prepare(`
     SELECT * FROM hamlet_bundle_items_v4 WHERE bundle_id = ? AND ration_card_no = ?
@@ -3144,7 +3193,7 @@ app.get('/api/split-portability/list/:rationCardNo', (req, res) => {
 });
 
 app.post('/api/auth/issue-split-qr', (req, res) => {
-  const { splitId, rationCardNo, livenessPassed } = req.body;
+  const { splitId, rationCardNo, livenessPassed, liveSelfie, livenessMethod } = req.body;
   if (!livenessPassed) {
     return res.status(400).json({ error: 'Live face verification is required before generating a Member Split QR pass.' });
   }
@@ -3163,6 +3212,17 @@ app.post('/api/auth/issue-split-qr', (req, res) => {
   }
   if (split.status !== 'ALLOCATED') {
     return res.status(409).json({ error: `Member split share has already been ${split.status}.` });
+  }
+
+  const safeLiveSelfie = sanitizePhoto(liveSelfie);
+  const cleanLivenessMethod = livenessMethod ? String(livenessMethod).trim().slice(0, 64) : null;
+  if (safeLiveSelfie || cleanLivenessMethod) {
+    db.prepare(`
+      UPDATE member_splits_v4
+      SET live_selfie = COALESCE(?, live_selfie),
+          liveness_method = COALESCE(?, liveness_method)
+      WHERE split_id = ?
+    `).run(safeLiveSelfie, cleanLivenessMethod, split.split_id);
   }
 
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
